@@ -1,0 +1,20 @@
+"""jit.py OUT.pkl shot... : every joint of every person at all 8 sub-samples of every frame (what the motion blur really sees)"""
+import pickle,time,collections; from _start import *
+REC=[]; op=people.Person.parts
+def parts(s,M,p):
+    o=op(s,M,p); REC.append((s,np.array([x[1][:3,3] for x in o]),float(np.linalg.norm(o[0][1][:3,1])))); return o
+people.Person.parts=parts
+nop=lambda *a,**k: None
+lumen.Shot.draw=nop; film.Shot.draw=nop
+SUB=8; OUT={}
+for s in film.SHOTS:
+    if s[2].__name__ not in ARG[2:]: continue
+    f0,f1=math.ceil(s[0]*30-1e-6),math.ceil(s[1]*30-1e-6); TR=collections.defaultdict(dict); t0=time.time(); n=0
+    for f in range(f0,f1):
+        for k in range(SUB):
+            t=min(f/30+(k+.5)/SUB*.5/30,s[1]-1e-4); REC.clear(); film.FT[0]=f/30; S=s[2](t); cam=S.cam; N=names(); pc=collections.Counter(); n+=1
+            for per,X,h in REC:
+                nm=N.get(id(per),'?'); pc[nm]+=1; key=(nm,pc[nm]); P=[cam.px(x,1920,1080) for x in X[[2,3,4,5,6,7]+([8,9,10,11,12,13] if len(X)>13 else [])]]
+                TR[key][(f,k)]=(np.array(P,np.float32),h,X[[2,3,4,5,6,7]].astype(np.float32))
+    OUT[s[2].__name__]=(f0,f1,dict(TR)); print(s[2].__name__,n,'builds',round(time.time()-t0),'s',{k:len(v) for k,v in TR.items()},flush=True)
+pickle.dump(OUT,open(ARG[1],'wb'))

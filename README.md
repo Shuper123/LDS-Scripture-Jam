@@ -1,0 +1,47 @@
+# LDS Scripture Jam
+
+Animated lyric videos for scripture songs, drawn entirely in code. Every frame comes from a small 3D renderer in this repository: no video editor, no 3D program, no graphics card.
+
+| Video | Scripture | Length |
+|---|---|---|
+| [Small and Simple Things](videos/small-and-simple-things) | Alma 37:6-8 | 3:46 |
+
+## What is where
+
+| Folder | Holds |
+|---|---|
+| `engine/` | shared by every video: the renderer (`lumen`), shapes (`geo`), houses, trees and props (`world`), the characters (`people`, `stage`, `hands`), and song timing, lyrics and rendering (`film`) |
+| `videos/<name>/` | one video: `scenes/`, `song.json` (timing), `video.json` (title, audio file, gold words), `audio/`, `assets/` |
+| `videos/_starter/` | the smallest possible scene, to copy for a new video |
+| `render/` | draw the film in pieces, redo changed pieces, join them with the song |
+| `checks/` | tools that measure clipping, jumps, flicker, lyric timing and audio sync |
+
+Songs and finished videos are not in git. GitHub refuses files over 100 MB, and a finished video is about 200 MB. Put the song at `videos/<name>/audio/song.m4a` before joining.
+
+## Run it
+
+Needs Linux on a 64-bit Intel or AMD processor, with Python 3, ffmpeg and g++. On Windows, use WSL.
+
+```bash
+./setup.sh                                                   # once, about 2 minutes
+python3 engine/film.py sheet test.jpg 640 3 30 78 140        # look at the moments 30 s, 78 s and 140 s
+python3 render/farm.py & python3 render/farm.py rev & wait   # the whole film at 1080p, about 2.5 hours on 2 cores
+python3 render/join.py                                       # the finished video, in out/<name>/
+```
+
+## Change something
+
+1. Find the scene in the video's own README and edit `videos/<name>/scenes/sc_*.py`.
+2. Look at it: `python3 engine/film.py sheet test.jpg 960 2 77.5 78.0`
+3. Redraw only that stretch: `python3 render/redo.py 75-87`
+4. `python3 render/join.py`
+
+`redo.py` and `join.py` need the other finished pieces in `out/<name>/pieces/`. On a fresh machine that means one full render first.
+
+## Start a new video
+
+1. Copy `videos/_starter` to `videos/<new-name>` and fill in `video.json`.
+2. Make `song.json` from the song: see `videos/small-and-simple-things/timing/README.md`.
+3. Write scenes. Work on it with `VIDEO=<new-name>` in front of any command, such as `VIDEO=my-song python3 engine/film.py sheet test.jpg 640 3 5 10 15`.
+
+The fonts are renamed cuts of Fraunces, under the SIL Open Font License (`fonts/licenses`).

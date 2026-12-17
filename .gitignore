@@ -1,0 +1,19 @@
+# built or downloaded by setup.sh
+tools/
+*.o
+*.so
+engine/lumen_ispc*.h
+__pycache__/
+# rendered output and test pictures
+out/
+/*.jpg
+/*.png
+*.npy
+*.npz
+*.pkl
+# songs and finished videos stay out of git (GitHub refuses files over 100 MB)
+*.mp4
+*.m4a
+*.mp3
+*.wav
+models/
