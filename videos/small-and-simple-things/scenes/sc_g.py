@@ -154,7 +154,7 @@ def hand(side=1):
 TLN=220.66; HDY=0.; HDZ=.03
 @shot(218.64,226.0,8)
 def s22(t):
-    a=t-218.64; dn=eio(lin(218.64,TLN+.35,t)); push=eio(lin(220.8,225.8,t)); fd=sm(224.55,225.80,t); up=eio(lin(218.8,220.5,t)); g=eio(lin(222.18,224.3,t)); hit=hitd(t,222.22,.5)
+    a=t-218.64; dn=eio(lin(218.64,TLN+.35,t)); push=eio(lin(220.8,225.8,t)); fd=0. if CARD else sm(224.55,225.80,t); up=eio(lin(218.8,220.5,t)); g=eio(lin(222.18,224.3,t)); hit=hitd(t,222.22,.5)
     pth=lambda u:np.array([.55*math.sin(u*5.2)*(1-u)**1.2,2.9*(1-u)**1.15+.145,-2.6*(1-u)**1.3-.06]); u=eio(lin(218.64,TLN,t)*.5+.5)*2-1 if False else 1-(1-lin(218.64,TLN,t))**1.55; p=pth(u); hv=.02*math.sin(t*1.6); hy=-.62*(1-up)+.012*math.sin(t*1.25)-.030*hitd(t,TLN,.30)*math.sin(min((t-TLN)*9,math.pi)) 
     cam=Cam((0,.80-.10*push,.98-.16*push),kv(t,[(218.6,(0,1.75,-2.4)),(219.6,(0,1.0,-1.3)),(220.5,(0,.33,-.12)),(226,(0,.37,-.10))]),lerp(44,37,dn),focus=lerp(3.2,float(np.linalg.norm(np.array([0,.80-.10*push,.98-.16*push])-np.array([0,.17,-.06]))),dn),ap=.032)
     L=.46+.34*sm(TLN-.15,TLN+.35,t)+.45*hit+.10*g; kL=(1-fd); e=Env(keydir=nrm((-.3,.8,-.4)),keycol=(.13,.13,.24),sky=(.030,.034,.075),gnd=(.018,.015,.028),rimcol=(.55,.36,.26),rimp=2.6,shc=(0,.1,-.05),shr=.9,skyA=cosmos2(),skygain=1.,fogd=0.,ao=True,aoc=(0,.1,0),aor=.8); s=Shot(cam,e,exposure=1.12*(1-.0*fd),bloom=.52+.08*hit,vig=.52,fade=fd,fadecol=(.003,.003,.008))

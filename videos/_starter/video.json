@@ -2,6 +2,24 @@
  "title": "Song title",
  "source": "Scripture reference",
  "audio": "audio/song.m4a",
- "gold_words": ["light"],
- "lines_3d": []
+ "gold_words": [
+  "light"
+ ],
+ "lines_3d": [],
+ "endcard": {
+  "ref": "Book 1:2–3",
+  "start": null,
+  "fade": 1.8,
+  "hold": 20,
+  "verses": [
+   [
+    2,
+    "Text of the first verse, with *words to set in italic* between stars."
+   ],
+   [
+    3,
+    "Text of the next verse."
+   ]
+  ]
+ }
 }

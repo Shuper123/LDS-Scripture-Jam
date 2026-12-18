@@ -4,3 +4,4 @@ cairocffi
 scipy
 mapbox_earcut
 fonttools
+scikit-image

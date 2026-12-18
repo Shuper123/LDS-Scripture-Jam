@@ -10,4 +10,5 @@ song=f"{VDIR}/{META['audio']}"
 if not os.path.exists(song): sys.exit(f'the song is not here: put it at {song}')
 open(f'{OUTDIR}/list.txt','w').write(''.join(f"file '{p}'\n" for p in P)); o=f"{OUTDIR}/{META['title']} - Music Video.mp4"
 cp=['-c:a','copy'] if song.endswith(('.m4a','.mp4','.aac')) else ['-c:a','aac','-b:a','256k']
+if NFRAMES/FPS>DUR+.1: cp=['-af','apad','-shortest','-c:a','aac','-b:a','256k']   # the scripture card runs past the song: silence under it
 subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'{OUTDIR}/list.txt','-i',song,'-map','0:v','-map','1:a','-c:v','copy',*cp,'-movflags','+faststart',o[:-4]+'.part.mp4'],check=True); os.rename(o[:-4]+'.part.mp4',o); print(o,round(os.path.getsize(o)/1e6),'MB')

@@ -6,6 +6,9 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); VIDEO=os.envir
 META=json.load(open(f'{VDIR}/video.json')); sys.path.insert(0,f'{VDIR}/scenes')
 SONG=json.load(open(f'{VDIR}/song.json')); BEATS=np.array(SONG['beats']); DOWN=np.array(SONG['down']); LINES=SONG['lines']; ENV_={k:np.array(v) for k,v in SONG['env'].items()}; DUR=SONG['dur']; FPS=30; NFRAMES=int(DUR*FPS)
 HITS=np.array(SONG['hits'])
+from endcard import EndCard
+CARD=EndCard(META['endcard']) if META.get('endcard',{}).get('start') is not None else None   # the closing scripture page (engine/endcard.py)
+if CARD: NFRAMES=int(max(DUR,CARD.end)*FPS)
 def ev(k,t): a=ENV_[k]; x=clamp(t*100,0,len(a)-1.001); i=int(x); return float(a[i]+(a[i+1]-a[i])*(x-i))
 def swell(d,tau,at=.10):
     """an accent that rises over three frames and then fades, so nothing ever jumps in a single frame"""
@@ -145,6 +148,10 @@ def find(t):
     return None
 FT=[0.]
 def frame(R,t,sub=None,lyr=True):
+    if CARD and CARD.alpha(t)>0:
+        k=CARD.alpha(t); return CARD.frame(t,None if k>=1 or find(t) is None else _frame(R,t,sub,lyr),R.W,R.H)
+    return _frame(R,t,sub,lyr)
+def _frame(R,t,sub=None,lyr=True):
     FT[0]=t; s=find(t)
     if s is None: return np.zeros((R.H,R.W,3),np.uint8)
     t0,t1,f,n,sh=s; LY.begin(); b=lambda ts,first: f(min(ts,t1-1e-4))

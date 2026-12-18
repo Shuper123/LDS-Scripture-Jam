@@ -11,7 +11,7 @@ Animated lyric videos for scripture songs, drawn entirely in code. Every frame c
 | Folder | Holds |
 |---|---|
 | `engine/` | shared by every video: the renderer (`lumen`), shapes (`geo`), houses, trees and props (`world`), the characters (`people`, `stage`, `hands`), and song timing, lyrics and rendering (`film`) |
-| `videos/<name>/` | one video: `scenes/`, `song.json` (timing), `video.json` (title, audio file, gold words), `audio/`, `assets/` |
+| `videos/<name>/` | one video: `scenes/`, `song.json` (timing), `video.json` (title, audio file, gold words, the closing scripture card), `audio/`, `assets/` |
 | `videos/_starter/` | the smallest possible scene, to copy for a new video |
 | `render/` | draw the film in pieces, redo changed pieces, join them with the song |
 | `checks/` | tools that measure clipping, jumps, flicker, lyric timing and audio sync |
@@ -38,9 +38,15 @@ python3 render/join.py                                       # the finished vide
 
 `redo.py` and `join.py` need the other finished pieces in `out/<name>/pieces/`. On a fresh machine that means one full render first.
 
+## The closing scripture card
+
+Every video ends by fading to a near-blank gold page (channel gold `#E8A33A`) with the verses in indigo (`#1C1833`). It is drawn by `engine/endcard.py` from the `endcard` entry in `video.json`: the reference, the verses (`*words*` are set in italic), `start` (song second the fade begins), `fade` and `hold` (seconds). The video runs `hold` seconds past the fade, with silence under the card once the song is over. While the card fades in, the last scene should not also fade to black: check `CARD` in the scene, as `s22` does.
+
+After changing the card, redraw from its start to the end: `python3 render/redo.py 224-end`, then `python3 render/join.py`.
+
 ## Start a new video
 
-1. Copy `videos/_starter` to `videos/<new-name>` and fill in `video.json`.
+1. Copy `videos/_starter` to `videos/<new-name>` and fill in `video.json`, including `endcard`: the verses' text, and the song second where the film fades to it.
 2. Make `song.json` from the song: see `videos/small-and-simple-things/timing/README.md`.
 3. Write scenes. Work on it with `VIDEO=<new-name>` in front of any command, such as `VIDEO=my-song python3 engine/film.py sheet test.jpg 640 3 5 10 15`.
 
