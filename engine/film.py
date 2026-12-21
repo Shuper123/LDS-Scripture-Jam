@@ -8,7 +8,21 @@ SONG=json.load(open(f'{VDIR}/song.json')); BEATS=np.array(SONG['beats']); DOWN=n
 HITS=np.array(SONG['hits'])
 from endcard import EndCard
 CARD=EndCard(META['endcard']) if META.get('endcard',{}).get('start') is not None else None   # the closing scripture page (engine/endcard.py)
-if CARD: NFRAMES=int(max(DUR,CARD.end)*FPS)
+# ------------------------------------------------------------------ film time and video time
+# Scenes, lyrics and song.json all count in film seconds (the song the film was cut to). When a new mix of the song
+# keeps the words but drifts in tempo, video.json's "sync" lists [film second, second in the new mix] pairs, and every
+# video frame is drawn at the film second that lines up with it. Without "sync" the two clocks are the same.
+from scipy.interpolate import PchipInterpolator
+_SP=np.array(META['sync']['points'],float) if 'sync' in META else None
+def _mk(a,b):
+    f=PchipInterpolator(a,b); d=f.derivative()
+    return (lambda x: float(f(x)) if a[0]<=x<=a[-1] else float(x-a[0]+b[0] if x<a[0] else x-a[-1]+b[-1])), (lambda x: float(d(x)) if a[0]<=x<=a[-1] else 1.)
+if _SP is not None: _ftv,_rate=_mk(_SP[:,1],_SP[:,0]); _vtf,_=_mk(_SP[:,0],_SP[:,1])
+else: _ftv=_vtf=lambda x:x; _rate=lambda x:1.
+def film_t(v): """video (= audio) second -> film second"""; return _ftv(v)
+def video_t(t): """film second -> video second"""; return _vtf(t)
+def film_rate(v): """film seconds that pass per video second at video second v (below 1 where the new mix is slower)"""; return _rate(v)
+NFRAMES=int(video_t(max(DUR,CARD.end if CARD else 0))*FPS)
 def ev(k,t): a=ENV_[k]; x=clamp(t*100,0,len(a)-1.001); i=int(x); return float(a[i]+(a[i+1]-a[i])*(x-i))
 def swell(d,tau,at=.10):
     """an accent that rises over three frames and then fades, so nothing ever jumps in a single frame"""
@@ -147,11 +161,12 @@ def find(t):
         if s[0]<=t<s[1]: return s
     return None
 FT=[0.]
-def frame(R,t,sub=None,lyr=True):
+def frame(R,t,sub=None,lyr=True,rate=1.):
+    """the picture at film second t; rate shortens the shutter where film time runs slow"""
     if CARD and CARD.alpha(t)>0:
-        k=CARD.alpha(t); return CARD.frame(t,None if k>=1 or find(t) is None else _frame(R,t,sub,lyr),R.W,R.H)
-    return _frame(R,t,sub,lyr)
-def _frame(R,t,sub=None,lyr=True):
+        k=CARD.alpha(t); return CARD.frame(t,None if k>=1 or find(t) is None else _frame(R,t,sub,lyr,rate),R.W,R.H)
+    return _frame(R,t,sub,lyr,rate)
+def _frame(R,t,sub=None,lyr=True,rate=1.):
     FT[0]=t; s=find(t)
     if s is None: return np.zeros((R.H,R.W,3),np.uint8)
     t0,t1,f,n,sh=s; LY.begin(); b=lambda ts,first: f(min(ts,t1-1e-4))
@@ -159,7 +174,7 @@ def _frame(R,t,sub=None,lyr=True):
     if lyr and getattr(sh0,'ly',None): sh0.ly(LY,t)
     ov=LY.done()
     if ov is not None and (R.W,R.H)!=(W,H): ov=np.ascontiguousarray(cv2.resize(ov.reshape(H,W,4),(R.W,R.H),interpolation=cv2.INTER_AREA)).ravel()
-    return R.frame(b,t,sub or n,sh/FPS,ov,dict(ovglow=sh0.post.get('ovglow',.16)))
+    return R.frame(b,t,sub or n,sh/FPS*rate,ov,dict(ovglow=sh0.post.get('ovglow',.16)))
 def sheet(ts,out,w=640,cols=3,sub=5,lab=True):
     R=Renderer(w,w*9//16); ims=[]; tt=time.time()
     for t in ts:
@@ -171,7 +186,7 @@ def sheet(ts,out,w=640,cols=3,sub=5,lab=True):
 def clip(f0,f1,out,w=1920,sub=None,crf=14,preset='veryfast'):
     R=Renderer(w,w*9//16); tmp=out[:-4]+'.part.mp4'; p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{w*9//16}','-r',str(FPS),'-i','-','-c:v','libx264','-preset',preset,'-crf',str(crf),*(['-maxrate','32M','-bufsize','64M'] if w>=1920 else []),'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60',tmp],stdin=subprocess.PIPE); t0=time.time()
     for f in range(f0,f1):
-        p.stdin.write(frame(R,f/FPS,sub).tobytes())
+        v=f/FPS; p.stdin.write(frame(R,film_t(v),sub,rate=film_rate(v)).tobytes())   # frames count in video time
         if (f-f0)%60==0: print(f'{f} ({f/FPS:.1f}s) {f-f0}/{f1-f0} {(time.time()-t0)/(f-f0+1):.2f}s/f',flush=True)
     p.stdin.close(); assert p.wait()==0; os.rename(tmp,out)
 if __name__=='__main__':
