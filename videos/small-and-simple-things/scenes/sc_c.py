@@ -1,7 +1,6 @@
 from film import *
 from stage import hug,clear
 from sc_a import _xfi,put_trees,put_village,eback_v,scaled,flowers5,sprout,night_sky,_nightland,CURV,_hill
-from sc_b import curtain
 import town as TN
 # ================================================================ the great tree
 def gtree(): return memo('gt',lambda:Tree(seed=3,leaves=44000,lights=2600))

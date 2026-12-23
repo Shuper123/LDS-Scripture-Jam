@@ -1,5 +1,6 @@
 from film import *
 from sc_a import _xfi,sprout,flowers5,eback_v
+from sc_b import room_env,put_room,outside,POT
 from sc_c import heart,lampjar
 import town as TN, rooms as RM
 IDLE=dict(hL=(.27,.62,.06),hR=(-.27,.62,.06),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
@@ -153,6 +154,9 @@ def flame_(s,p,t,k=1.,sz=.03):
     from sc_c import flame
     flame(s,p,t,k,sz)
 RW=RM.RW
+def pates():
+    """the pioneer family: mother, small boy, girl"""
+    return dict(pio=Person(skin=1,hair='bun',hairc='#6a4028',style='dress',top='#6f86a8',trim='#4a5f80',legs='#4a3a3a',shoe='#3a2a24',apron='#f2e8d4',k=.95),kid2=Person(skin=0,hair='short',hairc='#b87a3a',style='shirt',top='#b8604a',legs='#5a4a3a',shoe='#4a3022',k=.62,hs=1.26),sis=Person(skin=1,hair='braids',hairc='#8a4a24',style='dress',top='#6f8f6a',trim='#4f6f52',legs='#efe4d0',shoe='#3a2a24',apron='#f4ead6',k=.74,hs=1.18,look=dict(lash=3,freckles=8,blush=.7,nose=(.085,.072,.088),eyec='#5a7a50')))
 @shot(90.55,94.20,8)
 def s9b(t):
     cx=float(spline(t,[(90.5,.05),(91.7,.12),(92.45,RW),(92.95,RW+.03),(93.72,2*RW+.02),(94.2,2*RW+.10)])); cam=Cam((cx,1.18,4.35),(cx,1.02,-.5),40,focus=4.6,ap=.028); e=TN.nice(Env(keydir=nrm((.22,.62,.9)),keycol=(.42,.36,.38),sky=(.085,.080,.125),gnd=(.055,.042,.04),rimcol=(.24,.22,.32),shc=(cx,1.2,-.5),shr=3.4,skyA=sky('dark',lambda d:0*d+.004)),.5); s=Shot(cam,e,exposure=1.15,bloom=.45,vig=.5); RM.put(s,memo('cabinet',RM.cabinet),inst(I4),0.); fk=flicker(t)
@@ -164,56 +168,30 @@ def s9b(t):
     gl=sm(91.9,92.5,t); p1=np.array([RW,.70,-.86]); s.draw(RM.plates(),T(p1)@S(1.15),GOLDM); lid=eio(lin(92.55,93.0,t)); s.draw(memo('lid',lambda:rbox(1.04,.08,.76,.02,'#b4a6a6')),T(RW+.75*(1-lid),1.0+.10*math.sin(lid*math.pi)+.12*(1-lid),-.86)@RZ(-.22*(1-lid)),STONE); e.light(p1+np.array([0,.28,.25]),GOLD*(1.5*gl)*(1-.35*lid),.1,.006,2.4); s.parts.append(dust(t,60,((RW-.5,.7,-1.),(RW+.5,2.2,-.2)),52,np.array([3.2,1.9,.7])*gl,.006))
     # the cabin
     RM.hearth(s,(2*RW+.74,.17,-1.13),t)
-    cb=2*RW; pa=cast('dad'); pio=memo('pio',lambda:Person(skin=1,hair='bun',hairc='#6a4028',style='dress',top='#6f86a8',trim='#4a5f80',legs='#4a3a3a',shoe='#3a2a24',apron='#f2e8d4',k=.95)); kid=memo('kid2',lambda:Person(skin=0,hair='short',hairc='#b87a3a',style='shirt',top='#b8604a',legs='#5a4a3a',shoe='#4a3022',k=.62,hs=1.26)); sis=memo('pio2',lambda:Person(skin=1,hair='braids',hairc='#8a4a24',style='dress',top='#6f8f6a',trim='#4f6f52',legs='#efe4d0',shoe='#3a2a24',apron='#f4ead6',k=.74,hs=1.18,look=dict(lash=3,freckles=8,blush=.7,nose=(.085,.072,.088),eyec='#5a7a50'))); bq=np.array([cb-.50,.905,-.255]); pio.draw(s,T(cb-.62,.035,-.64)@RY(.30),dict(lean=.06,head=(.24,.05,0),face='smile',wL=bq+np.array([.135,-.045,-.02]),wR=bq+np.array([-.135,-.045,.04]),fL=(.1,.085,.36),fR=(-.1,.085,.36),hipy=.31,tL=-.2,tR=-.2)); s.draw(memo('book',_bkopen),T(bq)@RY(.30+math.pi)@RX(-.5)@S(.85),PAPER)
+    cb=2*RW; fam=memo('pioneers',pates); pio,kid,sis=fam['pio'],fam['kid2'],fam['sis']; bq=np.array([cb-.50,.905,-.255]); pio.draw(s,T(cb-.62,.035,-.64)@RY(.30),dict(lean=.06,head=(.24,.05,0),face='smile',wL=bq+np.array([.135,-.045,-.02]),wR=bq+np.array([-.135,-.045,.04]),fL=(.1,.085,.36),fR=(-.1,.085,.36),hipy=.31,tL=-.2,tR=-.2)); s.draw(memo('book',_bkopen),T(bq)@RY(.30+math.pi)@RX(-.5)@S(.85),RM.PAPER)
     kid.draw(s,T(cb+.12,0,-.12)@RY(-.75),dict(SITF,head=(-.22,.1,.06*math.sin(t*2)),face='wow')); sis.draw(s,T(cb-1.22,0,-.05)@RY(.95),dict(SITF,head=(-.16,.1,0),face='smile')); orb(s,bq+np.array([.30,.20,.10]),.42,.015,.001,2.4,lit=.30)
     s.ly=lambda L,t:(L.line(25,t,960,985,74,out=91.68,shade=1.7),L.line(26,t,960,985,70,out=94.15,shade=1.7)); return s
 def _bkopen():
     from sc_b import bookm
     return bookm()
 # ================================================================ how much we can remember: the pop-up book (94.2 - 101.35)
-def cut(pts,c,d=.012,side='#fff4e2'): return extrude([np.asarray(q,float) for q in (pts if isinstance(pts,list) else [pts])],d,c,side)
-def circ(x,y,r,n=28,ph=0.): return ring(n,r,ph)+np.array([x,y])
-def scal(w,h,n,a): 
-    x=np.linspace(-w/2,w/2,n*10+1); y=h+a*np.abs(np.sin((x+w/2)/w*n*math.pi))**.8; return np.r_[np.c_[x,y],[(w/2,0),(-w/2,0)]][::-1]
-def doll(c,skin,hair,h=.2,skirt=False):
-    P=[cut(circ(x,.82,.026,10)*h,'#2a1a22').xf(T(0,0,.0105)) for x in(-.075,.075)]+[cut(np.array([(-.5,0),(.5,0),(.28,.62),(-.28,.62)] if skirt else [(-.30,0),(-.04,0),(-.02,.26),(.02,.26),(.04,0),(.30,0),(.28,.62),(-.28,.62)])*h,c),cut(circ(0,.80,.20)*h,skin).xf(T(0,0,.004)),cut(np.r_[circ(0,.80,.225)[3:12]]*h,hair).xf(T(0,0,.008))]; 
-    for s in(-1,1): P.append(cut(np.array([(s*.22,.60),(s*.62,.40),(s*.58,.32),(s*.22,.46)][::s])*h,skin).xf(T(0,0,-.005)))
-    return merge(P)
-def _pops():
-    o=[]; m=np.array; add=lambda mesh,z,t,x=0.,kind='hinge',y=0.: o.append((mesh,x,y,z,t,kind))
-    r=rnd(2); 
-    mt=np.r_[[(-.88,0)],np.c_[np.linspace(-.88,.88,13),[.18,.42,.28,.56,.36,.70,.46,.62,.34,.52,.26,.40,.16]],[(.88,0)]][::-1]; add(cut(mt,'#7a8fd0'),-.50,94.74); add(merge([cut(m([(x-.06,y-.085),(x+.06,y-.085),(x,y)]),'#f4f6ff').xf(T(0,0,.009)) for x,y in((-.147,.70),(-.44,.56),(.147,.62))]),-.50,94.74)
-    add(cut(scal(1.76,.16,3,.16),'#5aa88a'),-.40,95.20); 
-    tr=[cut(m([(-.05,0),(.05,0),(.032,.34),(-.032,.34)]),'#8a5a3a')]+[cut(circ(x,y,q),c).xf(T(0,0,.006*k)) for k,(x,y,q,c) in enumerate(((-.13,.40,.12,'#3f9a6a'),(.13,.40,.12,'#4fae78'),(0,.52,.17,'#5fc088'),(0,.38,.13,'#48a470')))]+[cut(circ(x,y,.017,12),'#ffd25e').xf(T(0,0,.03)) for x,y in((-.12,.42),(.1,.45),(.02,.58),(-.04,.44),(.14,.36),(-.06,.55),(.07,.35))]; add(merge(tr),-.26,95.65,-.42)
-    hs=[cut(m([(-.13,0),(.13,0),(.13,.18),(-.13,.18)]),'#f0d8b4'),cut(m([(-.17,.17),(.17,.17),(0,.33)]),'#d8584a').xf(T(0,0,.006)),cut(m([(-.03,0),(.03,0),(.03,.10),(-.03,.10)]),'#3f8f94').xf(T(0,0,.008)),cut(m([(.055,.07),(.105,.07),(.105,.12),(.055,.12)]),'#ffd25e').xf(T(0,0,.008)),cut(m([(-.105,.07),(-.055,.07),(-.055,.12),(-.105,.12)]),'#ffd25e').xf(T(0,0,.008))]; add(merge(hs),-.22,96.10,-.10)
-    add(cut(np.concatenate([np.r_[[(.16*math.cos(a),.16*math.sin(a))],[(.105*math.cos(a+TAU/32),.105*math.sin(a+TAU/32))]] for a in np.arange(16)/16*TAU]),'#ffc24a'),-.46,96.56,.52,'hang',.86); add(cut(circ(0,0,.085),'#ffe08a').xf(T(0,0,.008)),-.46,96.56,.52,'hang',.86)
-    for x,y,t_,s_ in((-.62,.84,96.8,1.),(.215,1.0,97.0,.72),(.86,.70,97.1,.8)): add(merge([cut(circ(a*s_,b*s_,q*s_),'#fffaf0').xf(T(0,0,.004*k)) for k,(a,b,q) in enumerate(((-.08,0,.05),(0,.02,.07),(.08,0,.05)))]),-.36,t_,x,'hang',y)
-    add(cut(scal(.95,.075,7,.030),'#3f7fc0'),-.10,97.0,.42,'wave'); sh=[cut(m([(-.16,.07),(-.115,0),(.115,0),(.17,.085),(.05,.06),(-.05,.06)]),'#a8603a'),cut(m([(-.008,.06),(.008,.06),(.008,.36),(-.008,.36)]),'#6a4028'),cut(m([(.015,.09),(.135,.115),(.015,.34)]),'#fff4e0').xf(T(0,0,.006)),cut(m([(-.015,.10),(-.015,.31),(-.115,.12)]),'#f2d8a8').xf(T(0,0,.006)),cut(m([(.0,.36),(.07,.385),(.0,.41)]),'#d8584a')]; add(merge(sh),-.04,97.45,.44,'ship',.05); add(cut(scal(.95,.055,8,.026),'#5aa0d8'),.02,97.0,.42,'wave2'); add(cut(scal(.95,.035,9,.022),'#8ac4ec'),.10,97.0,.42,'wave')
-    for i,(c,sk,hr,h,sk2) in enumerate((('#4a78b8',SK[1],'#4a2c18',.30,False),('#d8584a',SK[1],'#7a3418',.28,True),('#f2b233',SK[0],'#5a3018',.21,True),('#58a86a',SK[3],'#1c1214',.20,False),('#a678c4',SK[0],'#e8e4ee',.26,True))): add(doll(c,sk,hr,h,sk2),.22+.01*(i%2),97.91+.23*i,-.74+.165*i)
-    for i in range(7): add(merge([cut(m([(-.005,0),(.005,0),(.005,.09),(-.005,.09)]),'#4f9a5f'),cut((lambda a:np.c_[(.030+.012*np.cos(a*5))*np.cos(a),.11+(.030+.012*np.cos(a*5))*np.sin(a)])(np.arange(40)/40*TAU),['#f7b0c4','#ffd25e','#ff9a7a'][i%3])]),.36,95.4+.2*i,-.80+.10*i+(.0 if i<5 else .55))
-    return o
-def _openbook():
-    P=[rbox(1.96,.03,1.22,.012,'#23607a').xf(T(0,-.02,0))]
-    for s in(-1,1):
-        for k in range(5): P.append(rbox(.955-.006*k,.010,1.16-.006*k,.003,'#fff2d8' if k%2 else '#f0dfc0').xf(T(s*.482,.001+.010*k,0)))
-    g=cut(np.array([(-.94,-.56),(.94,-.56),(.94,.56),(-.94,.56)]),'#bfe0b0',.004).xf(T(0,.050,0)@RX(-math.pi/2)); P.append(g); P.append(cut(np.r_[circ(.42,-.02,.5,40)*np.array([1,.42])+np.array([.0,-.03])],'#8ac4ec',.004).xf(T(0,.054,0)@RX(-math.pi/2))); return merge(P)
-def _rugroom(): return merge([rbox(9,.05,7,.01,'#8a5a44').xf(T(0,-.075,0))]+[lathe([(r_,0),(r_-.02,.006+.003*k),(0,.007+.003*k)],60,c).xf(T(0,-.05,0)) for k,(r_,c) in enumerate(((2.3,'#3a4a80'),(2.05,'#e8d4b0'),(1.8,'#b8483f'),(1.45,'#3a4a80')))])
+BOOK=T(.42,.533,-1.56)@S(.5)         # the big book on her window seat, below the window that looks at Tree Hill
 @shot(94.20,101.38,8)
 def s10(t):
-    u=t-94.2; k=eio(lin(94.6,97.6,t)); z2=eio(lin(99.2,101.38,t)); eye=np.array([lerp(-.25,.10,k)+.34*z2,lerp(1.35,.78,k)-.50*z2,lerp(3.1,2.05,k)-1.38*z2]); tg=np.array([lerp(0,0,k)+.44*z2,lerp(.42,.40,k)-.22*z2,lerp(-.25,-.12,k)+.08*z2]); cam=Cam(eye,tg,lerp(40,36,k),focus=float(np.linalg.norm(eye-np.array([.1*(1-z2)+.44*z2,.25,lerp(-.1,-.04,z2)]))),ap=lerp(.030,.020,z2))
-    e=Env(keytype=1,keypos=(-1.5,2.3,1.5),shc=(0,.2,-.2),keycol=np.array([1.,.80,.60])*9.0,cone0=.90,cone1=.55,keyfov=74,soft=.07,shn=1536,sky=(.11,.12,.24),gnd=(.08,.055,.05),rimcol=(.5,.4,.5),aoc=(0,.3,-.1),aor=1.5,skyA=sky('rugdark',lambda d:grad(d,[(-1,'#1a1838',.4),(.1,'#2a2654',.45),(1,'#1a1a3c',.4)]))); s=Shot(cam,e,exposure=1.1,bloom=.45,vig=.5); s.draw(memo('rugr',_rugroom),I4,mat(namp=.3,nscale=14,nbump=.12,rim=.1),static=True)
-    op=eback(lin(94.25,94.8,t),.6); s.draw(memo('obk',_openbook),S(max(op,.02),1,1),PAPER)
-    for i,(m,x,y,z,t0,kd) in enumerate(memo('pops',_pops)):
-        b=lin(t0-.06,t0+.30,t); q=eback(b,2.0); 
-        if b<=0: s.draw(m,S(1e-6),PAPER); continue
-        if kd=='hang': 
-            M=T(x,y+1.1*(1-min(q,1.15)),z)@RZ(.10*math.sin(t*1.7+x*5))@S(1.)
-            s.lines.append(np.array([[x,y+1.1*(1-min(q,1.15)),z,x,2.2,z,.16,.14,.12,.16,.14,.12,.004,.7]],f4))
-        elif kd in('wave','wave2'): bp=beatpos(t); M=T(x+(.035 if kd=='wave' else -.035)*math.sin(bp*math.pi/2),.055+.012*math.sin(bp*math.pi+(0 if kd=='wave' else 2)),z)@RX(-math.pi/2*(1-q))
-        elif kd=='ship': bp=beatpos(t); M=T(x,.075+.022*math.sin(bp*math.pi/2+.6),z)@RZ(.10*math.sin(bp*math.pi/2))@RX(-math.pi/2*(1-q))
-        else: sw=.03*math.sin(beatpos(t)*math.pi+i)*(z>.1); M=T(x,.055,z)@RZ(sw)@RX((1 if z<-.39 else -1)*math.pi/2*(1-q))
-        s.draw(m,M,gmat(PAPER,trans=.35,nscale=40,flags=TWO))
-    g=cast('girl'); rs=.04*math.sin(t*1.3); wow=t>94.9; g.draw(s,T(-.05,.10,-1.0),dict(hip=-.34,lean=.14,head=(.20-.16*sm(95.,96.5,t)+rs,.18*math.sin(t*.8),.06*math.sin(t*1.1)),face='happy' if t>97.8 else 'wow' if wow else 'open',hL=(.24,.52,.24),hR=(-.24,.52,.24),nolegs=True))
-    e.light((0,.75,.1),GOLD*.55*sm(94.7,95.6,t),.2,.004,2.6); s.parts.append(dust(t,170,((-1.,.05,-.6),(1.,1.5,.6)),53,np.array([2.8,1.8,.7])*sm(94.7,95.8,t),.0055)); s.ly=lambda L,t:(L.line(27,t,960,985,72,out=97.82,shade=2.1),L.line(28,t,960,985,72,out=100.9,shade=2.1)); return s
-
-def pates(): return dict(pio=Person(skin=1,hair='bun',hairc='#6a4028',style='dress',top='#6f86a8',trim='#4a5f80',legs='#4a3a3a',shoe='#3a2a24',apron='#f2e8d4',k=.95),kid2=Person(skin=0,hair='short',hairc='#b87a3a',style='shirt',top='#b8604a',legs='#5a4a3a',shoe='#4a3022',k=.62,hs=1.26))
+    k=eio(lin(94.5,97.4,t)); z2=eio(lin(99.2,101.38,t)); B=BOOK; mix=lambda a,b,q: np.asarray(a,float)*(1-q)+np.asarray(b,float)*q
+    eye=mix(mix((-.02,1.14,.74),(.12,.86,.20),k),xfp(B,(.44,.28,.70)),z2); tg=mix(mix((.10,.93,-1.70),(.14,.972,-1.70),k),xfp(B,(.45,.20,-.04)),z2); cam=Cam(eye,tg,lerp(lerp(42,43,k),36,z2),focus=float(np.linalg.norm(eye-xfp(B,(lerp(0,.44,z2),.25,lerp(-.05,-.04,z2))))),ap=lerp(lerp(.014,.010,k),.009,z2))
+    gl=sm(94.6,95.6,t); nt=sm(100.1,101.38,t); e=room_env(t,1.,keypos=(.95,2.35,.60),shc=(.28,.62,-1.6),keycol=np.array([1.,.80,.60])*4.2*(1-nt)+np.array([.42,.58,1.])*3.0*nt,cone0=.93,cone1=.70,keyfov=66,soft=.06,shn=2048,rimcol=(.30,.32,.55),aoc=(.3,.6,-1.6),aor=1.4); TN.nice(e,.45); s=Shot(cam,e,exposure=1.15,bloom=.40,vig=.45,knee=1.15); put_room(s,t); outside(s,t,True); sprout(s,1.,t,T(POT[0],POT[1]+.105,POT[2])@S(.72))
+    # the cover swings open to the left
+    op=eio(lin(94.24,94.78,t)); s.draw(memo('leafR',lambda:RM.bookleaf(1)),B,RM.PAPER); s.draw(memo('leafL',lambda:merge([RM.bookleaf(-1),RM.bookcover2()])),B@T(0,.052*(1-op),0)@RZ(-math.pi*(1-op)*.985),RM.PAPER); bp=beatpos(t)
+    for i,(m,x,y,z,t0,kd) in enumerate(memo('popups',RM.popups)):
+        q=eback(lin(t0-.06,t0+.30,t),2.0); y+=RM.PAGE
+        if t<t0-.06: s.draw(m,S(1e-6),RM.PAPER); continue
+        if kd=='hang': dy=1.0*(1-min(q,1.15)); a=.09*math.sin(t*1.7+x*5); M=T(x,y+.55+dy,z)@RZ(a)@T(0,-.55,0); s.lines.append(np.array([[*xfp(B@M,(0,.06,0)),*xfp(B@T(x,y+.55+dy,z),(0,1.1,0)),.16,.14,.12,.16,.14,.12,.002,.7]],f4))
+        elif kd in('wave','wave2'): sg=1 if kd=='wave' else -1; M=T(x+.035*sg*math.sin(bp*math.pi/2),y+.012*math.sin(bp*math.pi+(0 if sg>0 else 2)),z)@RX(-math.pi/2*(1-q))
+        elif kd=='ship': M=T(x,y-.03+.022*math.sin(bp*math.pi/2+.6),z)@RZ(.10*math.sin(bp*math.pi/2))@RX(-math.pi/2*(1-q))
+        elif kd=='sails': M=T(x,RM.PAGE,z-.025)@RX(math.pi/2*(1-q))@T(0,y-RM.PAGE,.025)@RZ(-t*1.1)
+        else: M=T(x,RM.PAGE,z)@RZ(.03*math.sin(bp*math.pi+i)*(z>.1))@RX((1 if z<-.35 else -1)*math.pi/2*(1-q))@T(0,y-RM.PAGE,0)
+        s.draw(m,B@M,RM.PAPER)
+    # she sits beside it and looks on
+    g=cast('girl'); w=sm(97.55,98.05,t); br=.012*math.sin(t*1.7); h=lambda a,b: tuple(np.array(a)*(1-w)+np.array(b)*w); g.draw(s,T(-.47,.53,-1.53)@RY(.62),dict(hip=-.40+br,hipy=.50,lean=.13,twist=.12,head=(.20-.10*sm(95.,96.4,t)+.03*math.sin(t*1.3),.42+.10*math.sin(t*.8),.05*math.sin(t*1.1)),face='happy' if t>97.8 else 'wow' if t>94.9 else 'open',hL=h((.21,.50,.27),(.055,.78,.27)),hR=h((-.21,.50,.27),(-.055,.78,.27)),fL=(.115,.0,.46),fR=(-.115,.0,.46),tL=-1.15+.05*math.sin(t*1.7),tR=-1.15-.05*math.sin(t*1.7),kL=(.1,1.,.2),kR=(-.1,1.,.2)))
+    e.light(xfp(B,(-.1,.70,.25)),GOLD*.20*gl*(1-.8*nt),.10,.003,1.6); s.parts.append(dust(t,170,(tuple(xfp(B,(-1.,.05,-.45))),tuple(xfp(B,(1.,1.5,.6)))),53,np.array([2.8,1.8,.7])*gl,.0030)); s.ly=lambda L,t:(L.line(27,t,960,985,72,out=97.82,shade=2.1),L.line(28,t,960,985,72,out=100.9,shade=2.1)); return s
