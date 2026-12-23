@@ -32,6 +32,11 @@ static inline void unpackn(u32 p,float &x,float &y,float &z){ x=(float)(p&0xffff
 static inline u32 packc(float r,float g,float b){ return (u32)(sqrt(sat(r))*1023.f+.5f)|((u32)(sqrt(sat(g))*1023.f+.5f)<<10)|((u32)(sqrt(sat(b))*1023.f+.5f)<<20); }
 static inline void unpackc(u32 p,float &r,float &g,float &b){ r=(p&1023u)*(1.f/1023.f); g=((p>>10)&1023u)*(1.f/1023.f); b=((p>>20)&1023u)*(1.f/1023.f); r*=r;g*=g;b*=b; }
 
+// ---- the world curled into a ball of radius 1/k that touches the flat one at the origin: distances from there become angles, heights stay heights
+static inline void bendp(float &x,float &y,float &z,uniform float k,float &cs,float &sn){
+  float r=sqrt(x*x+z*z+1e-12f); float th=r*k; float far=sat((3.10f-th)*3.f); float u=th>3.10f?3.10f/th:1.f; th*=u; float t2=th*th;
+  float S=1.f+t2*(-1.f/6+t2*(1.f/120+t2*(-1.f/5040+t2*(1.f/362880+t2*(-1.f/39916800+t2*(1.f/6227020800.f)))))); float V=.5f+t2*(-1.f/24+t2*(1.f/720+t2*(-1.f/40320+t2*(1.f/3628800+t2*(-1.f/479001600.f)))));
+  cs=1-t2*V; sn=th*S; float h=y*far; float q=u*S*(1+h*k); y=h*cs-r*u*th*V; x*=q; z*=q; }
 // ---- vertex stage: object -> world
 export void xf_world(uniform int nv, uniform const float px[],uniform const float py[],uniform const float pz[],uniform const float nx[],uniform const float ny[],uniform const float nz[],
   uniform const float cr[],uniform const float cg[],uniform const float cb[],uniform const float flex[],uniform const float birth[],uniform const float cx[],uniform const float cy[],uniform const float cz[],
@@ -41,13 +46,15 @@ export void xf_world(uniform int nv, uniform const float px[],uniform const floa
   uniform float c00=ee*k-f*h,c01=f*g-d*k,c02=d*h-ee*g,c10=c*h-b*k,c11=a*k-c*g,c12=b*g-a*h,c20=b*f-c*ee,c21=c*d-a*f,c22=a*ee-b*d;
   uniform float det=a*c00+b*c01+c*c02; uniform float sg=det<0?-1.f:1.f;
   uniform float tr=M[12]*m.tint[0],tg=M[13]*m.tint[1],tb=M[14]*m.tint[2],ph=M[15];
-  uniform float scl=sqrt(a*a+d*d+g*g);
+  uniform float scl=sqrt(a*a+d*d+g*g); uniform bool ball=e.bend[0]>0 && (m.flags&32768)==0;
   foreach(i=0...nv){ float x=px[i],y=py[i],z=pz[i];
-    if(grow){ float q=sat((m.g-birth[i])/m.gw); q=q*q*(3-2*q); x=cx[i]+(x-cx[i])*q; y=cy[i]+(y-cy[i])*q; z=cz[i]+(z-cz[i])*q; }
+    if(grow){ float q=sat((m.g-birth[i])/m.gw); q=q*q*(3-2*q); if(e.gap[4]>0){ float gx=a*cx[i]+b*cy[i]+c*cz[i]+tx-e.gap[0],gy=d*cx[i]+ee*cy[i]+f*cz[i]+ty-e.gap[1],gz=g*cx[i]+h*cy[i]+k*cz[i]+tz-e.gap[2]; q*=smooth(e.gap[3],e.gap[4],sqrt(gx*gx+gy*gy+gz*gz)); } x=cx[i]+(x-cx[i])*q; y=cy[i]+(y-cy[i])*q; z=cz[i]+(z-cz[i])*q; }
     float X=a*x+b*y+c*z+tx,Y=d*x+ee*y+f*z+ty,Z=g*x+h*y+k*z+tz;
     if(m.wamp>0){ float w=flex[i]*m.wamp; float s=sin(e.time*m.wfreq+X*.35f+Z*.27f+ph*6.28f)+.5f*sin(e.time*m.wfreq*2.3f+X*.9f-Z*.7f+ph*9.f); X+=w*s; Z+=w*.5f*s; Y-=w*.15f*abs(s); }
     if(m.curv!=0){ float qx=X-e.curvx,qz=Z-e.curvz; Y-=(qx*qx+qz*qz)*m.curv; }
     float Nx=nx[i],Ny=ny[i],Nz=nz[i]; float A=(c00*Nx+c01*Ny+c02*Nz)*sg,B=(c10*Nx+c11*Ny+c12*Nz)*sg,C=(c20*Nx+c21*Ny+c22*Nz)*sg;
+    if(ball){ float qx=X-e.bend[1],qy=Y-e.bend[2],qz=Z-e.bend[3]; float cs,sk; bendp(qx,qy,qz,e.bend[0],cs,sk); X=qx+e.bend[1];Y=qy+e.bend[2];Z=qz+e.bend[3]; // sk = sin/r: the normal turns with the ground
+      float hx=X-e.bend[1],hz=Z-e.bend[3]; float ih=rsqrt(hx*hx+hz*hz+1e-12f); hx*=ih; hz*=ih; float nr=A*hx+C*hz; float w=nr*(cs-1)+B*sk; B=B*cs-nr*sk; A+=hx*w; C+=hz*w; }
     wx[i]=X;wy[i]=Y;wz[i]=Z; nrm[i]=packn(A,B,C); col[i]=packc(cr[i]*tr,cg[i]*tg,cb[i]*tb);
     if(wantobj){ ox[i]=px[i]*scl+ph*13.7f; oy[i]=py[i]*scl; oz[i]=pz[i]*scl; } } }
 
@@ -168,10 +175,10 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
         float wt=e.time*e.wspeed; float ddx,ddy,ddz,ex,ey,ez; uniform float ws=e.wscale; float n1=vnoised(Px*ws+wt*.6f,Pz*ws*1.6f-wt*.4f,wt*.35f,ddx,ddy,ddz); float n2=vnoised(Px*ws*2.7f-wt*.5f,Pz*ws*3.9f+wt*.7f,wt*.5f+9,ex,ey,ez);
         float sl=e.wamp/(1+L*.02f); float gx=(ddx+ex*.6f)*sl,gz=(ddy+ey*.6f)*sl; float ringv=0;
         for(uniform int q=0;q<e.nring;q++){ uniform float cx=e.ring[q*6],cz=e.ring[q*6+1],rr=e.ring[q*6+2],am=e.ring[q*6+3],wd=e.ring[q*6+4],gl=e.ring[q*6+5]; float qx=Px-cx,qz=Pz-cz; float d=sqrt(qx*qx+qz*qz+1e-6f); float s=(d-rr)/wd; float en=fexp(-s*s)*am; float sn=cos(s*3.2f); gx+=en*sn*qx/d; gz+=en*sn*qz/d; ringv+=fexp(-s*s*2.2f)*gl; }
-        float wnx=-gx,wnz=-gz,wny=1; float q=rsqrt(wnx*wnx+wny*wny+wnz*wnz); wnx*=q;wny*=q;wnz*=q; float nv=sat(-(wnx*ux+wny*uy+wnz*uz)); float fr=.03f+.97f*fpow(1-nv,5.f); fr=sat(fr*e.wrefl+ (e.wrefl-1)*.25f);
+        float wnx=-gx,wnz=-gz,wny=1; if(e.bend[0]>0){ wnx+=nx; wny=ny; wnz+=nz; } float q=rsqrt(wnx*wnx+wny*wny+wnz*wnz); wnx*=q;wny*=q;wnz*=q; float nv=sat(-(wnx*ux+wny*uy+wnz*uz)); float fr=.03f+.97f*fpow(1-nv,5.f); fr=sat(fr*e.wrefl+ (e.wrefl-1)*.25f);
         float R0=0,G0=0,B0=0; if(e.hasrefl!=0){ float su=(pxl + (gx*v.R[0]+gz*v.R[2])*v.f*.35f/(1+L*.06f))*rW/W-.5f, sv=((H-pyl)+(gx*v.F[0]+gz*v.F[2])*v.f*.5f/(1+L*.06f))*rH/H-.5f; su=clamp(su,0.f,rW-2.f); sv=clamp(sv,0.f,rH-2.f); float fu=floor(su),fv=floor(sv); int k=((int)fv*rW+(int)fu); su-=fu;sv-=fv; uniform int P=rW*rH;
             float a0=(1-su)*(1-sv),a1=su*(1-sv),a2=(1-su)*sv,a3=su*sv; R0=refl[k]*a0+refl[k+1]*a1+refl[k+rW]*a2+refl[k+rW+1]*a3; k+=P; G0=refl[k]*a0+refl[k+1]*a1+refl[k+rW]*a2+refl[k+rW+1]*a3; k+=P; B0=refl[k]*a0+refl[k+1]*a1+refl[k+rW]*a2+refl[k+rW+1]*a3; }
-          else { float rx=ux,ry=abs(uy)+.02f,rz=uz; skytex(skA,skN,rx+wnx*.3f,ry,rz+wnz*.3f,R0,G0,B0); R0*=e.skygain;G0*=e.skygain;B0*=e.skygain; }
+          else { float rx=ux,ry=abs(uy)+.02f,rz=uz; if(e.bend[0]>0){ rx+=2*nv*wnx; ry=uy+2*nv*wny; rz+=2*nv*wnz; } else { rx+=wnx*.3f; rz+=wnz*.3f; } skytex(skA,skN,rx,ry,rz,R0,G0,B0); if(e.skymix>0){ float R1,G1,B1; skytex(skB,skN,rx,ry,rz,R1,G1,B1); R0=lerpf(R0,R1,e.skymix);G0=lerpf(G0,G1,e.skymix);B0=lerpf(B0,B1,e.skymix); } R0*=e.skygain;G0*=e.skygain;B0*=e.skygain; }
         float k=sat(.5f+.5f*n1); float sh=shsample(ks,kmap,Px,Py,Pz,0.f,1.f,0.f);
         r=lerpf(lerpf(e.wdeep[0],e.wshal[0],k*.5f),R0,fr); g=lerpf(lerpf(e.wdeep[1],e.wshal[1],k*.5f),G0,fr); b=lerpf(lerpf(e.wdeep[2],e.wshal[2],k*.5f),B0,fr);
         float hx=e.keydir[0]-ux,hy=e.keydir[1]-uy,hz=e.keydir[2]-uz; float hl=rsqrt(hx*hx+hy*hy+hz*hz); float sp=fpow(sat((hx*wnx+hy*wny+hz*wnz)*hl),420.f)*6.f*sh; r+=sp*e.keycol[0];g+=sp*e.keycol[1];b+=sp*e.keycol[2];

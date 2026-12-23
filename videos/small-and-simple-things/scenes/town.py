@@ -190,9 +190,9 @@ def _roadmesh(snow=False):
     for q in PAVED: paved(q)
     zz=np.linspace(56,136,82); [K.add('kerb',LM.kerb(np.c_[0*q+x,H(0*q+x,q)+.04,q])) for x in (-3.42,3.42) for q in (zz[zz<84.6],zz[zz>101.6])]; return K.done()
 def roadsm(snow=False): return memo(('town_roadmesh',snow),lambda:_roadmesh(snow))
-def _lakemesh():
+def _lakemesh(sx=40.,sz=20.):
     """the surface of the lake and of the river that leaves it, in squares small enough to meet without a seam"""
-    x=np.arange(-240,481,40.); z=np.arange(120,381,20.); X,Z=np.meshgrid(x,z,indexing='ij'); return Mesh(vtx(np.stack([X,0*X,Z],-1).reshape(-1,3),(0,1,0),(1.,.62,.26)),grid_faces(len(x),len(z))[:,::-1].copy())
+    x=np.arange(-240,481,sx); z=np.arange(120,381,sz); X,Z=np.meshgrid(x,z,indexing='ij'); return Mesh(vtx(np.stack([X,0*X,Z],-1).reshape(-1,3),(0,1,0),(1.,.62,.26)),grid_faces(len(x),len(z))[:,::-1].copy())
 def _streammesh():
     P=_smooth(STREAM,290); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; u=np.linspace(-1,1,6); L=lake(P[:,0],P[:,1]); wide=(3.0+3.4*_s(1.16,.99,L))[:,None]; X=P[:,0:1]+s[:,0:1]*u*wide; Z=P[:,1:2]+s[:,1:2]*u*wide
     yc=H(P[:,0],P[:,1])+.85; yc=np.convolve(np.r_[[yc[0]]*4,yc,[yc[-1]]*4],np.ones(9)/9,'valid'); yc=np.maximum(yc,WATER-1.)   # it slips under the lake
@@ -207,6 +207,22 @@ class Place:
     def dir(s,d): return s.M[:3,:3]@nrm(d)
     def floor(s,x,z): """height at stage x,z of what people walk on, roads and paving included"""; q=s.W; return floor1(q[0,0]*x+q[0,2]*z+q[0,3],q[2,0]*x+q[2,2]*z+q[2,3])-s.y
     def h(s,x,z): """height of the ground at stage x,z (arrays), in stage metres"""; x=np.asarray(x,float); z=np.asarray(z,float); q=s.W; return H(q[0,0]*x+q[0,2]*z+q[0,3],q[2,0]*x+q[2,2]*z+q[2,3])-s.y
+class Bend:
+    """the town curled into a ball. k = 1/radius (0 is flat), o = the stage point where the ball touches the flat ground. The engine bends all that a shot draws; this bends points, lights and sparks in the same way"""
+    def __init__(s,k,o=(0.,0.,0.)): s.k=max(float(k),1e-7); s.o=np.array(o,float); s.R=1/s.k; s.c=s.o-np.array([0,s.R,0])
+    def __call__(s,p):
+        p=np.asarray(p,float); q=p-s.o; r=np.hypot(q[...,0],q[...,2])+1e-9; th=np.minimum(r*s.k,3.10); h=q[...,1]*np.clip((3.10-r*s.k)*3,0,1); a=(1+h*s.k)*np.sin(th)/(r*s.k); return s.o+np.stack([q[...,0]*a,h*np.cos(th)-2*np.sin(th/2)**2*s.R,q[...,2]*a],-1)
+    def frame(s,M):
+        """the rigid matrix M carried along: moved to its bent place and turned with the ground there"""
+        M=np.asarray(M,float); q=M[:3,3]-s.o; r=math.hypot(q[0],q[2]); th=min(r*s.k,3.10); o=np.eye(4)
+        if r>1e-6: ax=np.array([q[2],0,-q[0]])/r; K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); o[:3,:3]=np.eye(3)+math.sin(th)*K+(1-math.cos(th))*K@K
+        o[:3,:3]=o[:3,:3]@M[:3,:3]; o[:3,3]=s(M[:3,3]); return o
+    def apply(s,sh):
+        """bend the shot: its meshes in the engine, and the sparks, lines and lights it holds so far right here"""
+        sh.env.bend=(s.k,*s.o)
+        for i,p in enumerate(sh.parts): p=np.array(p,f4); p[:,:3]=s(p[:,:3]); sh.parts[i]=p
+        for i,p in enumerate(sh.lines): p=np.array(p,f4); p[:,:3]=s(p[:,:3]); p[:,3:6]=s(p[:,3:6]); sh.lines[i]=p
+        sh.env.lights=[(s(np.array(l[0],float)),*l[1:]) for l in sh.env.lights]
 _m=lambda a:math.radians(a)
 PLACES=dict(hill=(0.,14.,0.,.055),tree=(0.,0.,0.,0.),home=(HOME[0],HOME[1],HOME[2],None),shops=(3.98,72.7,-math.pi/2,None),street=(0.,0.,0.,None),dockend=(0.,178.,math.pi,WATER),landing=(-13.,171.2,0.,WATER),water=(0.,232.,0.,WATER),garden=None)
 def place(n): return memo(('place',n),lambda:Place(*PLACES[n]))
@@ -265,16 +281,16 @@ def _props():
     return dict(bench=B,wall=W,fence=F,bed=beds)
 def props(): return memo('town_props',_props)
 def _I(P,Ms): return rows([P.M@m for m in Ms])
-def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=None,dock=True,town=True,gmatk={},treemat={},barren=False,litf=None,lampf=None,ruin=True):
-    """the whole town round stage P. track: the points the camera passes on this shot (it decides what is drawn finely). night 0..1 lights the lamps"""
+def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=None,dock=True,town=True,gmatk={},treemat={},barren=False,litf=None,lampf=None,ruin=True,ball=False,stone=(1,1,1)):
+    """the whole town round stage P. track: the points the camera passes on this shot (it decides what is drawn finely). night 0..1 lights the lamps. ball: the shot will be bent (see Bend), so the lake needs small squares. stone: a tint for the cobbles"""
     lit=lerp(.035,.26,night) if lit is None else lit; key=(P.key,snow,hi,mid,tuple(np.round(np.ravel(track),1))); one=lambda q:inst(q); sp=specials(); nt_=np.array([1,1,1.])*(1-night)+np.array([.58,.70,.88])*night; gt=tuple(np.array(gmatk.get('tint',(1,1,1)),float)*nt_); gmatk={k:v for k,v in gmatk.items() if k!='tint'}; ys,yc=math.sin(P.yaw),math.cos(P.yaw); I0=one(P.M); pool=.13*night
     s.draw(ground(snow,barren),I0,gmat(mat(flags=VG.MEADOW,namp=.85 if not snow else .30,nbump=.55 if not snow else .25,rim=.10,wrap=.35 if not snow else .5),em=pool,g=-ys,gw=yc,tint=gt,**gmatk),static=True)
     for k,m in roadsm(snow).items(): 
         if k=='kerb': s.draw(m,I0,MATS['block'],static=True)
-        elif k!='path' or arms: s.draw(m,I0,mat(flags=(VG.COBBLE if k=='cobble' else VG.MEADOW),namp=.85 if not snow else .4,nbump=.65,rim=.10,wrap=.3,em=pool,nscale=6. if k=='cobble' else 9.,g=-ys,gw=yc,tint=tuple(nt_ if k!='cobble' or snow else np.array([1,1,1.])*(1-night)+np.array([.42,.48,.66])*night)),static=True)
+        elif k!='path' or arms: s.draw(m,I0,mat(flags=(VG.COBBLE if k=='cobble' else VG.MEADOW),namp=.85 if not snow else .4,nbump=.65,rim=.10,wrap=.3,em=pool,nscale=6. if k=='cobble' else 9.,g=-ys,gw=yc,tint=tuple(nt_ if k!='cobble' or snow else (np.array([1,1,1.])*(1-night)+np.array([.42,.48,.66])*night)*np.array(stone,float))),static=True)
     if mount and 'mount' not in skip: s.draw(memo('town_mount',lambda:LM.mountains()),I0,gmat(MATS['rock'],tint=mtint if mtint is not None else tuple(np.array([1,1,1.])*(1-night)+np.array([.62,.68,.86])*night)),static=True)
     s.draw(sp['stream'],I0,gmat(MATS['water'],tint=mixc('#4f9fc0','#1c3f66',night)),static=True)
-    if water: s.draw(memo('town_water',_lakemesh),one(P.M@T(0,WATER,0)),mat(flags=WATER_|NOSH,em=0.),static=True); s.env.watery=WATER-P.y
+    if water: s.draw(memo('town_water_fine',lambda:_lakemesh(4.,4.)) if ball else memo('town_water',_lakemesh),one(P.M@T(0,WATER,0)),mat(flags=WATER_|NOSH,em=0.),static=True); s.env.watery=WATER-P.y
     if town:
         for w,m,I,tn,*xz in memo(('town_lod',key),lambda:_lodrows(P,track,snow,hi,mid)):
             if w=='dot': s.draw(m,I,mat(namp=.25,nscale=3,nbump=.15,rim=.15,wrap=.45),static=True)
