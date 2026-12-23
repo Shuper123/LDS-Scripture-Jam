@@ -1,7 +1,7 @@
 from film import *
 from sc_a import _xfi,sprout,flowers5,eback_v
 from sc_c import heart,lampjar
-import town as TN
+import town as TN, rooms as RM
 IDLE=dict(hL=(.27,.62,.06),hR=(-.27,.62,.06),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
 SITF=dict(hip=-.475,hL=(.17,.72,.27),hR=(-.17,.72,.27),fL=(.11,-.005,.46),fR=(-.11,-.005,.46),kL=(.1,1.,.2),kR=(-.1,1.,.2),tL=-1.1,tR=-1.1) # sitting on the floor, legs out in front
 def mixp(a,b,w):
@@ -134,75 +134,38 @@ def s8(t):
 from people import _rot
 
 # ================================================================ preserved: the record through time (87.1 - 94.2)
-def plates(): return memo('plates',lambda:merge([rbox(.30,.006,.36,.002,jit('#d8a83a',rnd(i),.10)).xf(T(.003*math.sin(i*3),.009*i,.002*math.cos(i*5))) for i in range(13)]+[tube(np.c_[-.165+.030*np.cos(np.linspace(0,TAU,13)),.058+.085*np.sin(np.linspace(0,TAU,13)),np.full(13,z)],.006,6,'#b8862a') for z in(-.12,0,.12)]))
-GOLDM=mat(spec=1.3,gloss=46,rim=.7,wrap=.2,namp=.12,nscale=20)
+GOLDM=RM.MATS['gold']
 def bookc(c='#7a2f3a'): return memo(('bkc',c),lambda:merge([rbox(.26,.014,.34,.005,c).xf(T(0,.0,0)),rbox(.245,.05,.325,.004,'#f4e6c8').xf(T(.004,.030,0)),rbox(.26,.014,.34,.005,c).xf(T(0,.060,0)),rbox(.016,.066,.34,.006,col(c)*.8).xf(T(-.128,.030,0)),rbox(.10,.004,.012,.001,'#e8c05a').xf(T(.0,.069,-.05)),rbox(.14,.004,.012,.001,'#e8c05a').xf(T(.0,.069,-.02))]))
-def stonewall(w,h,c,seed=0,bw=.42,bh=.24,dep=.10):
-    r=rnd(seed); P=[]
-    for j in range(int(h/bh)+1):
-        x=-w/2-(j%2)*bw*.5
-        while x<w/2: bb=bw*r.uniform(.8,1.2); P.append(rbox(bb-.02,bh-.02,dep*r.uniform(.8,1.2),.025,jit(c,r,.14),n=1).xf(T(x+bb/2,j*bh+bh/2,0))); x+=bb
-    return merge(P)
-def oillamp(): return memo('oil',lambda:merge([sphere(1,18,12,'#a8603a').xf(T(0,.035,0)@S(.075,.038,.055)),cyl(.012,.018,.05,10,'#a8603a').xf(T(.065,.04,0)@RZ(-1.2)),tube([(-.07,.045,0),(-.11,.06,0),(-.07,.02,0)],.008,6,'#8a4a2c')]))
-def _scriberoom():
-    P=[stonewall(6.5,3.2,'#8a7460',1).xf(T(0,0,-1.5)),stonewall(4,3.2,'#7a6656',2).xf(T(-2.6,0,.2)@RY(math.pi/2)),rbox(8,.1,5,.01,'#6a5646').xf(T(0,-.05,.5))]; r=rnd(3)
-    P+=[rbox(1.6,.07,.62,.025,'#7a4e30').xf(T(.10,.80,-.03))]+[rbox(.09,.80,.09,.02,'#63402a',True).xf(T(.10+x,0,-.03+z)) for x in(-.7,.7) for z in(-.22,.22)]; P+=[rbox(1.5,.05,.30,.015,'#63402a').xf(T(1.3,1.75,-1.30))]
-    for i in range(9): P.append(cyl(.045,.045,.34,12,r.choice(['#e0c490','#d0ac78','#c89a60'])).xf(T(.75+.12*i,1.83+(.085 if i%3==1 else 0),-1.42)@RX(math.pi/2)))
-    for x,c,h in((-.9,'#b8683f',.5),(-1.35,'#9a7a4a',.38)): P.append(lathe([(0,0),(.09,0),(.17,h*.35),(.15,h*.7),(.06,h*.88),(.08,h),(0,h)],22,c).xf(T(x,0,-1.0)))
-    return merge(P)
+def longago(): return sky('longago',lambda d:grad(d,[(-.2,'#1c2858',.5),(.1,'#2c448c',.6),(.5,'#142058',.6),(1,'#0a1030',.6)]))
 def flicker(t,s=0.): return .96+.022*math.sin(t*3.1+s)+.016*math.sin(t*5.3+s*2)
 @shot(87.12,90.55,8)
 def s9a(t):
-    u=(t-87.12)/3.43; e=Env(keytype=1,keypos=(.62,1.42,.22),shc=(.0,.8,-.3),keycol=np.array([1.,.58,.25])*1.5*flicker(t),cone0=.2,cone1=-.3,keyfov=140,soft=.02,sky=(.030,.028,.050),gnd=(.04,.025,.018),rimcol=(.10,.10,.20),aoc=(0,.8,-.3),aor=2.6,skyA=sky('dark',lambda d:0*d+.004)); cam=Cam((.62-.75*u,1.50+.02*u,1.35+.62*u),(-.02-.16*u,.95+.10*u,-.16),34+4*u,focus=1.55+.60*u,ap=.026); s=Shot(cam,e,exposure=1.25,bloom=.45,vig=.55); s.draw(memo('scr',_scriberoom),I4,STONE,static=True)
-    M=T(.0,.842,-.115)@RY(.08); s.draw(plates(),M,GOLDM); RZ_=lambda r:.135-.027*r; lf=T(.56,.835,-.06); s.draw(oillamp(),lf@RY(2.2),CL); fl=xfp(lf@RY(2.2),(.098,.062,0)); flame_(s,fl,t,.9,.022); e.light(fl+np.array([0,.05,.05]),WARM*.30*flicker(t),.06,.003,3.)
-    n=7; k=lin(87.3,90.2,t)*n; row=min(int(k),n-1); fx=k-row; ret=.34; back=row>0 and fx<ret; rw_=RZ_(row) if not back else lerp(RZ_(row-1),RZ_(row),sm(0,ret,fx)); ink=fx if row==0 else max(0.,(fx-ret)/(1-ret)); fp_=1-sm(0,ret,fx) if back else ink; pen=xfp(M,(-.11+.22*fp_,.121,rw_)); pen[1]+=.004*abs(math.sin(t*14))+(.022*math.sin(math.pi*lin(0,ret,fx)) if back else 0)
+    u=(t-87.12)/3.43; e=TN.nice(Env(keytype=1,keypos=(.62,1.42,.22),shc=(.0,.8,-.3),keycol=np.array([1.,.60,.29])*1.20*flicker(t),cone0=.2,cone1=-.3,keyfov=140,soft=.02,sky=(.040,.046,.092),gnd=(.045,.030,.022),rimcol=(.17,.21,.44),aoc=(0,.8,-.3),aor=2.6,skyA=longago()),.45); e.light((-1.06,1.62,-1.30),np.array([.34,.48,1.])*.85,.12,.010,3.4); cam=Cam((.62-.75*u,1.50+.02*u,1.35+.62*u),(-.02-.16*u,.95+.10*u,-.16),34+4*u,focus=1.55+.60*u,ap=.026); s=Shot(cam,e,exposure=1.25,bloom=.45,vig=.55); RM.put(s,memo('scr3',RM.scriberoom),inst(I4),0.); s.parts.append(stars(t,700,5,60,lo=-.1,a=.8))
+    M=T(.0,.842,-.115)@RY(.08); s.draw(RM.plates(),M,GOLDM); RZ_=lambda r:.135-.027*r; lf=T(.56,.835,-.06); s.draw(RM.oillamp(),lf@RY(2.2),CL); fl=xfp(lf@RY(2.2),(.098,.062,0)); flame_(s,fl,t,.9,.022); e.light(fl+np.array([0,.05,.05]),WARM*.30*flicker(t),.06,.003,3.)
+    n=7; k=lin(87.3,90.2,t)*n; row=min(int(k),n-1); fx=k-row; ret=.34; back=row>0 and fx<ret; rw_=RZ_(row) if not back else lerp(RZ_(row-1),RZ_(row),sm(0,ret,fx)); ink=fx if row==0 else max(0.,(fx-ret)/(1-ret)); fp_=1-sm(0,ret,fx) if back else ink; pen=xfp(M,(-.11+.22*fp_,.1115,rw_)); pen[1]+=.004*abs(math.sin(t*14))+(.022*math.sin(math.pi*lin(0,ret,fx)) if back else 0)
     for r in range(n): 
         w=1. if r<row else ink if r==row else 0.; 
-        if w>.02: a=xfp(M,(-.11,.1195,RZ_(r))); b=xfp(M,(-.11+.22*w,.1195,RZ_(r))); m=int(26*w)+1; q=np.linspace(0,1,m)[:,None]; P=a*(1-q)+b*q; P=P+np.c_[0*q,0*q,.006*np.sin(np.arange(m)*2.4+r)[:,None]]; g=.25+.9*np.exp(-((w-q[:,0])*9)**2)*(r==row); s.parts.append(parts(P,np.outer(g,(3.,1.6,.5)),.0034))
+        if w>.02: a=xfp(M,(-.11,.1102,RZ_(r))); b=xfp(M,(-.11+.22*w,.1102,RZ_(r))); m=int(26*w)+1; q=np.linspace(0,1,m)[:,None]; P=a*(1-q)+b*q; P=P+np.c_[0*q,0*q,.006*np.sin(np.arange(m)*2.4+r)[:,None]]; g=.25+.9*np.exp(-((w-q[:,0])*9)**2)*(r==row); s.parts.append(parts(P,np.outer(g,(3.,1.6,.5)),.0034))
     s.draw(memo('stylus',lambda:tube([(0,0,0),(-.020,.085,-.030),(-.050,.215,-.078)],[.002,.005,.006],7,'#c8ccd8')),T(pen),GOLDM); s.parts.append(part(pen,np.array([9,5.,1.8])*.62,.007))
     cast('scribe').draw(s,T(-.01,.03,-.635)@RY(.02),dict(lean=.19,head=(.17+.02*math.sin(t*1.4),.06-.10*(fp_-.5),0),face='smile',wR=pen+np.array([-.028,.098,-.052]),wL=xfp(M,(.175,.150,.0)),pL=(1.,-.5,-.2),pR=(-1.,-.5,-.2)))
     s.parts.append(dust(t,90,((-1.5,.3,-1.2),(1.5,2.2,1.2)),51,(1.2,.75,.35),.0045)); s.ly=lambda L,t:L.line(24,t,960,960,70,out=90.45); return s
 def flame_(s,p,t,k=1.,sz=.03):
     from sc_c import flame
     flame(s,p,t,k,sz)
-RW=3.5
-def _ages():
-    P=[]; 
-    for i in range(4): P.append(rbox(.22,3.3,3.0,.02,'#efe2cc').xf(T(RW*(i-.5),1.6,-.2)))
-    P.append(rbox(RW*3+.4,.24,3.0,.02,'#efe2cc').xf(T(RW,-.12,-.2))); P.append(rbox(RW*3+.4,.24,3.0,.02,'#efe2cc').xf(T(RW,3.2,-.2)))
-    # 0 ancient hall
-    P.append(stonewall(RW-.2,3.1,'#a08264',11).xf(T(0,0,-1.6))); 
-    for x in(-1.15,1.15): P.append(lathe([(.17,0),(.17,.1),(.12,.14),(.11,2.5),(.17,2.6),(.18,2.75)],22,'#c8a884').xf(T(x,0,-1.25)))
-    # 1 a stone box in the hill
-    r=rnd(12); 
-    def cf(X,Y): return hexc('#4a3038')*(.7+.7*fbm(X*2,Y*2,0*X,4)[...,None])
-    x=np.linspace(-1.65,1.65,60); y=np.linspace(0,3.1,60); X,Y=np.meshgrid(x,y,indexing='ij'); Z=-.95+.25*fbm(X*2.2,Y*2.2,0*X,4)-.55*np.exp(-((X/.75)**2+((Y-1.0)/.55)**2)**2); m=Mesh(vtx(np.stack([X,Y,Z],-1).reshape(-1,3),(0,0,1),cf(X,Y).reshape(-1,3)),grid_faces(60,60)); 
-    from world import _renorm
-    _renorm(m); m.V[:,3:6]*=np.sign(m.V[:,5:6]+1e-9); P.append(m.xf(T(RW,0,0)))
-    for i in range(22): q=r.uniform(-1.5,1.5); yy=r.uniform(.1,2.6); 
-    for q,yy,R in [(-1.2,.5,.22),(-.95,1.9,.26),(1.15,.7,.24),(1.25,1.7,.18),(.6,2.3,.2),(-.3,2.45,.15),(-1.35,1.25,.15),(.95,.2,.14)]: P.append(rock(int(abs(q*10))%5,'#7a6672').xf(T(RW+q,yy,-.72)@S(R*1.3,R,R*.8)))
-    for a,b,c_,d_,ee,f_ in ((0,.62,-.9,.92,.07,.62),(-.44,.80,-.9,.07,.32,.62),(.44,.80,-.9,.07,.32,.62),(0,.80,-1.18,.9,.32,.07)): P.append(rbox(d_,ee,f_,.015,'#a89a9c').xf(T(RW+a,b,c_)))
-    for i in range(26): x=-1.6+3.2*i/25; P.append(tube([(RW+x,3.06,-.3),(RW+x+.03*math.sin(i*3),2.9-.18*abs(math.sin(i*1.7)),-.28),(RW+x+.06*math.sin(i*5),2.72-.3*abs(math.sin(i*1.7)),-.3)],[.012,.008,.003],5,'#8a6a4a'))
-    # 2 pioneer cabin
-    for j in range(11): P.append(cyl(.15,.15,RW-.2,12,jit('#9a6a42',rnd(j),.10)).xf(T(2*RW-RW/2+.1,.15+.29*j,-1.62)@RZ(-math.pi/2)))
-    P.append(stonewall(1.25,1.3,'#8a7a78',14,.3,.2,.2).xf(T(2*RW+.72,0,-1.30))); P.append(rbox(.75,.70,.22,.03,'#1c1214',True).xf(T(2*RW+.72,.1,-1.18))); P.append(rbox(1.5,.10,.42,.03,'#6a442a').xf(T(2*RW+.72,1.36,-1.24)))
-    for a_ in(-.5,.1,.6): P.append(cyl(.045,.045,.5,9,'#5a3a26').xf(T(2*RW+.50,.16,-1.04)@RZ(-math.pi/2+a_*.4)@T(0,0,a_*.12)))
-    P.append(rbox(1.0,.44,.42,.03,'#7a4e30',True).xf(T(2*RW-.62,0,-.75)))
-    return merge(P)
+RW=RM.RW
 @shot(90.55,94.20,8)
 def s9b(t):
-    cx=float(spline(t,[(90.5,.05),(91.7,.12),(92.45,RW),(92.95,RW+.03),(93.72,2*RW+.02),(94.2,2*RW+.10)])); cam=Cam((cx,1.18,4.35),(cx,1.02,-.5),40,focus=4.6,ap=.028); e=Env(keydir=nrm((.15,.55,.9)),keycol=(.30,.27,.32),sky=(.055,.05,.08),gnd=(.04,.03,.03),rimcol=(.2,.18,.25),shc=(cx,1.2,-.5),shr=3.4,skyA=sky('dark',lambda d:0*d+.004)); s=Shot(cam,e,exposure=1.15,bloom=.45,vig=.5); s.draw(memo('ages',_ages),I4,gmat(STONE,nscale=6,namp=.22),static=True); fk=flicker(t)
-    for p,c,r_ in (((-1.1,2.2,-.7),WARM*1.5*fk,4.),((1.1,2.2,-.7),WARM*1.5*fk,4.),((2*RW+.72,.50,-.70),WARM*2.0*flicker(t,2),4.2),((2*RW-.9,2.1,.2),WARM*.5,4.)): e.light(p,c,.15,.002,r_)
-    for x in(-1.1,1.1): flame_(s,np.array([x,2.06,-.82]),t,1.,.06); s.draw(memo('torch',lambda:cyl(.03,.05,.34,10,'#5a3a28')),T(x,1.74,-.82),CL)
+    cx=float(spline(t,[(90.5,.05),(91.7,.12),(92.45,RW),(92.95,RW+.03),(93.72,2*RW+.02),(94.2,2*RW+.10)])); cam=Cam((cx,1.18,4.35),(cx,1.02,-.5),40,focus=4.6,ap=.028); e=TN.nice(Env(keydir=nrm((.22,.62,.9)),keycol=(.42,.36,.38),sky=(.085,.080,.125),gnd=(.055,.042,.04),rimcol=(.24,.22,.32),shc=(cx,1.2,-.5),shr=3.4,skyA=sky('dark',lambda d:0*d+.004)),.5); s=Shot(cam,e,exposure=1.15,bloom=.45,vig=.5); RM.put(s,memo('cabinet',RM.cabinet),inst(I4),0.); fk=flicker(t)
+    for p,c,r_ in (((-1.12,2.22,-.74),WARM*1.15*fk,3.6),((1.12,2.22,-.74),WARM*1.15*flicker(t,1),3.6),((2*RW+.74,.62,-.62),WARM*1.45*flicker(t,2),4.2),((2*RW-.9,2.1,.2),WARM*.5,4.)): e.light(p,c,.15,.002,r_)
+    for x in(-1.12,1.12): flame_(s,np.array([x,2.10,-.90]),t+x,1.,.062)
     # handing on
-    k=eio(lin(90.75,91.55,t)); a=np.array([-.20,.93,.10]); b=np.array([.16,.90,.10]); q=a*(1-k)+b*k+np.array([0,.06*math.sin(k*math.pi),0]); s.draw(plates(),T(q)@RY(.2)@S(.80),GOLDM); cast('scribe').draw(s,T(-.58,0,-.02)@RY(math.pi/2-.25),dict(lean=.12,head=(.14,.0,0),face='smile',wL=q+np.array([lerp(-.10,-.30,sm(.45,1.,k)),lerp(-.035,-.10,sm(.45,1.,k)),-.10]),wR=q+np.array([lerp(-.10,-.30,sm(.45,1.,k)),lerp(-.035,-.10,sm(.45,1.,k)),.10]))); cast('heir').draw(s,T(.56,0,-.02)@RY(-math.pi/2+.25),dict(lean=.08,head=(.05,0,0),face='smile',wL=q+np.array([lerp(.22,.10,sm(.15,.6,k)),-.035,.10]),wR=q+np.array([lerp(.22,.10,sm(.15,.6,k)),-.035,-.10]))); orb(s,q+np.array([0,.22,0]),.45,.015,.001,2.4,lit=.4)
+    k=eio(lin(90.75,91.55,t)); a=np.array([-.20,.93,.10]); b=np.array([.16,.90,.10]); q=a*(1-k)+b*k+np.array([0,.06*math.sin(k*math.pi),0]); s.draw(RM.plates(),T(q)@RY(.2)@S(.80),GOLDM); cast('scribe').draw(s,T(-.58,0,-.02)@RY(math.pi/2-.25),dict(lean=.12,head=(.14,.0,0),face='smile',wL=q+np.array([lerp(-.10,-.30,sm(.45,1.,k)),lerp(-.035,-.10,sm(.45,1.,k)),-.10]),wR=q+np.array([lerp(-.10,-.30,sm(.45,1.,k)),lerp(-.035,-.10,sm(.45,1.,k)),.10]))); cast('heir').draw(s,T(.56,0,-.02)@RY(-math.pi/2+.25),dict(lean=.08,head=(.05,0,0),face='smile',wL=q+np.array([lerp(.22,.10,sm(.15,.6,k)),-.035,.10]),wR=q+np.array([lerp(.22,.10,sm(.15,.6,k)),-.035,-.10]))); orb(s,q+np.array([0,.22,0]),.45,.015,.001,2.4,lit=.4)
     # kept in the hill
-    gl=sm(91.9,92.5,t); p1=np.array([RW,.70,-.86]); s.draw(plates(),T(p1)@S(1.15),GOLDM); lid=eio(lin(92.55,93.0,t)); s.draw(memo('lid',lambda:rbox(1.04,.08,.76,.02,'#b4a6a6')),T(RW+.75*(1-lid),1.0+.10*math.sin(lid*math.pi)+.12*(1-lid),-.86)@RZ(-.22*(1-lid)),STONE); e.light(p1+np.array([0,.28,.25]),GOLD*(1.5*gl)*(1-.35*lid),.1,.006,2.4); s.parts.append(dust(t,60,((RW-.5,.7,-1.),(RW+.5,2.2,-.2)),52,np.array([3.2,1.9,.7])*gl,.006))
+    gl=sm(91.9,92.5,t); p1=np.array([RW,.70,-.86]); s.draw(RM.plates(),T(p1)@S(1.15),GOLDM); lid=eio(lin(92.55,93.0,t)); s.draw(memo('lid',lambda:rbox(1.04,.08,.76,.02,'#b4a6a6')),T(RW+.75*(1-lid),1.0+.10*math.sin(lid*math.pi)+.12*(1-lid),-.86)@RZ(-.22*(1-lid)),STONE); e.light(p1+np.array([0,.28,.25]),GOLD*(1.5*gl)*(1-.35*lid),.1,.006,2.4); s.parts.append(dust(t,60,((RW-.5,.7,-1.),(RW+.5,2.2,-.2)),52,np.array([3.2,1.9,.7])*gl,.006))
     # the cabin
-    fl=np.array([2*RW+.72,.22,-.95]); 
-    for i,x in enumerate((-.14,.0,.15)): flame_(s,fl+np.array([x,0,.02*i]),t+i*1.7,1.,.085-.012*i)
-    cb=2*RW; pa=cast('dad'); pio=memo('pio',lambda:Person(skin=1,hair='bun',hairc='#6a4028',style='dress',top='#6f86a8',trim='#4a5f80',legs='#4a3a3a',shoe='#3a2a24',apron='#f2e8d4',k=.95)); kid=memo('kid2',lambda:Person(skin=0,hair='short',hairc='#b87a3a',style='shirt',top='#b8604a',legs='#5a4a3a',shoe='#4a3022',k=.62,hs=1.26)); bq=np.array([cb-.50,1.13,-.275]); pio.draw(s,T(cb-.62,.265,-.66)@RY(.30),dict(lean=.06,head=(.24,.05,0),face='smile',wL=bq+np.array([.135,-.045,-.02]),wR=bq+np.array([-.135,-.045,.04]),fL=(.1,.085,.36),fR=(-.1,.085,.36),hipy=.31,tL=-.2,tR=-.2)); s.draw(memo('book',_bkopen),T(bq)@RY(.30+math.pi)@RX(-.5)@S(.85),PAPER)
-    kid.draw(s,T(cb+.12,0,-.12)@RY(-.75),dict(SITF,head=(-.22,.1,.06*math.sin(t*2)),face='wow')); cast('teen').draw(s,T(cb-1.22,0,-.05)@RY(.95),dict(SITF,head=(-.16,.1,0),face='smile')); orb(s,bq+np.array([.30,.20,.10]),.42,.015,.001,2.4,lit=.30)
+    RM.hearth(s,(2*RW+.74,.17,-1.13),t)
+    cb=2*RW; pa=cast('dad'); pio=memo('pio',lambda:Person(skin=1,hair='bun',hairc='#6a4028',style='dress',top='#6f86a8',trim='#4a5f80',legs='#4a3a3a',shoe='#3a2a24',apron='#f2e8d4',k=.95)); kid=memo('kid2',lambda:Person(skin=0,hair='short',hairc='#b87a3a',style='shirt',top='#b8604a',legs='#5a4a3a',shoe='#4a3022',k=.62,hs=1.26)); sis=memo('pio2',lambda:Person(skin=1,hair='braids',hairc='#8a4a24',style='dress',top='#6f8f6a',trim='#4f6f52',legs='#efe4d0',shoe='#3a2a24',apron='#f4ead6',k=.74,hs=1.18,look=dict(lash=3,freckles=8,blush=.7,nose=(.085,.072,.088),eyec='#5a7a50'))); bq=np.array([cb-.50,.905,-.255]); pio.draw(s,T(cb-.62,.035,-.64)@RY(.30),dict(lean=.06,head=(.24,.05,0),face='smile',wL=bq+np.array([.135,-.045,-.02]),wR=bq+np.array([-.135,-.045,.04]),fL=(.1,.085,.36),fR=(-.1,.085,.36),hipy=.31,tL=-.2,tR=-.2)); s.draw(memo('book',_bkopen),T(bq)@RY(.30+math.pi)@RX(-.5)@S(.85),PAPER)
+    kid.draw(s,T(cb+.12,0,-.12)@RY(-.75),dict(SITF,head=(-.22,.1,.06*math.sin(t*2)),face='wow')); sis.draw(s,T(cb-1.22,0,-.05)@RY(.95),dict(SITF,head=(-.16,.1,0),face='smile')); orb(s,bq+np.array([.30,.20,.10]),.42,.015,.001,2.4,lit=.30)
     s.ly=lambda L,t:(L.line(25,t,960,985,74,out=91.68,shade=1.7),L.line(26,t,960,985,70,out=94.15,shade=1.7)); return s
 def _bkopen():
     from sc_b import bookm
