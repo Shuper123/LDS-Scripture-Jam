@@ -31,7 +31,7 @@ class Walk:
         return p[-1][1],d,dr,0.
 def stride(n,d,st=.25): return d/(4*st*CAST[n].get('k',1.))
 def orange(): return memo('orng',lambda:merge([sphere(.062,18,12,'#f58a24'),sphere(.012,8,6,'#5a7a34').xf(T(0,.06,0)@S(1,.5,1)),leafm(.06,.6,.4,'#4f9a4f','#8fca6f',3,3).xf(T(.004,.062,0)@RZ(-1.1))]))
-def bag(): return memo('bag',lambda:merge([rbox(.30,.36,.18,.02,'#c79a66',True),rbox(.27,.02,.15,.005,'#7a5634').xf(T(0,.355,0)),*[tube([( sx*.07,.35,z),(sx*.06,.47,z),(0,.50,z)],.007,5,'#a87a48') for sx in(-1,1) for z in(-.07,.07)]]))
+def bag(): return memo('bag',lambda:merge([rbox(.30,.36,.18,.02,'#c79a66',True),rbox(.27,.02,.15,.005,'#7a5634').xf(T(0,.355,0)),*[tube([(.07*math.cos(a),.35+.135*math.sin(a)**.8,z) for a in np.linspace(0,math.pi,15)],.007,6,'#a87a48') for z in(-.07,.07)]]))
 def box_(c='#c89a68'): return memo(('bx',c),lambda:merge([rbox(.42,.28,.34,.02,c,True),rbox(.06,.285,.345,.004,'#e8d4a8',True),rbox(.43,.02,.35,.005,col(c)*.85).xf(T(0,.275,0))]))
 def bench(): return memo('bench',lambda:merge([rbox(1.5,.05,.12,.015,'#a86a44').xf(T(0,.46,z)) for z in(-.14,0,.14)]+[rbox(1.5,.09,.04,.015,'#a86a44').xf(T(0,y,-.25)@RX(-.12)) for y in(.66,.80)]+[rbox(.05,.46,.36,.015,'#3a3450',True).xf(T(x,0,0)) for x in(-.64,.64)]+[rbox(.05,.46,.05,.015,'#3a3450',True).xf(T(x,.42,-.23)) for x in(-.64,.64)]))
 # ================================================================ the street: one act of kindness sets off the next (72.5 - 87.2)
@@ -64,6 +64,7 @@ def s8(t):
     P=TN.place('shops'); e=TN.eve_env(P,shc=(cx,1.2,-1.),shr=11,keydir=P.dir((-.66,.44,.56)),keycol=(1.80,.92,.48),sky=(.165,.16,.31))
     s=Shot(cam,e,exposure=.80,bloom=.30,vig=.48,contrast=1.08); TN.draw(s,P,t,[(0,1.3,5),(5,1.3,5),(10,1.3,5),(15.6,3.,6.5)],night=.62,lit=.17,lk=0.,hi=26.,mid=70.,lamplight=6)
     Z=-.30; GL=[]   # glowing hearts
+    fy=P.floor
     def glow(p,k): 
         if k>.01: GL.append((np.asarray(p,float),k))
     def chest(P,h,dz):
@@ -72,17 +73,18 @@ def s8(t):
     # --- gran and the spilled oranges
     gr=cast('gran'); wG=Walk([(79.35,1.62),(81.35,5.62),(99,5.62)]); gx,gd,gf,gm=wG.at(t); kn=sm(72.9,73.4,t)*(1-sm(78.55,79.1,t)); pick=.5+.5*math.sin(t*3.4); p=dict(IDLE,hip=-.30*kn,lean=.42*kn,head=(.25*kn-.1*sm(78.0,78.6,t)*kn,.15*sm(76.3,76.9,t)*kn,0),face='sad' if t<76.9 else 'smile',hL=(lerp(.295,.20,kn),lerp(.80,.40+.10*pick,kn),lerp(.345,.38,kn)),hR=(lerp(-.095,-.16,kn),lerp(.80,.44-.1*pick,kn),lerp(.345,.36,kn)),nolegs=kn>.80)
     if t>=79.1: w=walkp(stride('gran',gd),.25,.09,.15,.02,.05); w.update(hL=(.295,.80,.345),hR=(-.095,.80,.345),face='happy'); p=mixp(dict(p,face='happy'),w,gm)
-    giv=sm(81.35,81.75,t)*(1-sm(82.3,82.7,t)); gM=T(gx,0,Z-.05-.52*sm(1.62,2.15,gx)*(1-sm(3.35,4.2,gx)))@RY(math.pi/2-.45*(1-gm)-.1+.75*gm*(sm(1.62,1.9,gx)*(1-sm(1.9,2.25,gx))-sm(3.3,3.7,gx)*(1-sm(3.8,4.2,gx))))
+    giv=sm(81.35,81.75,t)*(1-sm(82.3,82.7,t)); gM=T(gx,fy(gx,Z),Z-.05-.52*sm(1.62,2.15,gx)*(1-sm(3.35,4.2,gx)))@RY(math.pi/2-.45*(1-gm)-.1+.75*gm*(sm(1.62,1.9,gx)*(1-sm(1.9,2.25,gx))-sm(3.3,3.7,gx)*(1-sm(3.8,4.2,gx))))
     if giv>0: p.update(hR=(lerp(-.095,-.22,giv),lerp(.80,.80,giv),lerp(.345,.40,giv)),lean=.08*giv,head=(.14*giv,-.1*giv,0))
-    bg0=np.array([1.80,.0,Z+.43]); lift_=sm(78.70,79.15,t); bp=bg0*(1-lift_)+xfp(gM,(.09,.46,.345))*lift_ if t<79.35 else xfp(gM,(.09,.46,.345)); hk=sm(78.45,78.75,t)
+    bg0=np.array([1.80,fy(1.80,Z+.43),Z+.43]); lift_=sm(78.70,79.15,t); bp=bg0*(1-lift_)+xfp(gM,(.09,.46,.345))*lift_ if t<79.35 else xfp(gM,(.09,.46,.345)); hk=sm(78.45,78.75,t)
     if hk>0: # both hands take the bag by its sides and lift it with her
         ax=gM[:3,0]; up_=np.array([0,.30,0]); h0={sd:gr.hw(gM,p,sd) for sd in 'LR'}; p['wL']=h0['L']*(1-hk)+(bp+ax*.195+up_)*hk; wr=(bp-ax*.195+up_)*(1-giv)+xfp(gM@S(gr.k),(-.24,.82,.42))*giv; p['wR']=h0['R']*(1-hk)+wr*hk
     gr.draw(s,gM,p); s.draw(bag(),T(bp)@(_rot(gM) if t>79.15 else RY(.2*(1-lift_)+(math.atan2(gM[0,2],gM[2,2])*lift_))),CL)
     O=[(2.20,-.40,72.1,77.55),(2.44,-.24,72.15,78.0),(2.24,-.10,72.2,77.8),(2.47,.02,72.05,78.3),(2.12,-.26,72.25,75.2),(2.28,.13,72.2,78.55)]
     for i,(ox,oz,ta,tb) in enumerate(O):
-        if t<ta: q=np.array([2.03,.053,Z+.36])
-        elif t<tb: a=t-ta; k=eout(a/1.1,2); q=np.array([lerp(2.03,ox,k),.053+abs(math.sin(min(a*5,math.pi*2)))*.10*math.exp(-a*2.4),lerp(Z+.36,oz,k)])
-        else: a=lin(tb,tb+.40,t); q=np.array([ox,.053,oz])*(1-a)+(bp+np.array([.088*(i%3-1),.385+.012*(i%2),.044*(2*(i//3)-1)]))*a+np.array([.06,.42,.34])*math.sin(a*math.pi); 
+        f0,f1=fy(2.03,Z+.36)+.045,fy(ox,oz)+.045
+        if t<ta: q=np.array([2.03,f0,Z+.36])
+        elif t<tb: a=t-ta; k=eout(a/1.1,2); q=np.array([lerp(2.03,ox,k),lerp(f0,f1,k)+abs(math.sin(min(a*5,math.pi*2)))*.10*math.exp(-a*2.4),lerp(Z+.36,oz,k)])
+        else: a=lin(tb,tb+.40,t); q=np.array([ox,f1,oz])*(1-a)+(bp+np.array([.088*(i%3-1),.385+.012*(i%2),.044*(2*(i//3)-1)]))*a+np.array([.06,.42,.34])*math.sin(a*math.pi); 
         if t>tb+.40: q=bp+np.array([.088*(i%3-1),.385+.012*(i%2),.044*(2*(i//3)-1)])
         s.draw(orange(),T(q)@RZ(-(q[0]-1.95)*15 if t<tb else 0)@S(.84),POL)
     # --- the man: hurries past, slows, turns back
@@ -90,7 +92,7 @@ def s8(t):
     rest=dict(IDLE,hip=-.34*km,lean=.48*km,head=(.18*km-.02,-.95*look*(1-turn),0),face='open' if t<75.6 else 'wow' if t<76.25 else 'smile',hL=(lerp(.27,.10,km),lerp(.62,.30+.1*math.sin(t*5),km),lerp(.06,.46,km)),hR=(lerp(-.27,-.12,km),lerp(.62,.34-.1*math.sin(t*5),km),lerp(.06,.42,km)),nolegs=km>.80); w=walkp(stride('man',md),.27,.10,.45,.028,.07,face=rest['face']); w['head']=(-.03,-1.0*look*(1-turn),0); p=mixp(rest,w,mm)
     if km>0: p.update(fL=(.11,0,-.20*km),fR=(-.11,0,-.30*km))
     if t>79.0: wv=sm(80.30,80.70,t); p.update(hL=(lerp(.27,.24,wv),lerp(.62,1.27+.05*math.sin(t*8),wv),lerp(.06,.41,wv)),head=(-.05,.1*wv,0),face='happy')
-    mn.draw(s,T(mx,0,lerp(Z+.82,Z+.30,turn))@RY(lerp(yaw,math.pi/2-.3,sm(79.0,79.35,t))),p); mh=chest(mn,.95,.30); ks=sm(75.3,76.1,t); glow(mh,ks*(1-.55*sm(79.0,79.6,t)))
+    mn.draw(s,T(mx,fy(mx,Z+.3),lerp(Z+.82,Z+.30,turn))@RY(lerp(yaw,math.pi/2-.3,sm(79.0,79.35,t))),p); mh=chest(mn,.95,.30); ks=sm(75.3,76.1,t); glow(mh,ks*(1-.55*sm(79.0,79.6,t)))
     # the light that stops him
     if t<76.15: a=lin(72.5,75.3,t); q=np.array([mx+.55+.25*math.sin(t*2.1),1.55+.16*math.sin(t*3.3),Z+.72]); b=eio(lin(75.35,76.0,t)); q=q*(1-b)+mh*b; fo=1-sm(75.85,76.15,t); orb(s,q,.62*fo+1e-4,.020,.001,3.,lit=.3)
     gh=chest(gr,.86,.26); j1=lin(78.9,79.35,t); 
@@ -98,32 +100,32 @@ def s8(t):
     if 0<j1<1: orb(s,hop(mh,gh,eio(j1)),.8,.022,.001,3.,lit=.22)
     glow(gh,sm(79.3,79.5,t)*(1-.5*sm(82.0,82.6,t)))
     # --- the boy on the step
-    bo=cast('boy'); wB=Walk([(82.52,6.55),(83.84,9.90),(99,9.90)]); bx,bd,bf,bm=wB.at(t); sit=1-sm(82.15,82.5,t); ch=sm(81.75,82.0,t); st_=memo('step',lambda:rbox(1.1,.26,.55,.04,'#a89aa8',True,n=3)); s.draw(st_,T(6.62,0,Z-.42),STONE,static=True); p=dict(IDLE,hip=-.16*sit*0,head=(lerp(.42*sit,-.15,ch),-.45*ch*sit,.05*math.sin(t*8)*ch),face='sad' if t<81.8 else 'happy',lean=.16*sit*(1-ch),hL=(lerp(.27,.15,sit),.62,lerp(.06,.26,sit)),hR=(-lerp(.27,.15,sit),.62,lerp(.06,.26,sit)))
+    bo=cast('boy'); wB=Walk([(82.52,6.55),(83.84,9.90),(99,9.90)]); bx,bd,bf,bm=wB.at(t); sit=1-sm(82.15,82.5,t); ch=sm(81.75,82.0,t); st_=memo('step',lambda:rbox(1.1,.26,.55,.04,'#a89aa8',True,n=3)); s.draw(st_,T(6.62,fy(6.62,Z-.42),Z-.42),STONE,static=True); p=dict(IDLE,hip=-.16*sit*0,head=(lerp(.42*sit,-.15,ch),-.45*ch*sit,.05*math.sin(t*8)*ch),face='sad' if t<81.8 else 'happy',lean=.16*sit*(1-ch),hL=(lerp(.27,.15,sit),.62,lerp(.06,.26,sit)),hR=(-lerp(.27,.15,sit),.62,lerp(.06,.26,sit)))
     if sit>.01: p.update(fL=(.10,0,.28*sit),fR=(-.10,0,.28*sit),hip=lerp(0,-.10,sit)); 
     w=walkp(stride('boy',bd,.30),.30,.14,.7,.05,.12,face='happy'); p=mixp(p,w,bm); hopb=.14*max(0,math.sin(math.pi*lin(82.15,82.5,t))); ct=sm(83.75,84.0,t)
     if ct>0: mx_=lambda a,b: tuple(np.asarray(a,float)*(1-ct)+np.asarray(b,float)*ct); p.update(hL=mx_(p['hL'],(.20,1.0,.44)),hR=mx_(p['hR'],(-.20,1.0,.44)),head=mx_(p['head'],(-.22,0,0)))
-    bM=T(bx,lerp(0,.012,sit)+hopb,lerp(Z+.02,Z-.26,sit)+.62*sm(6.9,9.0,bx))@RY(lerp(lerp(math.pi/2,.0,sit),math.pi/2-.1,bm if sit<=0 else 0)); bo.draw(s,bM,p)
+    bM=T(bx,fy(bx,Z)+lerp(0,.012,sit)+hopb,lerp(Z+.02,Z-.26,sit)+.62*sm(6.9,9.0,bx))@RY(lerp(lerp(math.pi/2,.0,sit),math.pi/2-.1,bm if sit<=0 else 0)); bo.draw(s,bM,p)
     if t>81.35: k=sm(81.4,81.8,t); ho=gr.hands['R']; a=ho+nrm(np.array([bx-ho[0],.9,0]))*.09; b=bo.hands['R']+np.array([0,.045,.052]); g2=sm(81.85,82.12,t); q=a*(1-g2)+b*g2+np.array([0,.10*math.sin(math.pi*g2),0]); k3=sm(83.86,84.12,t); q=q*(1-k3)+(xfp(bM,(0,.715,.40))+np.array([0,.236+.045,0]))*k3+np.array([0,.10,.25])*math.sin(math.pi*k3); s.draw(orange(),T(q)@S(.84),POL)
     else: s.draw(orange(),S(1e-5),POL)
     bhp=chest(bo,.62,.26); j2=lin(81.9,82.25,t); 
     if 0<j2<1: orb(s,hop(gh,bhp,eio(j2)),.8,.022,.001,3.,lit=.22)
     glow(bhp,sm(82.2,82.4,t)*(1-.5*sm(84.4,84.9,t)))
     # --- mom and her tower of boxes
-    mo=cast('mom'); wO=Walk([(81.0,8.3),(83.55,10.45),(84.75,10.45),(86.0,13.55),(99,13.55)]); ox,od,of,om=wO.at(t); w=walkp(stride('mom',od,.22),.22,.08,.1,.02,-.04); wb=.07*math.sin(t*5.2)*(1-sm(83.9,84.2,t)); hb=dict(hL=(.155,.725,.375),hR=(-.155,.725,.375)); gv=sm(86.0,86.35,t); p=mixp(dict(IDLE,face='wow' if 83.4<t<84.0 else 'happy' if t>84 else 'open',head=(-.06,-.9*sm(83.9,84.2,t)*(1-sm(84.6,84.9,t)),wb)),dict(w,head=(-.05,0,wb)),om); p.update(hb,face='wow' if 83.35<t<84.0 else 'happy' if t>84. else 'open',sway=wb*.6); turnm=sm(83.9,84.2,t)*(1-sm(84.55,84.85,t))
+    fb=fy(14.7,Z-.2); mo=cast('mom'); wO=Walk([(81.0,8.3),(83.55,10.45),(84.75,10.45),(86.0,13.55),(99,13.55)]); ox,od,of,om=wO.at(t); w=walkp(stride('mom',od,.22),.22,.08,.1,.02,-.04); wb=.07*math.sin(t*5.2)*(1-sm(83.9,84.2,t)); hb=dict(hL=(.155,.725,.375),hR=(-.155,.725,.375)); gv=sm(86.0,86.35,t); p=mixp(dict(IDLE,face='wow' if 83.4<t<84.0 else 'happy' if t>84 else 'open',head=(-.06,-.9*sm(83.9,84.2,t)*(1-sm(84.6,84.9,t)),wb)),dict(w,head=(-.05,0,wb)),om); p.update(hb,face='wow' if 83.35<t<84.0 else 'happy' if t>84. else 'open',sway=wb*.6); turnm=sm(83.9,84.2,t)*(1-sm(84.55,84.85,t))
     if gv>0: p.update(lean=.10*gv,head=(.15*gv,0,0))
-    oM=T(ox,0,Z)@RY(math.pi/2-.25-.7*turnm); mo.draw(s,oM,p); base=xfp(oM,(0,.755,.450)); BS=.78; fall=lin(83.45,83.95,t)
+    oM=T(ox,fy(ox,Z),Z)@RY(math.pi/2-.25-.7*turnm); mo.draw(s,oM,p); base=xfp(oM,(0,.755,.450)); BS=.78; fall=lin(83.45,83.95,t)
     for k,c in enumerate(('#c89a68','#d8b078','#b88a5a')):
         q=T(base+np.array([wb*.5*(k+1),.236*k,0]))@_rot(oM)@RY(.12*(k-1))@RX(-wb*.35)
         if k==2 and t>83.45: a=xfp(bM,(0,.715,.40)); b0=base+np.array([0,.472,0]); ff=fall*fall*(3-2*fall)*.5+fall*.5; pp=b0*(1-ff)**2+2*ff*(1-ff)*(b0+np.array([.22,.34,.62]))+a*ff*ff; q=T(pp)@_rot(oM)@RX(1.1*math.sin(fall*math.pi))
         if k==2 and t>84.75: a=xfp(bM,(0,.715,.40)); q=T(a)@_rot(bM)
-        if k==1 and t>86.0: gq=eio(lin(86.02,86.50,t)); lap=xfp(T(14.62,.155,Z-.22)@RY(-.60),(0,.60,.44)); q=T(q[:3,3]*(1-gq)+lap*gq+np.array([0,.26*math.sin(math.pi*gq),0]))@RY(lerp(math.pi/2-.25,-.60,gq))
+        if k==1 and t>86.0: gq=eio(lin(86.02,86.50,t)); lap=xfp(T(14.62,fb+.155,Z-.22)@RY(-.60),(0,.60,.44)); q=T(q[:3,3]*(1-gq)+lap*gq+np.array([0,.26*math.sin(math.pi*gq),0]))@RY(lerp(math.pi/2-.25,-.60,gq))
         s.draw(box_(c),q@S(BS),CL)
     oh=chest(mo,.95,.26); j3=lin(84.15,84.5,t); 
     if 0<j3<1: orb(s,hop(bhp,oh,eio(j3)),.8,.022,.001,3.,lit=.22)
     glow(oh,sm(84.45,84.65,t)*(1-.4*sm(86.4,86.8,t)))
     # --- old man alone on the bench
-    s.draw(bench(),T(14.75,0,Z-.28),POL,static=True); hp_=sm(86.25,86.6,t); cast('oldman').draw(s,T(14.62,.155,Z-.22)@RY(-.25-.35*sm(85.4,85.8,t)),dict(lean=.10*(1-hp_),head=(.34*(1-hp_)+.06*hp_,-.5*sm(85.5,86.,t)*(1-.6*hp_),0),face='sad' if t<86.3 else 'happy',hL=(lerp(.14,.19,hp_),lerp(.70,.66,hp_),lerp(.30,.40,hp_)),hR=(-lerp(.14,.19,hp_),lerp(.70,.66,hp_),lerp(.30,.40,hp_)),fL=(.11,.06+.015*math.sin(t*2.1),.36),fR=(-.11,.06-.015*math.sin(t*2.1),.36),hipy=.42)); 
-    oh2=np.array([14.62,1.0,Z+.06]); j4=lin(86.2,86.55,t)
+    s.draw(bench(),T(14.75,fb,Z-.28),POL,static=True); hp_=sm(86.25,86.6,t); cast('oldman').draw(s,T(14.62,fb+.155,Z-.22)@RY(-.25-.35*sm(85.4,85.8,t)),dict(lean=.10*(1-hp_),head=(.34*(1-hp_)+.06*hp_,-.5*sm(85.5,86.,t)*(1-.6*hp_),0),face='sad' if t<86.3 else 'happy',hL=(lerp(.14,.19,hp_),lerp(.70,.66,hp_),lerp(.30,.40,hp_)),hR=(-lerp(.14,.19,hp_),lerp(.70,.66,hp_),lerp(.30,.40,hp_)),fL=(.11,.06+.015*math.sin(t*2.1),.36),fR=(-.11,.06-.015*math.sin(t*2.1),.36),hipy=.42)); 
+    oh2=np.array([14.62,1.0+fb,Z+.06]); j4=lin(86.2,86.55,t)
     if 0<j4<1: orb(s,hop(oh,oh2,eio(j4)),.8,.022,.001,3.,lit=.22)
     glow(oh2,sm(86.5,86.7,t))
     for q,k in GL: orb(s,q,.36*k*(1+.25*pulse(t,.25,2)),.015,.0008,1.8,lit=.35)

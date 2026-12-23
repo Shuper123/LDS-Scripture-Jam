@@ -75,7 +75,7 @@ def flame(s,p,t,k=1.,sz=.035):
     f=.93+.06*math.sin(t*9+p[0]*9)+.03*math.sin(t*14.3); s.draw(memo('flm',lambda:lathe([(0,0),(.55,.35),(.62,.65),(.40,1.2),(.14,1.75),(0,2.0)],14,cols=['#ffcc66','#ffb040','#ffc860','#ffe2a0','#fff2c8','#fff8e0'],em=1.)),T(p)@RZ(.05*math.sin(t*5))@S(sz*k,sz*k*f,sz*k),mat(flags=UNLIT|NOSH,em=1.1)); s.parts.append(part(np.asarray(p)+np.array([0,sz*.8,0]),np.array([2.2,1.2,.4])*k,sz*2.8))
 def ps(s,n,x,z,ry,**p): cast(n).draw(s,T(x,p.pop('y',0.),z)@RY(ry),p)
 SPOTS=dict(garden=(43.7,45.8,.764,None),bakery=(-4.15,81.4,math.pi/2,None),square=(2.6,93.4,math.pi/2,None),lane=(-50.3,-.6,-math.pi/2,None),orchard=(87.4,-75.2,2.284,None),steps=(-3.4,14.6,-.23,None),gate=(47+.717*6.3-.697*1.2,41+.697*6.3+.717*1.2,.80,None),dock=(0.,171.6,0.,TN.WATER+.39))
-def SPOT(n): return memo(('spot',n),lambda:TN.Place(*SPOTS[n]))
+def SPOT(n): return memo(('spot',n),lambda:(lambda x,z,a,y:TN.Place(x,z,a,TN.floor1(x,z) if y is None else y))(*SPOTS[n]))
 def there(P,e,cam,t,night=0.,**k):
     """the town as it looks from one of these spots"""
     TN.nice(e,.42); s=Shot(cam,e,**dict(dict(bloom=.34,vig=.36,knee=1.15),**k)); TN.draw(s,P,t,[tuple(cam.eye)],night=night,hi=32,mid=85,lk=1.2*night,em=.02*night,lamplight=8 if night else 0); 

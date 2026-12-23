@@ -136,7 +136,7 @@ def s17(t):
     for i in range(26):
         pz=-4.6-3.0*i-.8*r[i,0]; sd=1 if i%2 else -1; 
         if not z-52<pz<z+1.5: continue
-        px=sd*(3.95+.45*r[i,1]); dd=R_-math.hypot(px,pz); nm=names[i%12]; py=float(P_.h(np.array([px]),np.array([pz]))[0])+.05; toc=math.atan2(x-px,(z+6)-pz)
+        px=sd*(3.95+.45*r[i,1]); dd=R_-math.hypot(px,pz); nm=names[i%12]; py=P_.floor(px,pz); toc=math.atan2(x-px,(z+6)-pz)
         if dd<0: cast(nm).draw(s,T(px,py,pz)@RY(toc*.4),dict(face='sad',head=(.38,0,0),lean=.10,hL=(.20,.56,.10),hR=(-.20,.56,.10)))
         else: kk=eback(lin(0,6,dd),1.8); hp=abs(math.sin(beatpos(t)*math.pi+i))*.16*min(1,dd/8); cast(nm).draw(s,T(px,py+hp,pz)@RY(toc*.8),dict(face='happy',head=(-.12*kk,0,.10*math.sin(t*5+i)),lean=-.03,hL=(lerp(.2,.46,kk),lerp(.56,1.36,kk),.08),hR=(-lerp(.2,.46,kk),lerp(.56,1.36,kk),.08)))
     skywords(s,50,t,-129.,2.3,31.3)
@@ -176,10 +176,10 @@ def s18(t):
     TN.draw(s,P_,t,[(8,2,-34),(-20,20,-58),(-46,38,-66)],night=1.,lit=.22,tree='gold' if b>0 else 'green',lk=1.15+1.2*br*(.95+.05*pulse(t,.35,1)),em=.05+.10*br,hi=30.,mid=90.,lamplight=0); TN.treelight(s,P_,t,.95+.85*br+pl); TN.grass(s,P_,(g_[0]+gn[0]*1.5,g_[2]+gn[2]*1.5),15.,2300,181,flowers=170,key='s18') if bl<.9 else None
     A=memo('walkers',_walkers); L=np.array([q[0][-1] for q in memo('ways',_ways)])[A[:,0].astype(int)]; so=(A[:,1]-VW*a)%L; x,z,yw=[np.zeros(len(A)) for _ in range(3)]
     for k in range(7): i=A[:,0]==k; x[i],z[i],yw[i]=onway(k,so[i],A[i,2])
-    x,z=apart(x,z,.78); h,sc=A[:,3],A[:,4]; al=np.clip(so/3,0,1)*np.clip((L-so)/4,0,1)*(TN.housedist(x,z)>.6); P=np.c_[x,P_.h(x,z),z]; far=np.linalg.norm(P-eye,axis=1)>3.4; ok=al*far; put_crowd(s,P,yw,h,t,sc*np.where(ok>.02,np.maximum(ok,.3),0),.05); wv=np.exp(-((np.hypot(x,z)-44*max(b,0))/5.)**2)*(b>0); Lp=np.c_[x+np.sin(yw)*.34*sc,P[:,1]+.74*sc,z+np.cos(yw)*.34*sc]; s.parts.append(parts(Lp,np.outer(ok*(.80+.25*np.sin(t*5+h*40)+1.3*wv+.5*br),(5.6,3.1,1.1)),.15+.16*wv+.0016*np.linalg.norm(Lp-eye,axis=1)))
+    x,z=apart(x,z,.78); h,sc=A[:,3],A[:,4]; al=np.clip(so/3,0,1)*np.clip((L-so)/4,0,1)*(TN.housedist(x,z)>.6); P=np.c_[x,TN.floor(x,z)-P_.y,z]; far=np.linalg.norm(P-eye,axis=1)>3.4; ok=al*far; put_crowd(s,P,yw,h,t,sc*np.where(ok>.02,np.maximum(ok,.3),0),.05); wv=np.exp(-((np.hypot(x,z)-44*max(b,0))/5.)**2)*(b>0); Lp=np.c_[x+np.sin(yw)*.34*sc,P[:,1]+.74*sc,z+np.cos(yw)*.34*sc]; s.parts.append(parts(Lp,np.outer(ok*(.80+.25*np.sin(t*5+h*40)+1.3*wv+.5*br),(5.6,3.1,1.1)),.15+.16*wv+.0016*np.linalg.norm(Lp-eye,axis=1)))
     # those we know, walking beside us
     for i,(nm,s0,w0) in enumerate((('girl',28.2,.35),('boy',27.65,-.05),('man',28.85,-.45),('gran',29.45,.30),('mom',30.0,-.30),('teen',27.0,.40),('oldman',30.6,.25),('dad',26.4,-.35),('heir',31.2,-.3),('scribe',25.8,.3))):
-        X,Z,yy=[float(q[0]) for q in onway(3,np.array([s0-VW*a]),np.array([w0]))]; K=CAST[nm].get('k',1.); ph=a*VW/(4*.28*K)+i*.37; M=T(X,hh(X,Z),Z)@RY(yy); p=walkp(ph,.28,.10,.0,.03,.05); p.update(hL=(.13,.86,.30),hR=(-.13,.86,.30),face='happy' if i%2 else 'smile',head=(-.12,.0,.03*math.sin(t*2+i))); q=cast(nm).draw(s,M,p); o=xfp(M@S(K),(0,.95,.36)); s.parts.append(np.concatenate([part(o,np.array([13,9,4.5]),.05),part(o,np.array([1.9,1.05,.36])*(1+1.5*hitd(t,TH2,.5)),.34)]))
+        X,Z,yy=[float(q[0]) for q in onway(3,np.array([s0-VW*a]),np.array([w0]))]; K=CAST[nm].get('k',1.); ph=a*VW/(4*.28*K)+i*.37; M=T(X,P_.floor(X,Z),Z)@RY(yy); p=plant(walkp(ph,.28,.10,.0,.03,.05),M,K,P_.floor); p.update(hL=(.13,.86,.30),hR=(-.13,.86,.30),face='happy' if i%2 else 'smile',head=(-.12,.0,.03*math.sin(t*2+i))); q=cast(nm).draw(s,M,p); o=xfp(M@S(K),(0,.95,.36)); s.parts.append(np.concatenate([part(o,np.array([13,9,4.5]),.05),part(o,np.array([1.9,1.05,.36])*(1+1.5*hitd(t,TH2,.5)),.34)]))
         if i<6: e.light(o+np.array([0,.06,0]),GOLD*.36,.12,.0016,5.)
     # up to heaven
     if b>0:
@@ -207,7 +207,7 @@ def _food():
 FEAST=lambda:memo('feast',lambda:TN.Place(0.,103.,0.,None)) # beside the square: the table runs up Main Street to the foot of Tree Hill
 def fz(z):
     """height of the paving under the table at z"""
-    q=memo('feastfloor',lambda:(lambda v:np.c_[v,FEAST().h(0*v,v)])(np.arange(-56.,8.,.5))); return np.interp(z,q[:,0],q[:,1])
+    q=memo('feastfloor',lambda:(lambda v:np.c_[v,TN.floor(0*v,103.+v)-FEAST().y])(np.arange(-56.,8.,.5))); return np.interp(z,q[:,0],q[:,1])
 def onfloor(m): m.V[:,1]+=fz(m.V[:,2]); return m
 def _strings():
     """garlands of lanterns across the street, each hung between two ribboned poles -> (lantern places, cords, poles)"""

@@ -163,6 +163,14 @@ def _grid(x0,x1,z0,z1,st,cut=None,drop=0.,snow=False,fine=True,barren=False):
     if cut is not None: k&=~((c[:,0]>cut[0])&(c[:,0]<cut[1])&(c[:,2]>cut[2])&(c[:,2]<cut[3]))
     m.F=np.ascontiguousarray(m.F[k]); return m
 def ground(snow=False,barren=False): return memo(('town_ground',snow,barren),lambda:merge([_grid(-150,150,-140,190.573,1.9,snow=snow,barren=barren),_grid(-470,470,-400,540,8.4,(-146,146,-136,186.5),.12,snow,False)]))
+PAVED=((-9.2,26.6,84.9,101.4),(-5.95,5.95,55.,84.9),(-5.95,5.95,101.4,137.),(-9,9,137.,146.4))   # the square, both sides of Main Street, and the foot of the dock
+def floor(x,z):
+    """height of what people walk on: the ground, or the road or the paving that lies on it"""
+    x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float)); h=H(x,z); o=np.zeros(x.shape); q=np.c_[x.ravel(),z.ravel()]
+    for n,(P,w,k) in memo('town_roads',_roadpts).items(): d=memo(('road_tree',n),lambda P=P:cKDTree(_smooth(P,max(len(P)*4,60)))).query(q)[0].reshape(x.shape); o=np.maximum(o,(.045+(.012 if n=='main' else .006 if n in ('ring','quay') else 0.))*(d<w/2))
+    for x0,x1,z0,z1 in PAVED: o=np.maximum(o,.030*((x>x0)&(x<x1)&(z>z0)&(z<z1)))
+    return h+o
+def floor1(x,z): return float(floor(np.array([x]),np.array([z]))[0])
 ROADC=dict(cobble=('#b0a294','#c0b2a2'),lane=('#c8a678','#b8946a'),path=('#d8bc8c','#c8a878'))
 def _roadmesh(snow=False):
     K=Kit()
@@ -179,7 +187,8 @@ def _roadmesh(snow=False):
     # the square, and the foot of the dock
     def paved(pts,k='cobble',st=1.4):
         x0,x1,z0,z1=pts; nx,nz=int((x1-x0)/st)+2,int((z1-z0)/st)+2; X,Z=np.meshgrid(np.linspace(x0,x1,nx),np.linspace(z0,z1,nz),indexing='ij'); Y=H(X,Z)+.030; q=fbm(X*.3,Z*.3,0*X,4)[...,None]; c=(col('#bcae9e')*(1-q)+col('#cabcae')*q)*(.80+.32*fbm(X*1.1,Z*1.1,0*X+5,3)[...,None]); c=c*.35+np.array([.72,.78,.90])*.65 if snow else c; K.add(k,Mesh(vtx(np.stack([X,Y,Z],-1).reshape(-1,3),(0,1,0),c.reshape(-1,3),pools(X,Z).ravel()),grid_faces(nx,nz)[:,::-1]))
-    paved((-9.2,26.6,84.9,101.4)); paved((-5.95,5.95,55.,84.9)); paved((-5.95,5.95,101.4,137.)); paved((-9,9,137.,146.4)); zz=np.linspace(56,136,82); [K.add('kerb',LM.kerb(np.c_[0*q+x,H(0*q+x,q)+.04,q])) for x in (-3.42,3.42) for q in (zz[zz<84.6],zz[zz>101.6])]; return K.done()
+    for q in PAVED: paved(q)
+    zz=np.linspace(56,136,82); [K.add('kerb',LM.kerb(np.c_[0*q+x,H(0*q+x,q)+.04,q])) for x in (-3.42,3.42) for q in (zz[zz<84.6],zz[zz>101.6])]; return K.done()
 def roadsm(snow=False): return memo(('town_roadmesh',snow),lambda:_roadmesh(snow))
 def _lakemesh():
     """the surface of the lake and of the river that leaves it, in squares small enough to meet without a seam"""
@@ -196,6 +205,7 @@ class Place:
     def loc(s,p): """map point (x,z) or (x,y,z) -> stage point"""; p=np.asarray(p,float); p=np.array([p[0],h1(p[0],p[1]),p[1]]) if len(p)==2 else p; return xfp(s.M,p)
     def map(s,p): """stage point -> map point"""; return xfp(s.W,p)
     def dir(s,d): return s.M[:3,:3]@nrm(d)
+    def floor(s,x,z): """height at stage x,z of what people walk on, roads and paving included"""; q=s.W; return floor1(q[0,0]*x+q[0,2]*z+q[0,3],q[2,0]*x+q[2,2]*z+q[2,3])-s.y
     def h(s,x,z): """height of the ground at stage x,z (arrays), in stage metres"""; x=np.asarray(x,float); z=np.asarray(z,float); q=s.W; return H(q[0,0]*x+q[0,2]*z+q[0,3],q[2,0]*x+q[2,2]*z+q[2,3])-s.y
 _m=lambda a:math.radians(a)
 PLACES=dict(hill=(0.,14.,0.,.055),tree=(0.,0.,0.,0.),home=(HOME[0],HOME[1],HOME[2],None),shops=(3.98,72.7,-math.pi/2,None),street=(0.,0.,0.,None),dockend=(0.,178.,math.pi,WATER),landing=(-13.,171.2,0.,WATER),water=(0.,232.,0.,WATER),garden=None)
