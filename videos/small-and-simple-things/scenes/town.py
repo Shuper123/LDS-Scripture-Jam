@@ -107,7 +107,7 @@ def _trees():
     def sight(x,z): # nothing stands between the girl's garden and the tree
         o=np.zeros(len(x),bool)
         for a,b in ((43.7,45.8),(47.,41.)): L=math.hypot(a,b); u=(x*a+z*b)/L; o|=(np.abs(x*b-z*a)/L<4.2)&(u>0)&(u<L+2)
-        return o
+        return o|((x>-114)&(x<-50)&(np.abs(z)<9+.16*(x+114)))      # nor in front of the view across the fields
     def keep(P,dmin):
         out=[]; T_=np.array(taken) if taken else np.zeros((0,2)); g={}; c=dmin
         for x,z in T_: g.setdefault((int(x//c),int(z//c)),[]).append((x,z))
@@ -189,7 +189,7 @@ class Place:
     def dir(s,d): return s.M[:3,:3]@nrm(d)
     def h(s,x,z): """height of the ground at stage x,z (arrays), in stage metres"""; x=np.asarray(x,float); z=np.asarray(z,float); q=s.W; return H(q[0,0]*x+q[0,2]*z+q[0,3],q[2,0]*x+q[2,2]*z+q[2,3])-s.y
 _m=lambda a:math.radians(a)
-PLACES=dict(hill=(0.,14.,0.,.055),tree=(0.,0.,0.,0.),home=(HOME[0],HOME[1],HOME[2],None),shops=(-3.72,79.0,math.pi/2,None),street=(0.,0.,0.,None),dockend=(0.,178.,math.pi,WATER),landing=(-13.,171.2,0.,WATER),water=(0.,232.,0.,WATER),garden=None)
+PLACES=dict(hill=(0.,14.,0.,.055),tree=(0.,0.,0.,0.),home=(HOME[0],HOME[1],HOME[2],None),shops=(3.98,72.7,-math.pi/2,None),street=(0.,0.,0.,None),dockend=(0.,178.,math.pi,WATER),landing=(-13.,171.2,0.,WATER),water=(0.,232.,0.,WATER),garden=None)
 def place(n): return memo(('place',n),lambda:Place(*PLACES[n]))
 DOCK=(0.,144.6,34.4)                                                # x, where it starts, how long
 ARM=(-15.4,171.2)                                                   # the landing that turns west from it
@@ -202,7 +202,7 @@ def _lodrows(P,track,snow,hi,mid):
     for kd in KINDS:
         q=[h for h in houselist() if h[0]==kd and h[0]!='home']
         if not q: continue
-        d=nt.query([(h[1],h[2]) for h in q])[0]; Ms=[P.M@T(h[1],h1(h[1],h[2])-.06,h[2])@RY(h[3]) for h in q]; w=np.array([col(h[4]) if h[4] else (1,1,1) for h in q]); rf=np.array([col(h[5])*1.6 if h[5] else (1,1,1) for h in q])
+        d=nt.query([(h[1],h[2]) for h in q])[0]; Ms=[P.M@T(h[1],h1(h[1],h[2])-.06,h[2])@RY(h[3]) for h in q]; w=np.array([col(h[4]) if h[4] else (1,1,1) for h in q]); rf=np.array([col(h[5])*1.6 if h[5] else (1,1,1) for h in q]) if not snow else np.array([np.array([.80,.88,1.04])/np.maximum(col(KINDS[kd].get('roof','#b8523f')),.03)]*len(q))
         for l,(a,b) in enumerate(((0,hi),(hi,mid),(mid,1e9))):
             i=np.where((d>=a)&(d<b))[0]
             if len(i): I=rows([Ms[j] for j in i]); O.append(('house',M3[kd][l],I,dict(wall=w[i],roof=rf[i]),np.array([(q[j][1],q[j][2]) for j in i])))
@@ -245,7 +245,7 @@ def _props():
     return dict(bench=B,wall=W,fence=F,bed=beds)
 def props(): return memo('town_props',_props)
 def _I(P,Ms): return rows([P.M@m for m in Ms])
-def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=None,dock=True,town=True,gmatk={},treemat={},barren=False,litf=None,ruin=True):
+def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=None,dock=True,town=True,gmatk={},treemat={},barren=False,litf=None,lampf=None,ruin=True):
     """the whole town round stage P. track: the points the camera passes on this shot (it decides what is drawn finely). night 0..1 lights the lamps"""
     lit=lerp(.035,.26,night) if lit is None else lit; key=(P.key,snow,hi,mid,tuple(np.round(np.ravel(track),1))); one=lambda q:inst(q); sp=specials(); nt_=np.array([1,1,1.])*(1-night)+np.array([.58,.70,.88])*night; gt=tuple(np.array(gmatk.get('tint',(1,1,1)),float)*nt_); gmatk={k:v for k,v in gmatk.items() if k!='tint'}; ys,yc=math.sin(P.yaw),math.cos(P.yaw); I0=one(P.M); pool=.13*night
     s.draw(ground(snow,barren),I0,gmat(mat(flags=VG.MEADOW,namp=.85 if not snow else .30,nbump=.55 if not snow else .25,rim=.10,wrap=.35 if not snow else .5),em=pool,g=-ys,gw=yc,tint=gt,**gmatk),static=True)
@@ -273,10 +273,10 @@ def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.
     lp,fh=sp['lamp']; L=lamps(); put(s,lp,memo(('town_lampI',P.key),lambda:_I(P,[T(*p) for p in L])),lerp(.05,.55,night))
     if dock and 'dock' not in skip: put(s,sp['dock'],one(P.M@T(DOCK[0],WATER,DOCK[1])),lit); put(s,sp['arm'],one(P.M@T(-1.35,WATER,ARM[1])@RY(-math.pi/2)),lit)
     if night>.02:
-        Q=L+[0,fh,0]; q=(np.c_[Q,np.ones(len(Q))]@P.M.T)[:,:3]; eye=s.cam.eye; d=np.linalg.norm(q-eye,axis=1); s.parts.append(parts(q,np.outer(night*nearfade(q,eye,.8,3.)[:,0],(1.5,.80,.27)),.34+.0025*d)); s.parts.append(parts(q,np.outer(night*nearfade(q,eye,.8,3.)[:,0],(.20,.105,.036)),1.7+.004*d))
+        Q=L+[0,fh,0]; q=(np.c_[Q,np.ones(len(Q))]@P.M.T)[:,:3]; eye=s.cam.eye; d=np.linalg.norm(q-eye,axis=1); on=np.ones(len(L)) if lampf is None else lampf(L[:,0],L[:,2]); fd=night*on*nearfade(q,eye,.8,3.)[:,0]; s.parts.append(parts(q,np.outer(fd,(1.5,.80,.27)),.34+.0025*d)); s.parts.append(parts(q,np.outer(fd,(.20,.105,.036)),1.7+.004*d))
         i=np.argsort(d)[:lamplight]; far=d[np.argsort(d)[min(lamplight,len(d)-1)]]
-        for j in i: s.env.light(q[j]+[0,-.05,0],GOLD*2.6*night*sm(far,far*.72,d[j]),.12,.0010,13.)
-    if home and 'home' not in skip: put_home3(s,P,lit,open_=0.,t=t)
+        for j in i: s.env.light(q[j]+[0,-.05,0],GOLD*2.6*night*on[j]*sm(far,far*.72,d[j]),.12,.0010,13.)
+    if home and 'home' not in skip: put_home3(s,P,lit,open_=0.,t=t,snow=snow)
     if tree: put_tree(s,P,t,tree,grow,lk,em,**treemat)
     if tree and ruin: put_ruin(s,P)
 WATER_=16
@@ -345,9 +345,18 @@ def roadline(P,name):
     """the middle of a road as a function of the stage's z"""
     def mk(): q=memo('town_roads',_roadpts)[name][0]; w=np.c_[q[:,0],0*q[:,0],q[:,1],0*q[:,0]+1]@P.M.T; i=np.argsort(w[:,2]); return w[i,2],w[i,0]
     z_,x_=memo(('roadline',P.key,name),mk); return lambda z:np.interp(z,z_,x_)
-def put_home3(s,P,lit=.05,open_=0.,t=0.,M=None):
+def put_home3(s,P,lit=.05,open_=0.,t=0.,M=None,snow=False):
     """the girl's home, always the same house: cream walls, red roof, teal door"""
     M=P.M@T(HOME[0],h1(*HOME[:2])-.05,HOME[1])@RY(HOME[2]) if M is None else M; m=houses3()['home'][0]; put(s,m,inst(M),lit); d=memo('home_door',_homedoor); put(s,d,inst(M@T(-1.31-.48,0,2.46-.05)@RY(-1.95*open_)),lit,static=False)
+    if snow: put(s,memo('home_snow',_homesnow),inst(M),0.)
+def _homesnow():
+    """a thick blanket of snow on the roof of the girl's home, and along her window boxes and step"""
+    k=KINDS['home']; w,d,h,rh=k['w'],k['d'],k['h'],k['rh']; ov=.42; n,m=46,40; P=[]
+    for sd in (-1,1):
+        u=np.linspace(0,1,n); v=np.linspace(-1,1,m); U,V=np.meshgrid(u,v,indexing='ij'); sl=math.hypot(w/2,rh); L_=sl*(1+ov/(w/2)); edge=np.minimum(np.minimum((1-U)*L_/.22,1),np.minimum((1-np.abs(V))*(d/2+.40)/.22,1)); th=.24*np.sqrt(np.clip(1-(1-edge)**2,0,1))*(.75+.5*fbm(U*7+3*sd,V*6,0*U,3)); wob=.10*(fbm(V*5+9*sd,0*V,0*V+2,3)-.5)*U
+        S0=np.stack([sd*(U+wob)*L_*(w/2)/sl,h+rh-(U+wob)*L_*rh/sl+.10,V*(d/2+.40)],-1); nn=np.array([sd*rh/sl,(w/2)/sl,0]); X=S0+nn*(.06+th)[...,None]; mm=Mesh(vtx(X.reshape(-1,3),(0,1,0),(.86,.92,1.04)),grid_faces(n,m)); P.append(_renorm(mm) or mm)
+    P.append(tube([(0,h+rh+.30,-d/2-.34),(.02,h+rh+.34,0),(0,h+rh+.30,d/2+.34)],.20,10,(.86,.92,1.04)))
+    return {'snow':merge(P)}
 def _homedoor():
     """the door leaf, hung on its left edge at the origin"""
     K=Kit(); VG.door(K,T(.48,0,-.03),.90,1.95,'#2f8f8a','#f3ead8',False,True,False,False,False); return K.done()

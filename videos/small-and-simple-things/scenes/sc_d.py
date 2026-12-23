@@ -1,6 +1,7 @@
 from film import *
 from sc_a import _xfi,sprout,flowers5,eback_v
 from sc_c import heart,lampjar
+import town as TN
 IDLE=dict(hL=(.27,.62,.06),hR=(-.27,.62,.06),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
 SITF=dict(hip=-.475,hL=(.17,.72,.27),hR=(-.17,.72,.27),fL=(.11,-.005,.46),fR=(-.11,-.005,.46),kL=(.1,1.,.2),kR=(-.1,1.,.2),tL=-1.1,tR=-1.1) # sitting on the floor, legs out in front
 def mixp(a,b,w):
@@ -60,8 +61,8 @@ def s8(t):
     # --- camera rides with the light
     cx=spline(t,[(72.5,-.4),(74.4,1.1),(75.8,2.9),(76.6,2.75),(77.6,1.9),(79.0,2.0),(80.6,4.4),(81.8,5.8),(82.6,6.3),(83.7,9.2),(84.6,10.4),(85.6,13.0),(86.3,14.4),(87.2,15.6)]); cx=float(cx); up=eio(lin(85.9,87.12,t)); near=sm(76.2,77.4,t)*(1-sm(78.9,79.8,t))*.55+sm(81.3,81.8,t)*(1-sm(82.3,82.9,t))*.35
     cam=Cam((cx+.15-2.6*up,1.34+3.4*up-.14*near,5.0+2.6*up-1.05*near),(cx+.15+1.2*up,1.06+.30*up-.16*near,-.75),38+6*up,focus=5.0-1.0*near+1.2*up,ap=.045)
-    e=Env(keydir=nrm((.80,.34,.42)),keycol=(1.75,.84,.42),sky=(.125,.125,.27),gnd=(.075,.045,.06),rimcol=(.7,.38,.42),shc=(cx,1.2,-1.),shr=7.8,shn=1792,soft=.05,fogd=.009,fogcol=(.20,.12,.20),fogsun=(.5,.25,.18),sund=nrm((.9,.10,-.45)),skyA=dusk(),suncol=(1.6,.8,.35),sunhalo=.25,sunhp=26.)
-    s=Shot(cam,e,exposure=.98,bloom=.36,vig=.48,contrast=1.08); put_street(s,t,.17,.8)
+    P=TN.place('shops'); e=TN.eve_env(P,shc=(cx,1.2,-1.),shr=11,keydir=P.dir((-.66,.44,.56)),keycol=(1.80,.92,.48),sky=(.165,.16,.31))
+    s=Shot(cam,e,exposure=.80,bloom=.30,vig=.48,contrast=1.08); TN.draw(s,P,t,[(0,1.3,5),(5,1.3,5),(10,1.3,5),(15.6,3.,6.5)],night=.62,lit=.17,lk=0.,hi=26.,mid=70.,lamplight=6)
     Z=-.30; GL=[]   # glowing hearts
     def glow(p,k): 
         if k>.01: GL.append((np.asarray(p,float),k))
@@ -100,7 +101,7 @@ def s8(t):
     if sit>.01: p.update(fL=(.10,0,.28*sit),fR=(-.10,0,.28*sit),hip=lerp(0,-.10,sit)); 
     w=walkp(stride('boy',bd,.30),.30,.14,.7,.05,.12,face='happy'); p=mixp(p,w,bm); hopb=.14*max(0,math.sin(math.pi*lin(82.15,82.5,t))); ct=sm(83.75,84.0,t)
     if ct>0: mx_=lambda a,b: tuple(np.asarray(a,float)*(1-ct)+np.asarray(b,float)*ct); p.update(hL=mx_(p['hL'],(.20,1.0,.44)),hR=mx_(p['hR'],(-.20,1.0,.44)),head=mx_(p['head'],(-.22,0,0)))
-    bM=T(bx,lerp(0,.012,sit)+hopb,lerp(Z+.02,Z-.26,sit)+.80*sm(6.9,9.0,bx))@RY(lerp(lerp(math.pi/2,.0,sit),math.pi/2-.1,bm if sit<=0 else 0)); bo.draw(s,bM,p)
+    bM=T(bx,lerp(0,.012,sit)+hopb,lerp(Z+.02,Z-.26,sit)+.62*sm(6.9,9.0,bx))@RY(lerp(lerp(math.pi/2,.0,sit),math.pi/2-.1,bm if sit<=0 else 0)); bo.draw(s,bM,p)
     if t>81.35: k=sm(81.4,81.8,t); ho=gr.hands['R']; a=ho+nrm(np.array([bx-ho[0],.9,0]))*.09; b=bo.hands['R']+np.array([0,.045,.052]); g2=sm(81.85,82.12,t); q=a*(1-g2)+b*g2+np.array([0,.10*math.sin(math.pi*g2),0]); k3=sm(83.86,84.12,t); q=q*(1-k3)+(xfp(bM,(0,.715,.40))+np.array([0,.236+.045,0]))*k3+np.array([0,.10,.25])*math.sin(math.pi*k3); s.draw(orange(),T(q)@S(.84),POL)
     else: s.draw(orange(),S(1e-5),POL)
     bhp=chest(bo,.62,.26); j2=lin(81.9,82.25,t); 

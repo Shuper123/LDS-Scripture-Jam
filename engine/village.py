@@ -249,7 +249,7 @@ def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523
     if shop: K.add('cloth',awning(w*.60,1.05,.50,*awn).xf(T(-w*.17,2.46,z+.04)))
     if shop and not _LOD[0]: sign(K,T(w/2-.18,2.42,z+ov*.0),shop)
     if ivy and not lo:
-        q=rnd(seed+60); n=900 if not _LOD[0] else 220; x=np.clip(-w/2+np.abs(q.normal(0,.55,n)),-w/2,w*.1); y=q.uniform(.1,h-.15,n)*(1-.30*(x+w/2)/w*2); M=[T(a,b,z+.03+q.uniform(0,.07))@RZ(math.pi+q.normal(0,.7))@RX(q.uniform(-.5,.1))@S(q.uniform(.12,.20)*(1.8 if _LOD[0] else 1.)) for a,b in zip(x,np.maximum(y,.1))]; K.add('leaf',many(LEAFQ,rows(M,np.array([col(q.choice(['#4f8f4a','#3f7a48','#6fae5a','#7fb868']))*q.uniform(.7,1.15) for _ in M]))))
+        q=rnd(seed+60); n=900 if not _LOD[0] else 220; x=np.clip(-w/2+np.abs(q.normal(0,.55,n)),-w/2,w*.1); y=q.uniform(.1,h-.15,n)*(1-.30*(x+w/2)/w*2); M=[T(a,b,z+.03+q.uniform(0,.07))@RZ(math.pi+q.normal(0,.7))@RX(q.uniform(-.5,.1))@S(q.uniform(.12,.20)*(1.8 if _LOD[0] else 1.)) for a,b in zip(x,np.maximum(y,.1)) if not(abs(a-dx)<dw/2+.14 and b<dh+.14)]; K.add('leaf',many(LEAFQ,rows(M,np.array([col(q.choice(['#4f8f4a','#3f7a48','#6fae5a','#7fb868']))*q.uniform(.7,1.15) for _ in M]))))
     o=K.done()
     if 'goods0' in o: g=o.pop('goods0'); o['misc']=g
     return o

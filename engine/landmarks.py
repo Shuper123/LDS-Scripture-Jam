@@ -97,7 +97,7 @@ def dock3(L=30.,w=2.6,every=3.2,lamps=(),rope=True,c='#a57a55',seed=0,ends=(1,1)
             for i in range(m): a,b=[np.array([s*(w/2+.06),.74,clamp(k*L/m,.12,L-.12)]) for k in (i,i+1)]; u=np.linspace(0,1,9)[:,None]; P=a+(b-a)*u; P[:,1]-=.17*4*(u*(1-u))[:,0]; K.add('cloth',tube(P,.020,6,'#d8c49a'))
     for z,s in lamps: K.add('wood',cyl(.06,.05,2.5,8,'#6a4634').xf(T(s*(w/2+.06),0,z)),rbox(.62,.07,.07,.01,'#6a4634',n=1).xf(T(s*(w/2+.06)-s*.24,2.44,z))); walllamp(K,T(s*(w/2+.06)-s*.48,2.30,z-.22))
     return K.done()
-def boat3(hull='#2f7f8a',stripe='#fff2dc',wood='#b07a4c'):
+def boat3(hull='#2f7f8a',stripe='#fff2dc',wood='#b07a4c',up=0.):
     """a clinker-built rowing boat, bow towards +x, 2.9 long"""
     n=33; s=np.linspace(-1,1,n); K=Kit(); ns=7
     def pt(q,a,inset=0.): # a 0 keel .. 1 gunwale
@@ -115,7 +115,7 @@ def boat3(hull='#2f7f8a',stripe='#fff2dc',wood='#b07a4c'):
     for x in (-.66,.70): w=pt(x/1.45,.70)[2]; K.add('wood',rbox(.22,.040,w*2-.02,.012,jit(wood,rnd(int(x*9+20)),.05),n=1).xf(T(x,.150,0)))
     yd=.028; D=[] # floor boards above the waterline: people stand on them
     for q in np.linspace(-.90,.90,19): w=.525*(1-abs(q)**2.6)**.62; y0=-.185+.30*abs(q)**3; y1=.22+.26*abs(q)**2.2; hw=min(max((yd-y0)/(y1-y0),0.),1.)**(.35)*w; D+=[(q*1.415,yd,z*hw) for z in np.linspace(-1,1,7)]
-    fl=Mesh(vtx(D,(0,1,0),col(wood)*.85),[(a,b,c) for i in range(18) for k in range(6) for a,b,c in ((7*i+k,7*i+k+1,7*i+k+7),(7*i+k+1,7*i+k+8,7*i+k+7))]); fl.V[:,6:9]*=np.tile(1+.10*np.sin(np.arange(7)*2.6),19)[:,None]; K.add('beam',fl); K.add('wood',tube(bez([(-1.25,.28,0),(-1.30,.9,0),(-1.30,1.30,0),(-1.0,1.20,0)],14),.022,9,'#6a4028'),sphere(.030,8,6,'#e8b850').xf(T(-1.0,1.20,0)))
+    fl=Mesh(vtx(D,(0,1,0),col(wood)*.85),[(a,b,c) for i in range(18) for k in range(6) for a,b,c in ((7*i+k,7*i+k+1,7*i+k+7),(7*i+k+1,7*i+k+8,7*i+k+7))]); fl.V[:,6:9]*=np.tile(1+.10*np.sin(np.arange(7)*2.6),19)[:,None]; K.add('beam',fl); K.add('wood',tube(bez([(-1.25,.28,0),(-1.30,.9+up,0),(-1.30,1.30+up,0),(-1.0,1.20+up,0)],14),.022,9,'#6a4028'),sphere(.030,8,6,'#e8b850').xf(T(-1.0,1.20+up,0)))
     K.add('beam',*[tube([(x,-.12+.03*abs(x),0),(x,.02,sd*.33),(x,.2,sd*.47*(1-abs(x/1.45)**2.6)**.62/.62*.66)],.016,5,col(wood)*.8) for x in (-.9,-.3,.4,1.0) for sd in (-1,1)]); return K.done()
 def signpost(names=4):
     K=Kit(); K.add('wood',lathe([(.09,0),(.08,2.5),(.11,2.55),(0,2.75)],9,'#7a5640')); 
