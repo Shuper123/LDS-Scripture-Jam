@@ -8,5 +8,5 @@ for a,b in order:
     if os.path.exists(o): continue
     try: os.mkdir(l)
     except FileExistsError: continue
-    t=time.time(); clip(a,b,o,1920,None,20,'medium'); os.rmdir(l); print(f'DONE {a}-{b} {(time.time()-t)/60:.1f} min',flush=True)
+    t=time.time(); clip(a,b,o,1920,None,18,'medium'); os.rmdir(l); print(f'DONE {a}-{b} {(time.time()-t)/60:.1f} min',flush=True)
 print('WORKER FINISHED',flush=True)

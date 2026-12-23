@@ -7,7 +7,7 @@ for q in A:
     else: a,b=q.split('-'); a=float(a); b=NFRAMES/FPS if b=='end' else float(b); Q+=[(i,min(i+P,NFRAMES)) for i in range(0,NFRAMES,P) if i<b*FPS and i+P>a*FPS]   # 'end' for b means to the last frame
 Q=list(dict.fromkeys(Q)); print('pieces',Q,flush=True); [os.makedirs(f'{D}/{x}',exist_ok=True) for x in ('new','previous')]
 for a,b in Q:
-    n=f's{a:05d}_{b:05d}.mp4'; t=time.time(); clip(a,b,f'{D}/new/{n}',1920,None,20,'medium')
+    n=f's{a:05d}_{b:05d}.mp4'; t=time.time(); clip(a,b,f'{D}/new/{n}',1920,None,18,'medium')
     for o in os.listdir(D):   # the old piece, and any piece cut at different frames that overlaps it (the film got longer or shorter)
         m=re.fullmatch(r's(\d+)_(\d+)\.mp4',o)
         if m and int(m[1])<b and int(m[2])>a: os.rename(f'{D}/{o}',f'{D}/previous/{int(time.time())}_{o}')
