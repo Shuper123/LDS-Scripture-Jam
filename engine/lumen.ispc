@@ -14,7 +14,7 @@ static inline float fatan(float x){ float a=abs(x); float inv = a>1 ? 1.f/a : a;
 static inline u32 ih(int x,int y,int z){ u32 h=(u32)x*374761393u+(u32)y*668265263u+(u32)z*2246822519u; h=(h^(h>>13))*1274126177u; h=(h^(h>>15))*2654435761u; return h^(h>>16); }
 static inline float hf(int x,int y,int z){ return (ih(x,y,z)&0xffffffu)*(1.f/16777215.f); }
 // value noise with derivatives
-static inline float vnoised(float x,float y,float z,float &dx,float &dy,float &dz){
+static noinline float vnoised(float x,float y,float z,float &dx,float &dy,float &dz){
   float fx=floor(x),fy=floor(y),fz=floor(z); int i=(int)fx,j=(int)fy,k=(int)fz; float u=x-fx,v=y-fy,w=z-fz;
   float su=u*u*(3-2*u),sv=v*v*(3-2*v),sw=w*w*(3-2*w); float du=6*u*(1-u),dv=6*v*(1-v),dw=6*w*(1-w);
   float a=hf(i,j,k),b=hf(i+1,j,k),c=hf(i,j+1,k),d=hf(i+1,j+1,k),e=hf(i,j,k+1),f=hf(i+1,j,k+1),g=hf(i,j+1,k+1),h=hf(i+1,j+1,k+1);
@@ -93,7 +93,7 @@ export void raster(uniform const u32 idx[],uniform u32 base,uniform const u32 su
   for(uniform int q=0;q<ns;q++){ uniform u32 t=surv[q]; uniform u32 a=idx[t*3]+base,b=idx[t*3+1]+base,c=idx[t*3+2]+base;
     tri_fill(sx[a],sy[a],rw[a],sx[b],sy[b],rw[b],sx[c],sy[c],rw[c],W,H,zb,vb,idb+t,wid); } }
 
-static inline float shsample(uniform const GShadow &s,uniform const float map[],float x,float y,float z,float nx,float ny,float nz){
+static noinline float shsample(uniform const GShadow &s,uniform const float map[],float x,float y,float z,float nx,float ny,float nz){
   float X=x+nx*s.nbias-s.eye[0],Y=y+ny*s.nbias-s.eye[1],Z=z+nz*s.nbias-s.eye[2]; float a=X*s.R[0]+Y*s.R[1]+Z*s.R[2],b=X*s.U[0]+Y*s.U[1]+Z*s.U[2],c=X*s.F[0]+Y*s.F[1]+Z*s.F[2];
   uniform float h=s.N*.5f; float u,v,val; if(s.persp){ float q=1.f/max(c,.05f); u=h+a*q*s.s; v=h+b*q*s.s; val=q*(1+s.bias); } else { u=h+a*s.s; v=h+b*s.s; val=s.zfar-c+s.bias; }
   u-=.5f; v-=.5f; float fu=floor(u),fv=floor(v); int i=(int)fu,j=(int)fv; bool ins=i>=0&&j>=0&&i<s.N-1&&j<s.N-1; if(s.persp) ins=ins&&c>.05f; i=ins?i:0; j=ins?j:0; u-=fu; v-=fv; int k=j*s.N+i;
@@ -101,7 +101,7 @@ static inline float shsample(uniform const GShadow &s,uniform const float map[],
   float o=(p*(1-u)+q2*u)*(1-v)+(r*(1-u)+t*u)*v; return ins?o:1.f; }
 
 // dual paraboloid sky: tex = 2 * N*N * 3 (upper, lower)
-static inline void skytex(uniform const float t[],uniform int N,float dx,float dy,float dz,float &r,float &g,float &b){
+static noinline void skytex(uniform const float t[],uniform int N,float dx,float dy,float dz,float &r,float &g,float &b){
   float q=1.f/(1+abs(dy)); float u=(dx*q*.5f+.5f)*(N-1),v=(dz*q*.5f+.5f)*(N-1); float fu=clamp(floor(u),0.f,N-2.f),fv=clamp(floor(v),0.f,N-2.f); u-=fu;v-=fv; int k=((int)fv*N+(int)fu)+(dy<0?N*N:0); k*=3; uniform int N3=N*3;
   float w0=(1-u)*(1-v),w1=u*(1-v),w2=(1-u)*v,w3=u*v;
   r=t[k]*w0+t[k+3]*w1+t[k+N3]*w2+t[k+N3+3]*w3; g=t[k+1]*w0+t[k+4]*w1+t[k+N3+1]*w2+t[k+N3+4]*w3; b=t[k+2]*w0+t[k+5]*w1+t[k+N3+2]*w2+t[k+N3+5]*w3; }
@@ -111,9 +111,33 @@ static inline void airlight(uniform const GEnv &e,uniform const float eye[],floa
     float bb=qx*dx+qy*dy+qz*dz; uniform float q2=qx*qx+qy*qy+qz*qz; float d=sqrt(max(q2-bb*bb,0.f)+e.lr[j]*e.lr[j]); float id=1.f/d;
     float s=(fatan((L-bb)*id)+fatan(bb*id))*id*e.lf[j]; float w=sat(1.f-d/ max(e.lrange[j],1e-3f)); s*=w*w; r+=e.lc[j*3]*s; g+=e.lc[j*3+1]*s; b+=e.lc[j*3+2]*s; } }
 
+// ---- surface patterns, in object space: k scales the colour, (gx,gy,gz) tilts the normal. All fade out before they can shimmer.
+// 1 wood grain along y  2 plaster  3 meadow (world space)  4 cobbles  5 bark  6 ribbed knit  7 bricks  8 rock strata  9 woven cloth  10 wood grain along x  11 wood grain along z
+static inline float tri1(float x){ float f=x-floor(x); return abs(f*2-1); }
+static noinline void cells(float x,float y,float &d1,float &d2,float &id,float &vx,float &vy){ // nearest and second nearest pebble centre
+  float fx=floor(x),fy=floor(y); d1=9;d2=9;id=0;vx=0;vy=0; for(uniform int j=-1;j<=1;j++) for(uniform int i=-1;i<=1;i++){ int a=(int)fx+i,b=(int)fy+j; float px=fx+i+.18f+.64f*hf(a,b,3),py=fy+j+.18f+.64f*hf(a,b,7); float qx=x-px,qy=y-py; float d=qx*qx+qy*qy; if(d<d1){ d2=d1; d1=d; id=hf(a,b,11); vx=qx; vy=qy; } else if(d<d2) d2=d; } d1=sqrt(d1); d2=sqrt(d2); }
+static noinline void pattern(int pt,float x,float y,float z,float nx,float ny,float nz,float px,float &k,float &kr,float &kb,float &gx,float &gy,float &gz){
+  k=1;kr=1;kb=1;gx=gy=gz=0; float a,b,c;
+  cif(pt==1||pt==10||pt==11){ float u=pt==1?x:pt==10?y:x, w=pt==1?z:pt==10?z:y, l=pt==1?y:pt==10?x:z; float f1=sat(1.5f-px*26.f); float n=vnoised(u*13.f,l*1.3f,w*13.f,a,b,c); float m=vnoise(u*44.f+n*2.f,l*2.2f,w*44.f); float q=((n-.5f)*.55f+(m-.5f)*.45f)*f1; k=1+q*.62f; float g=(a*.7f)*f1*.10f,h=(c*.7f)*f1*.10f; if(pt==1){gx=g;gz=h;} else if(pt==10){gy=g;gz=h;} else {gx=g;gy=h;} }
+  else cif(pt==2){ float f1=sat(1.6f-px*3.f),f2=sat(1.6f-px*30.f); float n=vnoised(x*1.3f,y*1.3f,z*1.3f,a,b,c); float d,e_,f; float m=vnoised(x*15.f,y*15.f,z*15.f,d,e_,f); k=1+(n-.5f)*.20f*f1+(m-.5f)*.12f*f2; gx=(a*.05f*f1+d*.055f*f2);gy=(b*.05f*f1+e_*.055f*f2);gz=(c*.05f*f1+f*.055f*f2); }
+  else cif(pt==3){ float n0=vnoise(x*.045f,3.f,z*.045f),n1=vnoised(x*.33f,0.f,z*.33f,a,b,c); float f2=sat(1.6f-px*5.f),f3=sat(1.6f-px*26.f); float d,e_,f; float n2=vnoised(x*2.3f,0.f,z*2.3f,d,e_,f); float n3=vnoise(x*12.f,0.f,z*12.f); k=1+(n0-.5f)*.34f+(n1-.5f)*.26f+(n2-.5f)*.34f*f2+(n3-.5f)*.40f*f3; float hue=(n0-.5f)*.9f+(n1-.5f)*.5f; kr=1+hue*.42f; kb=1-hue*.38f; gx=a*.03f+d*.12f*f2; gz=c*.03f+f*.12f*f2; }
+  else cif(pt==4){ float d1,d2,id,vx,vy; cells(x*2.6f,z*2.6f,d1,d2,id,vx,vy); float f1=sat(1.7f-px*3.4f); float gap=smooth(.02f,.20f,d2-d1); k=lerpf(1.f,(.42f+.58f*gap)*(.80f+.42f*id),f1)*(1+(vnoise(x*14.f,0.f,z*14.f)-.5f)*.22f*sat(1.6f-px*22.f)); kr=1+(id-.5f)*.12f*f1; kb=1-(id-.5f)*.14f*f1; float w=f1*.85f*smooth(.62f,.05f,d2-d1)*gap+f1*.25f; gx=-vx*w; gz=-vy*w; }
+  else cif(pt==5){ float f1=sat(1.6f-px*7.f); float n=vnoised(x*4.2f,y*.75f,z*4.2f,a,b,c); float d,e_,f; float m=vnoised(x*11.f,y*2.2f,z*11.f,d,e_,f); float r=abs(n*2-1); k=1+((r-.45f)*.95f+(m-.5f)*.40f)*f1; float s=n>.5f?1.f:-1.f; gx=-(a*s*.42f+d*.12f)*f1; gz=-(c*s*.42f+f*.12f)*f1; gy=-(b*s*.10f)*f1; }
+  else cif(pt==6){ float f1=sat(1.7f-px*20.f); float s=y*13.f; float r=tri1(s); r=r*r*(3-2*r); k=1+(r-.55f)*.55f*f1; float sg=(s-floor(s))<.5f?-1.f:1.f; gy=-sg*.55f*f1*(1-abs(r*2-1)*.4f); }
+  else cif(pt==7){ float f1=sat(1.7f-px*8.f); float u=abs(nx)>abs(nz)?z:x; float v=y*9.f; float row=floor(v); u=u*4.2f+ (row*.5f-floor(row*.5f)); float cu=u-floor(u),cv=v-row; float e1=min(cu,1-cu)*2.1f,e2=min(cv,1-cv); float m=smooth(.04f,.13f,min(e1,e2)); float id=hf((int)floor(u),(int)row,5); k=lerpf(1.f,lerpf(1.45f,.72f+.56f*id,m),f1); kr=1+(id-.5f)*.18f*m*f1; float t=(1-m)*0+ (cv<.16f?1.f:cv>.84f?-1.f:0.f)*f1*.5f; gy=-t; }
+  else cif(pt==8){ float f1=sat(1.6f-px*1.2f),f2=sat(1.6f-px*7.f); float n=vnoised(x*.55f,y*1.5f,z*.55f,a,b,c); float d,e_,f; float m=vnoised(x*3.1f,y*5.f,z*3.1f,d,e_,f); k=1+(n-.5f)*.45f*f1+(m-.5f)*.35f*f2; gx=(a*.28f*f1+d*.20f*f2);gy=(b*.30f*f1+e_*.18f*f2);gz=(c*.28f*f1+f*.20f*f2); }
+  else cif(pt==9){ float f1=sat(1.7f-px*46.f),f2=sat(1.6f-px*9.f); float u=(abs(nx)>abs(nz)?z:x)*46.f,v=y*46.f; float p=tri1(u*.5f+floor(v)*.5f),q=tri1(v); float n=vnoised(x*7.f,y*7.f,z*7.f,a,b,c); k=1+((p-.5f)*.16f+(q-.5f)*.16f)*f1+(n-.5f)*.16f*f2; float su=(v-floor(v))<.5f?1.f:-1.f; gy=su*.16f*f1+b*.05f*f2; gx=a*.05f*f2; gz=c*.05f*f2; } }
+// ---- near occlusion with bounced light: things close by block the sky's light and hand on their own colour instead (read from the previous sub-sample)
+static noinline void nearlight(uniform const GView &v,uniform const GEnv &e,uniform const float zb[],uniform const float prev[],uniform bool hasprev,uniform int seed,int xi,uniform int yi,float Px,float Py,float Pz,float nx,float ny,float nz,float depth,float &occ,float &gr,float &gg,float &gb){
+  uniform int W=v.W; uniform int H=v.H; uniform int P=W*H; uniform float iv=1.f/v.f; occ=0;gr=0;gg=0;gb=0; float R=min(e.ssr*v.f/depth,H*.20f); if(R<1.5f) return; float Rw=R*depth*iv; float iR2=1.f/(Rw*Rw);
+  float q=.06711056f*xi+.00583715f*yi; q=52.9829189f*(q-floor(q)); float h=q-floor(q); float h2=hf(xi,yi,1); uniform float sa=seed*.754877666f,sb=seed*.569840291f; h=h+sa; h-=floor(h); h2=h2+sb; h2-=floor(h2);
+  for(uniform int i=0;i<7;i++){ float u=(i+h2)*(1.f/7); float r=R*(.06f+.94f*u*sqrt(u)); float a=6.2831853f*(h+i*.381966f); int X=xi+(int)floor(cos(a)*r+.5f),Y=yi+(int)floor(sin(a)*r+.5f); if(X<0||Y<0||X>=W||Y>=H) continue; int k=Y*W+X; float zz=zb[k]; if(zz<=1e-6f) continue; float d=1.f/zz; float ax=(X+.5f-v.cx-v.lensx)*iv,ay=(v.cy-Y-.5f-v.lensy)*iv;
+    float vx=v.eye[0]+(v.F[0]+v.R[0]*ax+v.U[0]*ay)*d-Px,vy=v.eye[1]+(v.F[1]+v.R[1]*ax+v.U[1]*ay)*d-Py,vz=v.eye[2]+(v.F[2]+v.R[2]*ax+v.U[2]*ay)*d-Pz; float d2=vx*vx+vy*vy+vz*vz; float c=(vx*nx+vy*ny+vz*nz)*rsqrt(d2+1e-9f); float w=sat(1.f-d2*iR2*.8f); float o=sat(c*1.15f-.10f)*w; occ+=o; if(hasprev){ float x0=prev[k],x1=prev[k+P],x2=prev[k+2*P]; float mx=max(x0,max(x1,x2)); float s=mx>3.f?3.f/mx:1.f; o*=s; gr+=x0*o;gg+=x1*o;gb+=x2*o; } }
+  occ*=(1.f/7); gr*=(1.f/7);gg*=(1.f/7);gb*=(1.f/7); }
+
 export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GShadow &ks,uniform const float kmap[],uniform const GShadow &as,uniform const float amap[],uniform const u32 vb[],uniform const float zb[],
   uniform const u32 tri[],uniform const unsigned int16 tmat[],uniform const GMat mats[],uniform const float sx[],uniform const float sy[],uniform const float rw[],uniform const u32 nrm[],uniform const u32 col[],uniform const float emv[],
-  uniform const float ox[],uniform const float oy[],uniform const float oz[],uniform const float skA[],uniform const float skB[],uniform int skN,uniform const float refl[],uniform int rW,uniform int rH,uniform float outp[]){
+  uniform const float ox[],uniform const float oy[],uniform const float oz[],uniform const float skA[],uniform const float skB[],uniform int skN,uniform const float refl[],uniform int rW,uniform int rH,uniform const float prev[],uniform bool hasprev,uniform int seed,uniform float outp[]){
   uniform int W=v.W,H=v.H; uniform float iv=1.f/v.f;
   for(uniform int y=0;y<H;y++){ foreach(x=0...W){ uniform int row=y*W; u32 id=vb[row+x]; float pxl=x+.5f; uniform float pyl=y+.5f;
     float ax=(pxl-v.cx-v.lensx)*iv; float ay=(v.cy-pyl-v.lensy)*iv;
@@ -127,13 +151,17 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
       float ax0,ay0,az0,ax1,ay1,az1,ax2,ay2,az2; unpackn(nrm[i0],ax0,ay0,az0);unpackn(nrm[i1],ax1,ay1,az1);unpackn(nrm[i2],ax2,ay2,az2);
       float l0=rsqrt(ax0*ax0+ay0*ay0+az0*az0)*p0,l1=rsqrt(ax1*ax1+ay1*ay1+az1*az1)*p1,l2=rsqrt(ax2*ax2+ay2*ay2+az2*az2)*p2;
       float nx=ax0*l0+ax1*l1+ax2*l2,ny=ay0*l0+ay1*l1+ay2*l2,nz=az0*l0+az1*l1+az2*l2; float nl=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f); nx*=nl;ny*=nl;nz*=nl;
-      int fl=mats[mi].flags; if((fl&1)!=0 && nx*ux+ny*uy+nz*uz>0){ nx=-nx;ny=-ny;nz=-nz; }
+      int fl=mats[mi].flags; if((fl&257)==1 && nx*ux+ny*uy+nz*uz>0){ nx=-nx;ny=-ny;nz=-nz; }
       float r0,g0,bb0,r1,g1,bb1,r2,g2,bb2; unpackc(col[i0],r0,g0,bb0);unpackc(col[i1],r1,g1,bb1);unpackc(col[i2],r2,g2,bb2);
       float ar_=r0*p0+r1*p1+r2*p2,ag=g0*p0+g1*p1+g2*p2,ab=bb0*p0+bb1*p1+bb2*p2; float em=(emv[i0]*p0+emv[i1]*p1+emv[i2]*p2)*mats[mi].em;
       float namp=mats[mi].namp;
-      cif(namp>0){ float s=mats[mi].nscale; float o0=(ox[i0]*p0+ox[i1]*p1+ox[i2]*p2)*s,o1=(oy[i0]*p0+oy[i1]*p1+oy[i2]*p2)*s,o2=(oz[i0]*p0+oz[i1]*p1+oz[i2]*p2)*s;
+      cif(namp>0 && (fl&7680)==0){ float s=mats[mi].nscale; float o0=(ox[i0]*p0+ox[i1]*p1+ox[i2]*p2)*s,o1=(oy[i0]*p0+oy[i1]*p1+oy[i2]*p2)*s,o2=(oz[i0]*p0+oz[i1]*p1+oz[i2]*p2)*s;
         float ddx,ddy,ddz,ex,ey,ez; float n1=vnoised(o0,o1*1.7f,o2,ddx,ddy,ddz); float n2=vnoised(o0*3.1f+7.f,o1*4.3f,o2*3.1f,ex,ey,ez); float fade=sat(1.6f-L*iv*s*2.2f); float n=(n1-.5f)+(n2-.5f)*.6f; n*=fade;
         float k=1+namp*n*1.6f; ar_*=k;ag*=k;ab*=k; float bk=mats[mi].nbump*fade; nx-=(ddx+ex*.8f)*bk; ny-=(ddy+ey*.8f)*bk; nz-=(ddz+ez*.8f)*bk; nl=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f); nx*=nl;ny*=nl;nz*=nl; }
+      int pt=(fl>>9)&15; cif(pt!=0 && namp>0){ float s=mats[mi].nscale*(1.f/6); float oa=ox[i0],ob=oy[i0],oc=oz[i0]; float o0=(oa*p0+ox[i1]*p1+ox[i2]*p2)*s,o1=(ob*p0+oy[i1]*p1+oy[i2]*p2)*s,o2=(oc*p0+oz[i1]*p1+oz[i2]*p2)*s;
+        float e1x=ox[i1]-oa,e1y=oy[i1]-ob,e1z=oz[i1]-oc,e2x=ox[i2]-oa,e2y=oy[i2]-ob,e2z=oz[i2]-oc; float fx=e1y*e2z-e1z*e2y,fz=e1x*e2y-e1y*e2x; // which way this face points on the object itself
+        float k,kr,kb,gx,gy,gz; pattern(pt,o0,o1,o2,fx,ny,fz,L*iv*s,k,kr,kb,gx,gy,gz); k=max(1+(k-1)*namp,.05f); kr=1+(kr-1)*namp; kb=1+(kb-1)*namp; ar_*=k*kr;ag*=k;ab*=k*kb;
+        float ys=mats[mi].g,yc=mats[mi].gw; if(ys==0 && yc==0) yc=1; float bk=mats[mi].nbump; float wx_=(gx*yc+gz*ys)*bk,wz_=(gz*yc-gx*ys)*bk; nx-=wx_;ny-=gy*bk;nz-=wz_; nl=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f); nx*=nl;ny*=nl;nz*=nl; }
       fk=mats[mi].fogk;
       cif((fl&16)!=0){ // water
         float wt=e.time*e.wspeed; float ddx,ddy,ddz,ex,ey,ez; uniform float ws=e.wscale; float n1=vnoised(Px*ws+wt*.6f,Pz*ws*1.6f-wt*.4f,wt*.35f,ddx,ddy,ddz); float n2=vnoised(Px*ws*2.7f-wt*.5f,Pz*ws*3.9f+wt*.7f,wt*.5f+9,ex,ey,ez);
@@ -161,14 +189,17 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
       else {
         float wrap=mats[mi].wrap; float ndv=sat(-(nx*ux+ny*uy+nz*uz));
         float ao=1; if(as.on!=0){ float nd=nx*e.aodir[0]+ny*e.aodir[1]+nz*e.aodir[2]; float s=shsample(as,amap,Px,Py,Pz,nx,ny,nz); ao=lerpf(1.f, nd>0?s:.55f, e.aostr*mats[mi].aok); }
-        float hm=ny*.5f+.5f; float cr=lerpf(e.gnd[0],e.sky[0],hm)*ao,cg=lerpf(e.gnd[1],e.sky[1],hm)*ao,cb=lerpf(e.gnd[2],e.sky[2],hm)*ao;
+        float occ=0,bnr=0,bng=0,bnb=0; if(e.ssa>0) nearlight(v,e,zb,prev,hasprev,seed,(int)x,y,Px,Py,Pz,nx,ny,nz,depth,occ,bnr,bng,bnb); float no=1-sat(occ*2.1f)*e.ssa*mats[mi].aok; ao*=no;
+        float hm=ny*.5f+.5f; float cr=lerpf(e.gnd[0],e.sky[0],hm)*ao+bnr*2.1f*e.ssg,cg=lerpf(e.gnd[1],e.sky[1],hm)*ao+bng*2.1f*e.ssg,cb=lerpf(e.gnd[2],e.sky[2],hm)*ao+bnb*2.1f*e.ssg;
+        float fd=sat((nx*e.filldir[0]+ny*e.filldir[1]+nz*e.filldir[2]+.5f)*(1.f/1.5f)); fd=fd*fd*(.35f+.65f*ao); cr+=e.fillcol[0]*fd;cg+=e.fillcol[1]*fd;cb+=e.fillcol[2]*fd;
         float lx=e.keydir[0],ly=e.keydir[1],lz=e.keydir[2],att=1; if(e.keytype==1){ lx=e.keypos[0]-Px;ly=e.keypos[1]-Py;lz=e.keypos[2]-Pz; float d2=lx*lx+ly*ly+lz*lz; float q=rsqrt(d2); lx*=q;ly*=q;lz*=q; float ca=lx*e.keydir[0]+ly*e.keydir[1]+lz*e.keydir[2]; att=smooth(e.cone1,e.cone0,ca)/(d2+.15f); att*=sat(1-d2/(e.keyrange*e.keyrange)); }
         float nd=nx*lx+ny*ly+nz*lz; float kd=sat((nd+wrap)/(1+wrap)); kd=kd*lerpf(1.f,kd,.35f); float sh=1; if(ks.on!=0){ cif((fl&64)==0 && (nd>-wrap)){ float gk=1+2.5f*sat(1-nd*2); sh=shsample(ks,kmap,Px+lx*ks.nbias*1.5f,Py+ly*ks.nbias*1.5f,Pz+lz*ks.nbias*1.5f,nx*gk,ny*gk,nz*gk); sh=lerpf(sh,1.f,1-smooth(-.10f,.16f,nd)); } }
-        float tr=mats[mi].trans*sat(-nd)*.8f; float kk=(kd+tr)*att*sh; cr+=e.keycol[0]*kk;cg+=e.keycol[1]*kk;cb+=e.keycol[2]*kk;
+        float tr=mats[mi].trans*sat(-nd)*.8f; float kk=(kd+tr)*att*sh*lerpf(1.f,no,.35f); cr+=e.keycol[0]*kk;cg+=e.keycol[1]*kk;cb+=e.keycol[2]*kk;
         float term=sat(1-abs(nd)*3.5f)*sh*att*.12f; cr+=e.keycol[0]*term*1.2f; cg+=e.keycol[1]*term*.5f; cb+=e.keycol[2]*term*.35f;
         float spk=mats[mi].spec,gl=mats[mi].gloss; float sr=0,sg=0,sb=0;
         cif(spk>0){ float hx=lx-ux,hy=ly-uy,hz=lz-uz; float hl=rsqrt(hx*hx+hy*hy+hz*hz+1e-9f); float s=fpow(sat((hx*nx+hy*ny+hz*nz)*hl),gl)*(gl+8)*.04f*spk*sat(nd*4)*att*sh; sr+=s*e.keycol[0];sg+=s*e.keycol[1];sb+=s*e.keycol[2];
-          float fr=spk*(.04f+.96f*fpow(1-ndv,5.f)); float rx=ux+2*ndv*nx,ry=uy+2*ndv*ny; float rk=sat(ry*.5f+.5f); sr+=fr*lerpf(e.gnd[0],e.sky[0],rk)*1.5f*ao; sg+=fr*lerpf(e.gnd[1],e.sky[1],rk)*1.5f*ao; sb+=fr*lerpf(e.gnd[2],e.sky[2],rk)*1.5f*ao; }
+          float fr=spk*(.04f+.96f*fpow(1-ndv,5.f)); float rx=ux+2*ndv*nx,ry=uy+2*ndv*ny; float rk=sat(ry*.5f+.5f); if((fl&8192)!=0){ float rz=uz+2*ndv*nz; float R0,G0,B0; skytex(skA,skN,rx,ry,rz,R0,G0,B0); if(e.skymix>0){ float R1,G1,B1; skytex(skB,skN,rx,ry,rz,R1,G1,B1); R0=lerpf(R0,R1,e.skymix);G0=lerpf(G0,G1,e.skymix);B0=lerpf(B0,B1,e.skymix); } float kf=spk*(.06f+.94f*fpow(1-ndv,4.f))*(ry>0?1.f:.35f)*ao*e.skygain; sr+=R0*kf;sg+=G0*kf;sb+=B0*kf; }
+          sr+=fr*lerpf(e.gnd[0],e.sky[0],rk)*1.5f*ao; sg+=fr*lerpf(e.gnd[1],e.sky[1],rk)*1.5f*ao; sb+=fr*lerpf(e.gnd[2],e.sky[2],rk)*1.5f*ao; }
         for(uniform int j=0;j<e.nl;j++){ float qx=e.lp[j*3]-Px,qy=e.lp[j*3+1]-Py,qz=e.lp[j*3+2]-Pz; float d2=qx*qx+qy*qy+qz*qz; float q=rsqrt(d2+1e-5f); qx*=q;qy*=q;qz*=q; uniform float rg=1.f/(e.lrange[j]*e.lrange[j]); float w=sat(1-d2*rg); w*=w; float n2=nx*qx+ny*qy+nz*qz; float k2=sat((n2+.35f)/1.35f)+mats[mi].trans*sat(-n2)*.8f; float a=w*k2/(d2+e.lr[j]*e.lr[j]+.02f)*lerpf(.55f,1.f,ao);
           cr+=e.lc[j*3]*a;cg+=e.lc[j*3+1]*a;cb+=e.lc[j*3+2]*a; if(spk>0){ float hx=qx-ux,hy=qy-uy,hz=qz-uz; float hl=rsqrt(hx*hx+hy*hy+hz*hz+1e-9f); float s=fpow(sat((hx*nx+hy*ny+hz*nz)*hl),gl)*(gl+8)*.04f*spk*w/(d2+e.lr[j]*e.lr[j]+.02f)*sat(n2*4); sr+=s*e.lc[j*3];sg+=s*e.lc[j*3+1];sb+=s*e.lc[j*3+2]; } }
         float rm=fpow(1-ndv,e.rimp)*mats[mi].rim*(ny*.35f+.65f)*lerpf(.5f,1.f,ao);
@@ -201,6 +232,8 @@ export void up2add(uniform const float s[],uniform int w,uniform int h,uniform f
   for(uniform int y=0;y<H;y++){ uniform float v=(y+.5f)*fy-.5f; uniform int j=(uniform int)floor(v); uniform float b=v-j; uniform int j0=clamp(j,0,h-1),j1=clamp(j+1,0,h-1);
     foreach(x=0...W){ float u=(x+.5f)*fx-.5f; float fu=floor(u); int i=(int)fu; float a=u-fu; int i0=clamp(i,0,w-1),i1=clamp(i+1,0,w-1);
       float q=(s[j0*w+i0]*(1-a)+s[j0*w+i1]*a)*(1-b)+(s[j1*w+i0]*(1-a)+s[j1*w+i1]*a)*b; d[y*W+x]=d[y*W+x]*kd+q*ks; } } }
+// only light above the knee blooms, so painted walls stay crisp while lamps still glow
+export void knee(uniform const float s[],uniform int P,uniform float th,uniform float d[]){ foreach(i=0...P){ float r=s[i],g=s[i+P],b=s[i+2*P]; float m=max(r,max(g,b)); float q=sat((m-th*.4f)/(th*1.2f)); q=q*q*(3-2*q); float k=.10f+.90f*q; d[i]=r*k;d[i+P]=g*k;d[i+2*P]=b*k; } }
 static inline float tosrgb(float x){ return x<=.0031308f?12.92f*x:1.055f*fpow(x,.4166667f)-.055f; }
 static inline float tolin(float x){ return x<=.04045f?x*(1.f/12.92f):fpow((x+.055f)*(1.f/1.055f),2.4f); }
 static inline float film(float x){ // gentle filmic shoulder, keeps mids

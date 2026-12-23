@@ -1,7 +1,7 @@
 """staging helpers: people who meet, hug and stand close without passing through each other"""
 from film import *
 from people import PROF,_prof,HATR,HAIRR,Person
-def Rt(P,y): ys,rs=PROF[P.style if P.style in PROF else 'shirt']; return _prof(ys,rs,y/P.k)*P.k
+def Rt(P,y): ys,rs=PROF[P.style if P.style in PROF else 'shirt']; return _prof(ys,rs,y/P.k)*P.k*P.girth
 def headc(P): return (1.155+.255*P.hs*.93)*P.k,.255*P.hs*P.k*max(HATR.get(P.hat,0),HAIRR.get(P.hair,1.04))
 def gapdist(A,B,o=0.,m=.015):
     """closest A and B can stand face to face, each side-stepped by o, with nothing overlapping"""
