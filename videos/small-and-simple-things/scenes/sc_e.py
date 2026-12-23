@@ -51,7 +51,7 @@ def s11a(t):
     if dn>0 or a>0: TN.draw(s,P_,t,[(0,2,0)],night=1-.65*dn,lit=.26-.14*dn,water=False,lk=2.6*a*(1-.5*dn),em=.30*a*(1-.8*dn),hi=30.,mid=60.,lamplight=0,mtint=tuple(np.array([.20,.24,.36])*(1-dn)+np.array([.95,.72,.78])*dn))
     if a>0: s.parts.append(np.concatenate([part(tr_,np.array([9.,5.4,2.1])*g,2.6),part(tr_,np.array([2.4,1.35,.5])*g,10.),part(tr_,np.array([.34,.19,.07])*g,42.)])); e.light(far,GOLD*150*g,2.,.004,160.); m=60; q=np.linspace(.03,1,m); bx2=far[0]*q+eye[0]*(1-q); bz2=far[2]*q+eye[2]*(1-q); hh=seah(bx2,bz2,t,A)[0]; tw=np.clip(np.sin(np.arange(m)*2.7+t*6)+.4,0,1); s.parts.append(parts(np.c_[bx2+.5*np.sin(np.arange(m)*5+t*3)*q,hh*np.clip(1.2-np.hypot(bx2-bxp,bz2)/46,0,1)+.05,bz2],np.outer(tw*g*(1-.6*dn),(2.6,1.5,.55)),.05+.22*q))
     # others were out there too
-    for i,(ox,oz,ph) in enumerate(((9,-9,.3),(16,-15,1.2),(12,-22,2.1),(24,-12,.7),(27,-26,1.7),(5,-17,2.6),(34,-20,.2))):
+    for i,(ox,oz,ph) in enumerate(((3.2,-12,.3),(16,-15,1.2),(12,-22,2.1),(24,-12,.7),(27,-26,1.7),(5,-17,2.6),(34,-20,.2))):
         k=sm(107.5+.35*i,108.2+.35*i,t); X=ox+bxp*.6-1.; hh,ddx,_=[float(v) for v in seah(np.array(X),np.array(oz*1.),t,A)]; M=T(X,hh*.9+.05,oz)@RZ(math.atan(ddx)*.7)@RY(.15*math.sin(ph*5)); put_boat(s,M@S(max(k,1e-4)),i+1); n_=['dad','mom','teen','gran','man','oldman','boy'][i]; cast(n_).draw(s,M@T(.05,.03,0)@RY(math.pi/2)@S(.86*max(k,1e-4)),dict(hip=-.1,face='happy')); lq=xfp(M,(-1.,1.05,0)); s.parts.append(part(lq,np.array([5,2.8,1.])*k,.17))
     s.ly=lambda L,t:(L.line(29,t,960,906,70,out=105.1),L.line(30,t,960,990,70,out=106.9),L.line(31,t,960,985,70,out=111.0,shade=1.6)); return s
 # ================================================================ better every day (111.2 - 114.65): one beat, one day
@@ -61,11 +61,11 @@ GARDEN=lambda:memo('gardenp',lambda:TN.Place(46.70,47.98,.62)) # in front of the
 def s11b(t):
     P=GARDEN(); f=lambda x,z:P.h(x,z); fh=lambda x,z:float(P.h(np.array([x]),np.array([z]))[0]); i=int(np.searchsorted(DAYB,t,side='right')-1); a0=DAYB[i]; a1=DAYB[i+1] if i+1<len(DAYB) else 114.62; u=clamp((t-a0)/(a1-a0)); U=lin(111.18,114.62,t); ang=math.pi*lerp(.17,.80,U); low=1-sm(.1,.75,math.sin(ang))
     cam=Cam((.2-.7*U,1.72+.20*U,6.4-.9*U),(-.05,1.86+.10*U,-.6),42,focus=6.3-1.*U,ap=.022); dirn=P.dir((math.cos(ang),max(math.sin(ang),.10)*.95,.62)); kc=np.array([1.80,1.52,1.14])*(1-low)+np.array([2.10,1.12,.56])*low; wh=ein(lin(113.9,114.62,t),2)
-    e=TN.day_env(P,keydir=dirn,keycol=tuple(kc),shc=(0,.8,-.8),shr=12,skyB=TN.sky_eve(P),skymix=.75*low*(U>.5)+.35*low*(U<=.5)); s=Shot(cam,e,exposure=.90+.25*wh,bloom=.34+.2*wh,vig=.42,contrast=1.05)
+    e=TN.day_env(P,keydir=dirn,keycol=tuple(kc),shc=(0,.8,-.8),shr=12,skyB=TN.sky_eve(P),skymix=.75*low*(U>.5)+.35*low*(U<=.5)); s=Shot(cam,e,exposure=.80+.25*wh,bloom=.32+.2*wh,vig=.42,contrast=1.05)
     TN.draw(s,P,t,[(.3,1.7,6),(0,1.8,5)],lk=.0,hi=30.,mid=90.); TN.grass(s,P,(0,-.6),9.,2200,8,flowers=0,pw=.55,h=.62,lane=lambda x,z:z<4.1)
     n=i+1; pop=lambda k: eback(lin(0,.22,t-DAYB[k]),2.2) if k<len(DAYB) and t>=DAYB[k] else 0.
     tr=memo('dtree',lambda:Tree(seed=14,H=3.4,R0=.20,levels=5,leaves=5200,lights=10,first=4)); pg=clamp((n-1+eout(u))/11.5); gr=lerp(.70,1.,pg); Mt=T(-3.75,fh(-3.75,-1.5)-.03,-1.5)@S(.80*lerp(.17,1.,pg)); s.draw(tr.mesh,Mt,gmat(WOOD,g=gr,gw=.06)); s.draw(LEAFQ,_xfi(tr.leaves(gr,.20*lerp(1.5,1.,pg),pal=('#3f9a5f','#6fc078','#b0e09a')),Mt),LEAFM)
-    fl=flowers5(); R_=memo('dfl',lambda:(lambda r:(r.uniform(-3.6,3.6,130),r.uniform(-.6,2.4,130),r.uniform(1.2,2.0,130),r.randint(0,5,130),r.randint(0,12,130),r.uniform(0,6,130)))(rnd(15))); x,z,sc,kd,bd,yw=R_; far_=np.min(np.hypot(x[:,None]-np.array([-.15,.65,-1.,1.45,-1.75,.45,2.2,2.95,1.05,1.65]),z[:,None]-np.array([.55,.35,-.2,-.35,.4,-.75,-.1,.28,-1.5,-1.5])),axis=1)>.50; k=far_*np.array([pop(b) for b in range(13)])[bd]
+    fl=flowers5(); R_=memo('dfl',lambda:(lambda r:(r.uniform(-3.6,3.6,130),r.uniform(-.6,2.4,130),r.uniform(.62,1.15,130),r.randint(0,5,130),r.randint(0,12,130),r.uniform(0,6,130)))(rnd(15))); x,z,sc,kd,bd,yw=R_; far_=np.min(np.hypot(x[:,None]-np.array([-.15,.65,-1.,1.45,-1.75,.45,2.2,2.95,1.05,1.65]),z[:,None]-np.array([.55,.35,-.2,-.35,.4,-.75,-.1,.28,-1.5,-1.5])),axis=1)>.50; k=far_*np.array([pop(b) for b in range(13)])[bd]
     for j in range(5): q=kd==j; s.draw(fl[j],scaled(insts(np.c_[x[q],f(x[q],z[q])-.01,z[q]],sc[q],yw[q]),np.maximum(k[q],1e-6)),GRASSM)
     fc=memo('fence',lambda:merge([rbox(.10,.62,.035,.015,'#fff2dc',True).xf(T(.19*i,0,0)) for i in range(5)]+[rbox(.98,.06,.03,.01,'#f2e2c4').xf(T(.38,y,-.03)) for y in(.2,.45)]))
     for j in range(5): s.draw(fc,T(-5.2+.97*j,fh(-4.8+.97*j,-2.9),-2.9)@S(1,max(pop(1+j),1e-5),1),CL)
@@ -82,8 +82,8 @@ def water(s): s.draw(memo('wplane',lambda:Mesh(vtx([(-600,0,-600),(600,0,-600),(
 MIDLAKE=lambda:TN.place('water'); DOCKEND=lambda:TN.place('dockend')
 def lake_env(P,**k):
     """the lake after sunset: rose along the horizon, indigo above, a true mirror"""
-    b=dict(keycol=(.85,.56,.58),sky=(.17,.17,.34),gnd=(.06,.05,.09),rimcol=(.7,.45,.6),skyA=lakesky(),fogd=.0015,fogcol=(.26,.18,.30),fogsun=(.5,.28,.28),hasrefl=1,refl=.5,wdeep=(.010,.018,.050),wshal=(.02,.04,.09),wamp=.030,wscale=.55,wrefl=1.15,sunhalo=0.); b.update(k); return TN._envk(P,(-.78,.42,.46),b)
-def shore(s,P,t,track,k=1.,**q): """the town across the water, its windows and lamps lit, the tree above it"""; o=dict(night=.80*k,lit=.24*k,lk=.8*k,hi=34.,mid=80.,lamplight=0); o.update(q); TN.draw(s,P,t,track,**o)
+    b=dict(keycol=(.36,.27,.38),sky=(.105,.112,.265),gnd=(.04,.035,.07),rimcol=(.50,.34,.50),skyA=lakesky(),skygain=.80,fogd=.0015,fogcol=(.145,.115,.235),fogsun=(.28,.17,.22),hasrefl=1,refl=.5,wdeep=(.010,.018,.050),wshal=(.02,.04,.09),wamp=.030,wscale=.55,wrefl=1.15,sunhalo=0.); b.update(k); return TN._envk(P,(-.78,.42,.46),b)
+def shore(s,P,t,track,k=1.,**q): """the town across the water, its windows and lamps lit, the tree above it"""; o=dict(night=.95*k,lit=.27*k,lk=1.0*k,hi=34.,mid=80.,lamplight=0); o.update(q); TN.draw(s,P,t,track,**o)
 def _floats():
     r=rnd(121); n=640; a=r.uniform(0,TAU,n); q=3.5+92*r.rand(n)**.62; return np.c_[q*np.cos(a),0*a,q*np.sin(a)],q,r.uniform(0,TAU,n),r.rand(n)
 def afloat(P):
@@ -94,7 +94,7 @@ def flotm(): return memo('flot',lambda:merge([leafm(.34,1.1,-.9,'#ff9a6a','#ffd9
 @shot(114.62,116.64,10)
 def s12a(t):
     u=(t-114.62)/2.02; d0=114.70; P_=MIDLAKE(); e=lake_env(P_,wamp=.010,wscale=1.6,shr=14); a=t-d0; cam=Cam((.0,.40+.20*u,2.0-.35*u),(0,.10-.04*u,-.6),38,focus=2.05-.3*u,ap=.015); s=Shot(cam,e,exposure=1.05+.08*hitd(t,d0,.3),bloom=.5,vig=.45); shore(s,P_,t,[(0,.5,2)])
-    if a>0: e.rings=[(0,0,.04+.95*a,.42*math.exp(-a*.9),.085+.03*a,5.5*math.exp(-a*.9)),(0,0,max(.02,-.12+.95*a),.34*math.exp(-a),.075+.03*a,3.2*math.exp(-a)),(0,0,max(.02,-.32+.95*a),.26*math.exp(-a),.07+.03*a,2.*math.exp(-a))]
+    if a>0: e.rings=[(0,0,.04+.95*a,.42*math.exp(-a*.9),.085+.03*a,1.0*math.exp(-a*.9)),(0,0,max(.02,-.12+.95*a),.34*math.exp(-a),.075+.03*a,.7*math.exp(-a)),(0,0,max(.02,-.32+.95*a),.26*math.exp(-a),.07+.03*a,.8*math.exp(-a))]
     y=max(.5*9.8*max(0,d0-t)**2+.0,0) if t<d0 else 0.; dr=d0-t; yy=.02+5.5*max(dr,0)+3*max(dr,0)**2; orb(s,(0,yy if a<0 else .03+.16*math.sin(min(a*5,math.pi))+.085*sm(.5,1.0,a),0),.75 if a<0 else .55+.18*hitd(t,d0,.3),.028,.004,5.); s.parts.append(stars(t,500,7,380,eye=cam.eye,lo=.12)); 
     if a>0: n=40; r=memo('spl',lambda:rnd(122).uniform(0,1,(n,3))); th=r[:,0]*TAU; v=.5+.7*r[:,1]; P=np.c_[np.cos(th)*v*a*.7,np.maximum((1.6+1.2*r[:,2])*a-5.5*a*a,-.5),np.sin(th)*v*a*.7]; s.parts.append(parts(P,np.outer((P[:,1]>0)*1.,(5,3,1.2)),.011))
     s.ly=lambda L,t:L.line(33,t,960,220,74,out=116.5,shade=1.7); return s
@@ -105,10 +105,10 @@ def litby(q,t,v=26.):
     return k
 @shot(116.64,121.86,8)
 def s12b(t):
-    u=(t-116.64)/5.22; W_=LINES[34]['words']; sh=sum(hitd(t,w['s'],.16)*(1.1 if i in(1,2) else .7) for i,w in enumerate(W_)); up=eio(lin(0,1,u)); rs=eio(lin(119.6,121.9,t)); cam=Cam(np.array([lerp(-3.4,3.,up),lerp(1.5,2.3,up)+9*rs,lerp(25,31,up)+6*rs])+shake(t,.08*sh),(0,lerp(5.0,4.6,up)-1.6*rs,-4),46,focus=26,ap=.03); P_=MIDLAKE(); e=lake_env(P_,shc=(0,2,0),shr=30); s=Shot(cam,e,exposure=1.0+.025*pulse(t,.3,2),bloom=.5,vig=.42); shore(s,P_,t,[(0,2,28),(0,9,34)])
+    u=(t-116.64)/5.22; W_=LINES[34]['words']; sh=sum(hitd(t,w['s'],.16)*(1.1 if i in(1,2) else .7) for i,w in enumerate(W_)); up=eio(lin(0,1,u)); rs=eio(lin(119.6,121.9,t)); cam=Cam(np.array([lerp(-3.4,3.,up),lerp(1.5,2.3,up)+9*rs,lerp(25,31,up)+6*rs])+shake(t,.08*sh),(0,lerp(5.0,4.6,up)-1.6*rs,-4),46,focus=26,ap=.03); P_=MIDLAKE(); e=lake_env(P_,shc=(0,2,0),shr=30,fogd=.0052); s=Shot(cam,e,exposure=1.0+.025*pulse(t,.3,2),bloom=.5,vig=.42); shore(s,P_,t,[(0,2,28),(0,9,34)])
     e.rings=[(0,0,3+30*(t-b)*1.,.50*math.exp(-(t-b)*.5),.9+.35*(t-b),.82*sm(0,.18,t-b)*math.exp(-(t-b)*.75)) for b in RB if 0<t-b<4.2][-9:]
     P,q,yw,h=afloat(P_); k=litby(q,t,30.); bob=.04*np.sin(t*1.8+h*9); Q=P+np.c_[.2*np.sin(t*.3+h*7),.03+bob,.2*np.cos(t*.27+h*5)]; keep=~((np.abs(P[:,0])<14.5)&(P[:,2]>-2)&(P[:,2]<3.5)); Q=Q[keep]; k=k[keep]; yw=yw[keep]; s.draw(flotm(),insts(Q,2.1*(.35+.65*k),yw,np.c_[.35+.9*k,.35+.9*k,.45+.8*k]),mat(flags=TWO|NOSH,em=.5,trans=.6)); s.parts.append(parts(Q+[0,.32,0],np.outer(k*(.7+.3*np.sin(t*5+yw*3)),(3.4,1.9,.65)),.30)); s.parts.append(np.c_[Q*[1,-1,1]+[0,-.32,0],np.outer(k*.30,(3.4,1.9,.65)),np.full(len(Q),.42),np.zeros(len(Q)),np.ones(len(Q))].astype(f4))
-    greatwords(s,34,t,z=0.,y0=.60,em=.50,c='#ffd88e'); s.parts.append(stars(t,700,7,480,eye=cam.eye,lo=.10)); e.light((0,15,13),np.array([1.,.74,.52])*105,2.,0.,48.); s.ly=None; return s
+    greatwords(s,34,t,z=0.,y0=1.45,em=.50,c='#ffc860'); s.parts.append(stars(t,700,7,480,eye=cam.eye,lo=.10)); e.light((0,15,13),np.array([1.,.72,.46])*62,2.,0.,48.); s.ly=None; return s
 
 # ---------------------------------------------------------------- one lantern, then thousands (121.9 - 129)
 TR=121.96
@@ -120,7 +120,7 @@ def lanm(em): return mat(em=em,flags=NOSH,fogk=.7)
 @shot(121.86,128.95,7)
 def s12c(t):
     a=max(0,t-TR); H=np.array([-.07-.26*math.sin(a*.9),.95+rise(a)*1.0,.18-.30*eout(a/1.5)]); k1=eio(lin(122.1,125.2,t)); k2=eio(lin(124.4,128.9,t)); off=np.array([1.15,.02,-2.15])*(1-k1)+np.array([3.2,-1.5,-6.8])*k1+np.array([3.0,3.4,-9.5])*k2; eye=H+off; tg=H+np.array([-.10,-.10,.5])*(1-k1)+np.array([-.3,1.0,3.0])*k1+np.array([0,2.2,9.])*k2
-    cam=Cam(eye,tg,lerp(36,52,k1),focus=float(np.linalg.norm(off)),ap=.03*(1-k1)+.012); P_=DOCKEND(); e=lake_env(P_,shc=(0,lerp(1.,H[1]-4,k1),2),shr=lerp(5.,30,k1),keycol=(.62,.46,.62)); e.light(H+np.array([0,.2,0]),GOLD*lerp(.34,4,k1),.12,.002,16.); s=Shot(cam,e,exposure=1.05,bloom=.5,vig=.46); shore(s,P_,t,[(1.,1.,-2),(3,1.5,-6.5),(3,8,-9)])
+    cam=Cam(eye,tg,lerp(36,52,k1),focus=float(np.linalg.norm(off))+.25*(1-k1),ap=.012*(1-k1)+.010); P_=DOCKEND(); e=lake_env(P_,shc=(0,lerp(1.,H[1]-4,k1),2),shr=lerp(5.,30,k1),keycol=(.34,.27,.42)); e.light(H+np.array([0,.2,0]),GOLD*lerp(.34,4,k1),.12,.002,16.); s=Shot(cam,e,exposure=1.05,bloom=.5,vig=.46); shore(s,P_,t,[(1.,1.,-2),(3,1.5,-6.5),(3,8,-9)])
     sl=memo('skl',skylantern); pu=.10*pulse(t,.25,2); hs_=lerp(.62,1.15,k1); s.draw(sl,T(H)@RZ(.05*math.sin(t*2))@S(hs_),lanm(.085+pu*.4)); s.parts.append(part(H+[0,.16,0],np.array([.80,.44,.16]),.50))
     up=sm(TR-.05,TR+.5,t)*(1-.4*sm(123.4,124.5,t))
     def letgo(nm,M,L,dx,d,rest,face,hd): # both hands follow the lantern, then open smoothly as it leaves

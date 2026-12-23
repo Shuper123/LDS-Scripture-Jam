@@ -25,10 +25,10 @@ def put_land(s,em=1.1,trees=True,vill=True):
     if trees: put_trees(s,P_)
 def word3(w,size,depth=.5,c='#ffcf7a',side='#a85226',em=.22): return memo(('w3',w,size,depth,c,side,em),lambda:(lambda m,W_:(m[0][0],W_))(*text_mesh(w,HERO,size,depth,c,side,em,.01,sem=.02)))
 def slam(t,s,d=.24): return eback(lin(s-.07,s-.07+d,t),2.2)
-def ringwave(s,t,t0,c=(0,.15,0),v=26.,life=1.5,col_=(6,3.6,1.3),n=260,w=.16,h=.5):
+def ringwave(s,t,t0,c=(0,.15,0),v=26.,life=1.5,col_=(6,3.6,1.3),n=260,w=.16,h=.5,P=None):
     a=t-t0
     if not 0<a<life: return
-    th=np.arange(n)/n*TAU; r=.9+v*eout(a/life,2)*1.; k=(1-a/life)**1.3*sm(.05,.26,a); x,z=c[0]+np.cos(th)*r,c[2]+np.sin(th)*r; s.parts.append(parts(np.c_[x,TN.H(x,z)+c[1]+.1*np.sin(th*19+t*9),z],np.array(col_)*k,w*(1+a*2)))
+    th=np.arange(n)/n*TAU; r=.9+v*eout(a/life,2)*1.; k=(1-a/life)**1.3*sm(.05,.26,a); x,z=c[0]+np.cos(th)*r,c[2]+np.sin(th)*r; s.parts.append(parts(np.c_[x,(TN.H(x,z) if P is None else P.h(x,z))+c[1]+.1*np.sin(th*19+t*9),z],np.array(col_)*k,w*(1+a*2)))
 # ---------------------------------------------------------------- 43.46 the young tree becomes the great tree
 def hillgrass(s,t,rad=99.,n=5200,fl=1500,R=43.,**k):
     """grass and flowers over the whole of Tree Hill, up to the distance rad from the tree"""

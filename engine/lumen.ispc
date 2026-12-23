@@ -162,7 +162,7 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
         float e1x=ox[i1]-oa,e1y=oy[i1]-ob,e1z=oz[i1]-oc,e2x=ox[i2]-oa,e2y=oy[i2]-ob,e2z=oz[i2]-oc; float fx=e1y*e2z-e1z*e2y,fz=e1x*e2y-e1y*e2x; // which way this face points on the object itself
         float k,kr,kb,gx,gy,gz; pattern(pt,o0,o1,o2,fx,ny,fz,L*iv*s,k,kr,kb,gx,gy,gz); k=max(1+(k-1)*namp,.05f); kr=1+(kr-1)*namp; kb=1+(kb-1)*namp; ar_*=k*kr;ag*=k;ab*=k*kb;
         float ys=mats[mi].g,yc=mats[mi].gw; if(ys==0 && yc==0) yc=1; float bk=mats[mi].nbump; float wx_=(gx*yc+gz*ys)*bk,wz_=(gz*yc-gx*ys)*bk; nx-=wx_;ny-=gy*bk;nz-=wz_; nl=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f); nx*=nl;ny*=nl;nz*=nl; }
-      float wvk=0; cif(e.wave[3]>0){ float wx0=Px-e.wave[0],wz0=Pz-e.wave[1]; float dw=sqrt(wx0*wx0+wz0*wz0+1e-6f)-e.wave[2]; float gk=smooth(0.f,1.f,dw/e.wave[3]); float lu=(.30f*ar_+.55f*ag+.15f*ab)*.80f+.025f; ar_=lerpf(ar_,lu*.93f,gk); ag=lerpf(ag,lu*.95f,gk); ab=lerpf(ab,lu*1.08f,gk); em*=1-.92f*gk; float ew=(dw-.5f*e.wave[3])/(e.wave[3]*.9f); wvk=fexp(-ew*ew); } // the colour wave
+      float wvk=0; cif(e.wave[3]>0 && (fl&16384)==0){ float wx0=Px-e.wave[0],wz0=Pz-e.wave[1]; float dw=sqrt(wx0*wx0+wz0*wz0+1e-6f)-e.wave[2]; float gk=smooth(0.f,1.f,dw/e.wave[3]); float lu=(.30f*ar_+.55f*ag+.15f*ab)*.80f+.025f; ar_=lerpf(ar_,lu*.93f,gk); ag=lerpf(ag,lu*.95f,gk); ab=lerpf(ab,lu*1.08f,gk); em*=1-.92f*gk; float ew=(dw-.5f*e.wave[3])/(e.wave[3]*.9f); wvk=fexp(-ew*ew); } // the colour wave
       fk=mats[mi].fogk;
       cif((fl&16)!=0){ // water
         float wt=e.time*e.wspeed; float ddx,ddy,ddz,ex,ey,ez; uniform float ws=e.wscale; float n1=vnoised(Px*ws+wt*.6f,Pz*ws*1.6f-wt*.4f,wt*.35f,ddx,ddy,ddz); float n2=vnoised(Px*ws*2.7f-wt*.5f,Pz*ws*3.9f+wt*.7f,wt*.5f+9,ex,ey,ez);

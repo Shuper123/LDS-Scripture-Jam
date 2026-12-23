@@ -83,18 +83,22 @@ def fountain():
     for i in range(n): a=i/n*TAU; f=np.linspace(0,1,7); K.add('water',tube(np.c_[(1.16+.30*f)*math.cos(a),1.80-1.32*f**1.8,(1.16+.30*f)*math.sin(a)],.030-.008*f,5,(2.2,2.2,2.2)))
     for i in range(8): a=i/8*TAU+.2; f=np.linspace(0,1,6); K.add('water',tube(np.c_[(.60+.18*f)*math.cos(a),2.61-.80*f**1.8,(.60+.18*f)*math.sin(a)],.020,5,(2.2,2.2,2.2)))
     K.add('stone',rbox(6.6,.10,6.6,.04,'#a49a94',True,n=1).xf(RY(math.pi/4)@S(.86,1,.86))); return K.done()
-def dock3(L=30.,w=2.6,every=3.2,lamps=(),rope=True,c='#a57a55',seed=0,ends=(1,1)):
-    """a wooden dock along +z from z=0, its boards at y=.39. lamps: distances that get a lantern post"""
-    K=Kit(); r=rnd(seed+20); n=int(L/.262)
+def dock3(L=30.,w=2.6,every=3.2,lamps=(),rope=True,c='#a57a55',seed=0,ends=(1,1),gap=None):
+    """a wooden dock along +z from z=0, its boards at y=.39. lamps: distances that get a lantern post; gap: (from, to, side), a stretch without posts and ropes where boats land"""
+    K=Kit(); r=rnd(seed+20); n=int(L/.262); open_=lambda s,z:gap is not None and s==gap[2] and gap[0]<z<gap[1]
     K.add('beam',*[_rb(w+r.uniform(-.05,.07),.058,.245,.012,jit(c,r,.15),n=1).xf(T(r.uniform(-.02,.02),.361+r.uniform(-.004,.004),(i+.5)*L/n)@RY(r.normal(0,.004))) for i in range(n)]); K.add('wood',*[rbox(.16,.20,L,.02,'#6a4a36',n=1).xf(T(s*w*.36,.23,L/2)) for s in (-1,0,1)]); m=max(int(round(L/every)),1); TP=[]
     for i in range(m+1):
         z=clamp(i*L/m,.12,L-.12)
         for s in (-1,1):
-            h=1.02+r.uniform(-.04,.06); K.add('wood',lathe([(.105,-3.2),(.105,h-.05),(.085,h),(0,h+.02)],11,jit('#7a563e',r,.08)).xf(T(s*(w/2+.06),0,z)),lathe([(.118,.62),(.128,.66),(.118,.70)],11,'#e8d8b8').xf(T(s*(w/2+.06),0,z)),lathe([(.118,.70),(.128,.74),(.118,.78)],11,'#d8c8a4').xf(T(s*(w/2+.06),0,z))); TP.append((s,z))
+            h=1.02+r.uniform(-.04,.06)
+            if open_(s,z): K.add('wood',cyl(.105,.105,3.55,11,'#7a563e').xf(T(s*(w/2-.02),-3.2,z))); continue
+            K.add('wood',lathe([(.105,-3.2),(.105,h-.05),(.085,h),(0,h+.02)],11,jit('#7a563e',r,.08)).xf(T(s*(w/2+.06),0,z)),lathe([(.118,.62),(.128,.66),(.118,.70)],11,'#e8d8b8').xf(T(s*(w/2+.06),0,z)),lathe([(.118,.70),(.128,.74),(.118,.78)],11,'#d8c8a4').xf(T(s*(w/2+.06),0,z))); TP.append((s,z))
         K.add('beam',rbox(w+.3,.16,.12,.02,'#6a4a36',n=1).xf(T(0,.16,z)))
     if rope:
         for s in (-1,1):
-            for i in range(m): a,b=[np.array([s*(w/2+.06),.74,clamp(k*L/m,.12,L-.12)]) for k in (i,i+1)]; u=np.linspace(0,1,9)[:,None]; P=a+(b-a)*u; P[:,1]-=.17*4*(u*(1-u))[:,0]; K.add('cloth',tube(P,.020,6,'#d8c49a'))
+            for i in range(m):
+                if open_(s,i*L/m) or open_(s,(i+1)*L/m): continue
+                a,b=[np.array([s*(w/2+.06),.74,clamp(k*L/m,.12,L-.12)]) for k in (i,i+1)]; u=np.linspace(0,1,9)[:,None]; P=a+(b-a)*u; P[:,1]-=.17*4*(u*(1-u))[:,0]; K.add('cloth',tube(P,.020,6,'#d8c49a'))
     for z,s in lamps: K.add('wood',cyl(.06,.05,2.5,8,'#6a4634').xf(T(s*(w/2+.06),0,z)),rbox(.62,.07,.07,.01,'#6a4634',n=1).xf(T(s*(w/2+.06)-s*.24,2.44,z))); walllamp(K,T(s*(w/2+.06)-s*.48,2.30,z-.22))
     return K.done()
 def boat3(hull='#2f7f8a',stripe='#fff2dc',wood='#b07a4c',up=0.):

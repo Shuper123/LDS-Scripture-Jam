@@ -1,9 +1,9 @@
 from film import *
-from sc_a import _xfi,_hill,_nightland,CURV,flowers5,scaled,eback_v,sprout,night_sky,put_village,put_trees
-from sc_c import gtree,GS,put_gtree,put_meadow,night_env,put_land,word3,greatwords,ringwave,heart,bun_,can,candle,flame
+from sc_a import _xfi,flowers5,scaled,eback_v,sprout,night_sky
+from sc_c import word3,greatwords,ringwave,heart,bun_,can,candle,flame
 from stage import apart,scatter,cKDTree
-from sc_a import _nightland,put_village,put_trees
 from sc_e import water,flotm,traveler,traveler2,father,lanm
+import town as TN
 def mirror(P,k=.5): q=P.copy(); q[:,1]*=-1; q[:,3:6]*=k; q[:,8]=1; return q
 def kv(t,pts): return np.array(spline(t,[(a,np.array(b,float)) for a,b in pts]),float)
 # ================================================================ the bridge: a path of small lights draws a heart (143.1 - 156.2)
@@ -54,29 +54,42 @@ def s15(t):
     s.ly=lambda L,t:(L.line(41,t,455,392,92,out=144.75),L.line(42,t,1400,470,92,out=146.5),L.line(43,t,540,470,92,out=149.4),L.line(44,t,1400,430,84,out=151.2),L.line(45,t,960,960,76,out=153.2),L.line(46,t,960,585,84,out=156.7,shade=1.9)); return s
 # ================================================================ through the water: the world in glory (156.2 - 158.0)
 def glorysky(): return sky('glory',lambda d: grad(d,[(-.3,'#b08a70',.6),(0,'#ffc868',.72),(.06,'#ffa070',.62),(.15,'#e87aa8',.46),(.30,'#7a78d8',.38),(.55,'#2f62c8',.36),(1,'#1c48a0',.36)])+cosdir(d,(0,.22,-1))**16*hexc('#ffdc90')*.50+np.clip(fbm(d[:,0]*2.2,d[:,1]*6,d[:,2]*2.2,6)-.47,0,1)[:,None]*hexc('#ffd0c8')*.95)
-def glory_env(t,**k): e=Env(keydir=nrm((-.55,.62,.58)),keycol=(2.3,1.70,1.05),sky=(.17,.20,.36),gnd=(.08,.09,.05),rimcol=(.8,.6,.45),shc=(0,6,3),shr=26,shn=2048,soft=.04,fogd=.0011,fogcol=(.42,.32,.42),fogsun=(.85,.55,.38),sund=nrm((0,.22,-1)),skyA=glorysky(),aon=768,curvx=0,curvz=0); e.__dict__.update(k); return e
-BLOS=('#2f9a50','#f27aa8','#ffb83a','#58c060','#e85a8a')
-def clear_of(p,a=.62,b=1.75):
-    """is this spot free of trees and houses?"""
-    _,H_,P_=memo('nland',_nightland); return bool((np.hypot(P_[:,0]-p[0],P_[:,2]-p[1])>a*P_[:,3]+.35).all()) and all(math.hypot(h[1]-p[0],h[3]-p[1])>b*h[5]+.3 for h in H_)
-def walkland():
-    """trees and houses that stand clear of the seven walking lines"""
-    _,H_,P_=memo('nland',_nightland); s=np.linspace(0,1,170); Q=[]
-    for k in range(7):
-        for w in np.linspace(-1.9,1.9,7): x,z,_,_,_=armpos(np.full(170,k),s,np.full(170,w),172.); Q.append(np.c_[x,z])
-    Q=np.concatenate(Q); T_=cKDTree(Q); d=T_.query(P_[:,[0,2]])[0]; dh=T_.query(np.array([(h[1],h[3]) for h in H_]))[0]; return [h for h,q in zip(H_,dh) if q>1.5*h[5]+.8],P_[d>.62*P_[:,3]+.55]
-def figs():
-    def f(sk,hc,c,c2): return merge([lathe([(0,.92),(.085,.88),(.13,.66),(.165,.36),(.205,.04),(.19,0),(0,0)][::-1],10,c),sphere(.205,12,8,sk).xf(T(0,1.08,0)),sphere(.218,12,6,hc,y0=-.05).xf(T(0,1.10,-.03)@RX(-.45)),cyl(.035,.032,.34,6,c).xf(T(.13,.80,.02)@RX(1.15)@RZ(-.15)),cyl(.035,.032,.34,6,c).xf(T(-.13,.80,.02)@RX(1.15)@RZ(.15)),lathe([(.10,.86),(.12,.90),(.09,.94)],8,c2)])
-    r=rnd(5); C_=['#f2b233','#23707e','#a678c4','#58a86a','#c8483f','#4a78b8','#e88a9a','#d8b07a','#7a5a3e','#e8703a']; H=['#5a3018','#20151a','#d9d4e2','#1c1214','#7a3418','#ece6de']; return [f(SK[i%5],H[i%6],C_[i],'#f2e6d0') for i in range(10)]
+GLORY=lambda:memo('gloryp',lambda:TN.Place(0.,0.,math.radians(150),0.)) # behind the hill, looking over the tree and the town to the lake
+def glory_env(P,**k): b=dict(keydir=nrm((-.55,.60,.42)),keycol=(2.05,1.38,.80),sky=(.23,.24,.40),gnd=(.12,.10,.07),rimcol=(.8,.6,.45),fogd=.0011,fogcol=(.46,.34,.42),fogsun=(.95,.60,.40),sund=nrm((0,.22,-1)),skyA=glorysky(),wdeep=(.05,.06,.12),wshal=(.12,.12,.18),sunhalo=.0); b.update(k); return TN._envk(P,(0,1,0),b)
+def folk(i,lo=False):
+    """one of the townspeople seen from afar: the same round-headed people as everyone else, in few triangles"""
+    r=rnd(700+i); sk=SK[(i*3+1)%5]; C_=['#f2b233','#2a7f8e','#a678c4','#58a86a','#c8483f','#4a78b8','#e88a9a','#d8b07a','#8a6a48','#e8703a','#5a8a7a','#8a4a6a','#f0dcc0','#3f5a8a']; H=['#5a3018','#20151a','#cfc7d4','#1c1214','#7a3418','#cfc7bd','#3a2418','#a86a30']; c=C_[i%14]; hc=H[(i*5)%8]; st=i%8; n=9 if lo else 16; P=[]
+    long=st in (1,2,6); hem=.06 if long else .17; P.append(lathe([(0,hem+.012),(.20 if long else .19,hem),(.222,hem+.03),(.200,.32),(.168,.52),(.152,.70),(.126,.82),(.074,.885),(0,.90)],n,c))
+    for sx in (-1,1):
+        P.append(sphere(1,8,5,'#3a2a24' if i%3 else '#e8e0d0').xf(T(sx*.075,.035,.03)@S(.056,.042,.088)))
+        if not long: P.append(cyl(.048,.046,.20,6,['#3b4a7a','#4a3a3a','#5a5a68'][i%3]).xf(T(sx*.075,.04,0)))
+        P.append(tube([(sx*.118,.815,0),(sx*.215,.69,.07),(sx*.085,.665,.245)],.044,5 if lo else 7,col(c)*.94)); P.append(sphere(.042,7 if lo else 9,5 if lo else 7,sk).xf(T(sx*.055,.668,.268)))
+        if not lo: P+=[sphere(.021,8,6,'#20120f').xf(T(sx*.076,1.112,.192)@S(1,1.25,.6)),sphere(.036,8,6,sk).xf(T(sx*.205,1.085,-.01)),sphere(.034,8,6,'#e88a78').xf(T(sx*.118,1.052,.165)@S(1,.7,.35))]
+    P.append(sphere(.212,10 if lo else 20,7 if lo else 13,sk).xf(T(0,1.095,0)))
+    if not lo: P+=[sphere(.030,9,7,sk).xf(T(0,1.072,.214)),tube([(-.045,1.012,.196),(0,.996,.204),(.045,1.012,.196)],.0075,4,'#8a3a30')]
+    if not long or st==6: P.append(lathe([(.095,.862),(.128,.885),(.120,.918),(.088,.935)],n,C_[(i*3+5)%14]))
+    k=(10,6) if lo else (20,12); cap=lambda rr,y,z,rx,y0=-.08: sphere(rr,*k,hc,y0=y0).xf(T(0,y,z)@RX(rx))
+    if st in (0,): P.append(cap(.226,1.106,-.022,-.42))
+    elif st==1: P+=[cap(.226,1.106,-.022,-.42),sphere(.080,9,7,hc).xf(T(0,1.315,-.085))]
+    elif st==2: P+=[cap(.228,1.108,-.020,-.40),sphere(1,*k,hc).xf(T(0,1.045,-.062)@S(.235,.200,.185))]
+    elif st==3: P+=[cap(.226,1.106,-.022,-.42)]+([] if lo else [sphere(.060,7,5,hc).xf(T(.205*math.cos(a)*math.cos(e),1.12+.215*math.sin(e),-.03+.205*math.sin(a)*math.cos(e))) for a,e in [(j*TAU/9,.35) for j in range(9)]+[(j*TAU/6+.3,.95) for j in range(6)]])
+    elif st==4: hc2=C_[(i*5+2)%14]; P+=[cap(.226,1.104,-.024,-.42),sphere(.236,*k,hc2,y0=.10).xf(T(0,1.120,-.012)@RX(-.20)),lathe([(.222,1.128),(.248,1.150),(.244,1.182),(.222,1.19)],n,col(hc2)*1.15).xf(T(0,1.13,0)@RX(-.20)@T(0,-1.13,0)),sphere(.052,8,6,'#fff2dc').xf(T(0,1.372,-.062))]
+    elif st==5: P+=[cap(.226,1.106,-.022,-.42),sphere(1,*k,hc).xf(T(0,.985,.100)@S(.135,.115,.115))]
+    elif st==6: P+=[cap(.226,1.106,-.022,-.42),*[tube([(sx*.19,1.04,-.02),(sx*.225,.92,.02),(sx*.215,.80,.05)],.034,5 if lo else 7,hc) for sx in(-1,1)]]
+    else: P+=[cap(.226,1.104,-.024,-.42),lathe([(0,1.32),(.16,1.30),(.236,1.225),(.225,1.19),(0,1.20)][::-1],n,'#6a5a48'),lathe([(0,0),(.12,0),(.115,.018),(0,.02)],n,'#5a4a3a').xf(T(0,1.185,.175)@RX(.18)@S(1.1,1,.9))]
+    return merge(P)
 def put_crowd(s,P,yaw,h,t,sc=1.,bob=.05,mt=None):
-    F=memo('figs',figs); y=bob*np.abs(np.sin(t*4.2+h*9)); Q=P+np.c_[0*y,y,0*y]; sc=np.broadcast_to(np.asarray(sc,float),len(P))
-    for k in range(10): s.draw(F[k],insts(Q[k::10],sc[k::10],yaw[k::10],1.,h[k::10]),CL if mt is None else mt)
+    """many people at once; those near the camera are drawn finely"""
+    F=memo('folk',lambda:[[folk(i,l) for i in range(14)] for l in (False,True)]); y=bob*np.abs(np.sin(t*4.2+h*9)); Q=P+np.c_[0*y,y,0*y]; sc=np.broadcast_to(np.asarray(sc,float),len(P)); d=np.linalg.norm(Q-s.cam.eye,axis=1); ix=np.arange(len(P)); kd=(ix*5+ix//14*3)%14
+    for l,far in enumerate((d<34,d>=34)):
+        for k in range(14): i=(kd==k)&far&(sc>1e-4); s.draw(F[l][k],insts(Q[i],sc[i],yaw[i],1.,h[i]),CL if mt is None else mt) if i.any() else None
 @shot(TIN,158.02,9)
 def s16a(t):
-    a=t-TIN; u=lin(0,1.79,a); R_=lerp(25,43,eout(u,2)); cam=Cam(np.array([math.sin(.30*u-.1)*R_,lerp(2.5,12.5,eout(u,2.0)),math.cos(.30*u-.1)*R_])+shake(t,.16*hitd(t,TIN,.35)),(0,lerp(9.5,8.8,u),0),lerp(70,52,eout(u)),roll=.10*(1-eout(u)),focus=R_,ap=.02); e=glory_env(t); e.light((0,10,0),GOLD*9,3.,.0012,50.); q=cam.px((0,11,0),1,1); s=Shot(cam,e,exposure=.80+.45*math.exp(-a/.45)+.02*pulse(t,.3,1),bloom=.42+.25*math.exp(-a/.5),vig=.40,contrast=1.06,rays=.16,rx=float(q[0])/16*9+.5*(1-9/16),ry=float(q[1])-.1,rthr=1.0)
-    put_land(s,.35); put_meadow(s); put_gtree(s,t,1.,gold=.0,lk=.85+.08*pulse(t,.4,1),em=.015,pal=BLOS,size=.215); n=900; r=memo('glc',lambda:(lambda q:(q[:,0],q[:,1],rnd(162).rand(len(q))))(scatter(n,lambda r,m:(lambda a,d:np.c_[np.cos(a)*d,np.sin(a)*d])(r.uniform(0,TAU,m),6.5+24*r.rand(m)**.8),.74,lambda p:math.hypot(p[0]+2.5,p[1]-24.9)>4.2 and not(p[1]>20 and abs(p[0]+.10*p[1])<3.2) and clear_of(p),162))); x,z=r[0],r[1]; rd_=np.hypot(x,z); P=np.c_[x,_hill(x,z),z]; put_crowd(s,P,np.arctan2(-x,-z),r[2],t,1.25,.16); s.parts.append(parts(P+np.c_[-x/rd_*.35,0*x+1.25,-z/rd_*.35],np.outer(.7+.3*np.sin(t*6+r[2]*40),(3.4,2.,.7)),.13))
-    m=1500; rr=memo('pet',lambda:rnd(163).uniform(0,1,(m,6))); b=a+.2; P=np.c_[(rr[:,0]-.5)*60,(rr[:,1]*26-b*(1+2*rr[:,2]))%26,(rr[:,3]-.5)*60]; P[:,0]+=np.sin(t*1.3+rr[:,4]*9); nr_=np.linalg.norm(P-cam.eye,axis=1)>9; s.draw(LEAFQ,insts(P,(.16+.14*rr[:,5])*np.where(nr_,1,1e-4),t*2+rr[:,4]*9,np.where((rr[:,2]>.5)[:,None],(1.,.62,.72),(1.,.86,.55)),0,up=np.c_[np.sin(t*2+rr[:,4]*9),np.cos(t*1.7+rr[:,0]*9),np.sin(t*2.3+rr[:,1]*9)]),mat(flags=TWO,trans=.8,wrap=.5))
-    ringwave(s,t,TIN,v=46,life=1.4,w=.22); s.ly=lambda L,t:(L.line(46,t,960,960,84,out=157.1,shade=1.9),L.line(47,t,150,500,78,al='l',out=164.3,shade=2.0)); return s
+    P_=GLORY(); a=t-TIN; u=lin(0,1.79,a); R_=lerp(38,63,eout(u,2)); cam=Cam(np.array([math.sin(.30*u-.1)*R_,lerp(4.4,21.,eout(u,2.0)),math.cos(.30*u-.1)*R_])+shake(t,.16*hitd(t,TIN,.35)),(0,lerp(13.5,8.6,u),0),lerp(70,54,eout(u)),roll=.10*(1-eout(u)),focus=R_,ap=.02); e=glory_env(P_,shc=(0,6,8),shr=52); e.light((0,17,0),GOLD*22,3.,.0010,80.); q=cam.px((0,17,0),1,1); s=Shot(cam,e,exposure=.80+.45*math.exp(-a/.45)+.02*pulse(t,.3,1),bloom=.40+.25*math.exp(-a/.5),vig=.40,contrast=1.05,rays=.14,rx=float(q[0])/16*9+.5*(1-9/16),ry=float(q[1])-.1,rthr=1.0)
+    TN.draw(s,P_,t,[(0,5,40),(3,20,60)],night=.10,lit=.16,tree='blossom',lk=.85+.08*pulse(t,.4,1),em=.015,hi=34.,mid=100.,mtint=(1.05,.86,.92)); TN.grass(s,P_,(0,30.),24.,2600,31,flowers=420,pw=.5,h=1.1)
+    n=1000; r=memo('glc',lambda:(lambda q:(q[:,0],q[:,1],rnd(162).rand(len(q))))(scatter(n,lambda r,m:(lambda a,d:np.c_[np.cos(a)*d,np.sin(a)*d])(r.uniform(0,TAU,m),10.2+34*r.rand(m)**.85),.92,lambda p:math.hypot(p[0]+3.8,p[1]-37.8)>6.0 and not(p[1]>30 and abs(p[0]+.10*p[1])<4.6),162))); x,z=r[0],r[1]; rd_=np.hypot(x,z); P=np.c_[x,P_.h(x,z),z]; put_crowd(s,P,np.arctan2(-x,-z),r[2],t,1.30,.16); s.parts.append(parts(P+np.c_[-x/rd_*.35,0*x+.90,-z/rd_*.35],np.outer(.7+.3*np.sin(t*6+r[2]*40),(3.0,1.75,.6)),.13))
+    m=1700; rr=memo('pet',lambda:rnd(163).uniform(0,1,(m,6))); b=a+.2; P=np.c_[(rr[:,0]-.5)*92,(rr[:,1]*40-b*(1+2*rr[:,2]))%40-6,(rr[:,3]-.5)*92]; P[:,0]+=np.sin(t*1.3+rr[:,4]*9); nr_=np.linalg.norm(P-cam.eye,axis=1)>11; s.draw(LEAFQ,insts(P,(.18+.16*rr[:,5])*np.where(nr_,1,1e-4),t*2+rr[:,4]*9,np.where((rr[:,2]>.5)[:,None],(1.,.62,.72),(1.,.86,.55)),0,up=np.c_[np.sin(t*2+rr[:,4]*9),np.cos(t*1.7+rr[:,0]*9),np.sin(t*2.3+rr[:,1]*9)]),mat(flags=TWO,trans=.8,wrap=.5))
+    ringwave(s,t,TIN,v=66,life=1.4,w=.26,P=P_); s.ly=lambda L,t:(L.line(46,t,960,960,84,out=157.1,shade=1.9),L.line(47,t,150,500,78,al='l',out=164.3,shade=2.0)); return s
 # ================================================================ quiet: all of it, inside one drop (158.0 - 165.15)
 TDR=bar(90)
 def _img():
@@ -101,91 +114,77 @@ def s16b(t):
     s.ly=lambda L,t:(L.line(47,t,150,500,78,al='l',out=164.3,shade=2.0),L.line(48,t,150,606,78,al='l',out=164.3,shade=2.0),L.line(49,t,960,950,80,out=167.1,shade=2.1)); return s
 
 # ================================================================ the drop lands: colour runs through a grey world (165.15 - 172.0)
-from sc_d import bench
-def cx3(z): return 3.2*np.sin(z*.045)*np.clip(-z/20,0,1)
-def _vh(x,z): d=np.abs(x-cx3(z)); w=np.clip((d-5.5)/24,0,1); return .10*np.sin(x*.8+.5)*np.cos(z*.6)+w*w*(3-2*w)*(7.5+6*fbm(x*.03+2,z*.03,0*x,4))+.02*d
-def vh1(x,z): return float(np.ravel(_vh(np.array([float(x)]),np.array([float(z)])))[0])
-def lumg(c): c=col(c); l=float(c@np.array([.30,.55,.15])); return np.array([.92,.94,1.10])*(l*.62+.05)
-def gmesh(m): q=Mesh(m.V.copy(),m.F); l=q.V[:,6:9]@np.array([.30,.55,.15]); q.V[:,6:9]=(l*.60+.05)[:,None]*np.array([.92,.94,1.10]); return q
-def gcast(n):
-    def mk():
-        hx=lambda c:'#%02x%02x%02x'%tuple(int(255*min(1,v)**(1/2.2)) for v in lumg(c)); k=dict(CAST[n]); k['skin']=hx(SK[k['skin']]) 
-        for a in ('hairc','hatc','top','trim','legs','shoe','scarf','beard'): 
-            if k.get(a) is not None and isinstance(k.get(a),str): k[a]=hx(k[a])
-        return Person(**k)
-    return memo(('gc',n),mk)
-def _vale():
-    nx,nz=150,360; u=np.linspace(-1,1,nx); gx=np.sign(u)*np.abs(u)**1.8*95; gz=np.linspace(16,-230,nz); X,Z=np.meshgrid(gx,gz,indexing='ij'); Y=_vh(X,Z); P=np.stack([X,Y,Z],-1); m=Mesh(vtx(P.reshape(-1,3),(0,1,0)),grid_faces(nx,nz)); 
-    from world import _renorm
-    _renorm(m); sg=np.sign(m.V[:,4:5]+1e-9); m.V[:,3:6]*=sg
-    if (sg<0).mean()>.5: m.F=m.F[:,::-1].copy()
-    n=fbm(X*.3,Z*.3,0*X,5)[...,None]; pth=np.clip(1.9-np.abs(X-cx3(Z)),0,1)[...,None]; c=hexc('#4fae5a')*(.50+.85*n)*(1-pth)+hexc('#e0b27c')*(.75+.4*n)*pth; g=(c@np.array([.3,.55,.15]))[...,None]*np.array([.92,.95,1.12])*.72+.02; r=rnd(171); H_=[]
-    for i in range(30):
-        z=-9-6.6*(i//2)-r.uniform(0,2); sd=1 if i%2 else -1; x=float(cx3(z))+sd*r.uniform(7.2,9.6); H_.append((r.randint(0,6),x,vh1(x,z)-.15,z,-sd*math.pi/2+sd*.35+r.uniform(-.2,.2),r.uniform(1.5,1.95)))
-    T_=[]; 
-    while len(T_)<330:
-        z=r.uniform(-215,6); x=float(cx3(z))+r.choice([-1,1])*(8.8+50*r.rand()**1.5); 
-        if min(math.hypot(x-h[1],z-h[3]) for h in H_)<3.4: continue
-        T_.append((x,vh1(x,z)-.1,z,r.uniform(1.7,3.4),r.randint(0,4)))
-    n=5200; x=r.normal(0,1,n)*9; z=r.uniform(-120,4.5,n); x=cx3(z)+np.where(np.abs(x)<1.5,np.sign(x)*(1.5+r.rand(n)*3),x); G=insts(np.c_[x,_vh(x,z)-.02,z],r.uniform(1.0,1.9,n),r.uniform(0,6,n),np.c_[r.uniform(.8,1.15,n),r.uniform(.9,1.15,n),r.uniform(.75,1.,n)],r.rand(n)); m2=3600; x=r.normal(0,1,m2)*7; z2=r.uniform(-130,4,m2); x=cx3(z2)+np.where(np.abs(x)<2.9,np.sign(x)*(2.9+r.rand(m2)*2.5),x); F=insts(np.c_[x,_vh(x,z2)-.02,z2],r.uniform(1.2,2.5,m2),r.uniform(0,6,m2),1.,r.rand(m2)); return m,c.reshape(-1,3),g.reshape(-1,3),H_,np.array(T_),G,F,r.randint(0,5,m2)
+UPMAIN=lambda:memo('upmain',lambda:TN.Place(0.,143.,0.,TN.LOW)) # where Main Street meets the lake, looking up it to the tree
 def greysky(): return sky('greysky',lambda d: grad(d,[(-.3,'#8a8c98',.5),(0,'#b4b6c4',.62),(.2,'#9a9cb0',.52),(1,'#5a5c74',.42)])*(.75+.55*fbm(d[:,0]*2.2,d[:,1]*6,d[:,2]*2.2,5))[:,None])
 def bowsky():
     ax=nrm((-.42,-.20,-1))
     def f(d):
         a=np.degrees(np.arccos(np.clip(d@ax,-1,1))); c=grad(d,[(-.3,'#a8c898',.6),(0,'#ffe2b0',.82),(.08,'#a8d8f0',.80),(.3,'#5aa8ec',.70),(1,'#2a6ad0',.62)])+np.clip(fbm(d[:,0]*2.2,d[:,1]*6,d[:,2]*2.2,6)-.50,0,1)[:,None]*2.4*hexc('#fffaf0'); hue=np.clip((a-36.5)/6.5,0,1); B=np.array([[.5,.2,1.],[.15,.45,1.],[.1,.9,.5],[1.,.95,.15],[1.,.5,.1],[1.,.12,.12]]); k=hue*5; i=np.clip(k.astype(int),0,4); q=(k-i)[:,None]; w=(np.clip((a-36.)/1.2,0,1)*np.clip((43.6-a)/1.2,0,1))[:,None]*np.clip(d[:,1:2]*6+.15,0,1); return c*(1-.10*w)+(B[i]*(1-q)+B[i+1]*q)*w*.30
     return sky('bow',f)
-def zcam(a): return 4.3-16.*(a-.5*(1-math.exp(-a/.5)))
+VZ=12.5
+def zcam(a): return 4.3-VZ*(a-.5*(1-math.exp(-a/.5)))
 @shot(TDR,172.02,8)
 def s17(t):
-    a=t-TDR; z=zcam(a); up=eio(lin(169.9,172.0,t)); R_=.6+(4.3-z)+15.5*eout(a/1.5,2)*(a>0)+190*ein(lin(169.6,171.9,t),1.7); x=float(cx3(z)); eye=np.array([x,vh1(x,z)+lerp(.42,2.1,eio(lin(.05,1.1,a)))+.12*math.sin(t*3)+15*up,z]); z2=z-13; tg=np.array([float(cx3(z2)),lerp(.1,2.5,eio(lin(0,.9,a)))+16.5*up,lerp(-.4,z2,eio(lin(0,.7,a)))]); cam=Cam(eye+shake(t,.10*hitd(t,TDR,.3)),tg,lerp(44,62,eio(lin(0,.9,a))),roll=.05*math.sin(t*1.9)*(1-up),focus=lerp(4.5,13,lin(0,.6,a)),ap=.02)
-    k=sm(.35,1.9,a); f3=lambda p,q: tuple(np.array(p)*(1-k)+np.array(q)*k); e=Env(keydir=nrm((.45,.72,.50)),keycol=f3((.55,.56,.66),(2.35,1.95,1.45)),sky=f3((.30,.31,.38),(.28,.36,.52)),gnd=f3((.10,.10,.12),(.14,.17,.08)),rimcol=f3((.3,.3,.36),(.8,.75,.6)),shc=(x,1,z-15),shr=24,shn=2048,fogd=.0042,fogcol=f3((.36,.37,.44),(.50,.62,.78)),fogsun=f3((.36,.37,.44),(.62,.66,.74)),skyA=greysky(),skyB=bowsky(),skymix=k,aon=768); s=Shot(cam,e,exposure=.86+.06*math.exp(-a/.6)+.02*pulse(t,.3,1),bloom=.36,vig=.36,contrast=1.05)
-    m,c,g,H_,T_,G,F,kd=memo('vale',_vale); d0=np.hypot(m.V[:,0],m.V[:,2]); q=np.clip((R_-d0)/1.6,0,1)[:,None]; ed=np.exp(-((R_-d0-.6)/.9)**2)[:,None]; m.V[:,6:9]=g*(1-q)+c*q+ed*np.array([1.3,.85,.35])*.9; m.update(); s.draw(m,I4,gmat(GROUND,nscale=1.6,namp=.3))
-    vis=lambda Z:(Z<z+3)&(Z>z-85); dG=np.hypot(G[:,3],G[:,11]); w=vis(G[:,11]); s.draw(memo('gpv',lambda:grass_patch(34,4,.20,('#3a9a50','#9ae080'),.55,.026)),scaled(G[w],np.maximum(eback_v((R_-dG[w])/2.4),1e-6)),GRASSM); s.draw(memo('gpvg',lambda:gmesh(grass_patch(34,4,.20,('#3a9a50','#9ae080'),.55,.026))),scaled(G[w][::2],np.maximum((R_<dG[w][::2])*.8,1e-6)),GRASSM)
-    dF=np.hypot(F[:,3],F[:,11]); 
-    for j,fm in enumerate(flowers5()): i=(kd==j)&vis(F[:,11]); s.draw(fm,scaled(F[i],np.maximum(eback_v((R_-dF[i]-.8)/2.6),1e-6)),GRASSM)
-    tm=memo('vtree',lambda:[blobtree('#4fae62','#b0f08a',3),blobtree('#f08ab0','#ffd0dc',5),pine('#2f8a5a','#6fd08a',2),blobtree('#f2b03a','#ffe08a',7)]); tg_=memo('vtreeg',lambda:[gmesh(q) for q in tm]); dT=np.hypot(T_[:,0],T_[:,2]); on=R_>dT; pop=1+.35*np.exp(-np.maximum(R_-dT,0)/5)*on*np.sin(np.maximum(R_-dT,0)*.9)
-    for j in range(4): i=T_[:,4]==j; s.draw(tm[j],insts(T_[i,:3],T_[i,3]*np.where(on[i],pop[i],1e-5),T_[i,0]),PAPER); s.draw(tg_[j],insts(T_[i,:3],T_[i,3]*np.where(on[i],1e-5,1),T_[i,0]),PAPER)
-    hs=memo('houses',houses); hg=memo('housesg',lambda:[gmesh(q) for q in hs])
-    for kk,hx,hy,hz,ha,hc in H_:
-        if hz>z+6: continue
-        dd=R_-math.hypot(hx,hz); M=T(hx,hy,hz)@RY(ha); s.draw(hs[kk] if dd>0 else hg[kk],M@S(hc*(1+(.10*math.exp(-dd/6)*math.sin(dd*.8) if dd>0 else 0))),gmat(PAPER,em=.25*(dd>0)))
+    """the drop lands at the foot of Main Street; its ring of colour runs up the street, over the roofs and up the hill until the tree breaks into blossom"""
+    P_=UPMAIN(); a=t-TDR; z=zcam(a); fly=eio(lin(166.55,168.35,t)); up=eio(lin(169.9,172.0,t)); R_=.6+(4.3-z)+15.5*eout(a/1.5,2)*(a>0)+27*eio(lin(166.7,168.5,t))+900*ein(lin(170.0,172.1,t),2.6); x=.7*math.sin(z*.05)*(1-fly); e1=eio(lin(.05,1.1,a)); eye=np.array([x,float(P_.h(np.array([x]),np.array([z]))[0])*(1-fly)+lerp(.42,2.1,e1)+.10*math.sin(t*3)*(1-fly)+9.4*fly+3.6*up,z]); tg=np.array([x*.4,lerp(lerp(.1,2.6,eio(lin(0,.9,a))),eye[1]+1.5+.8*up,fly),lerp(-.4,z-13,eio(lin(0,.7,a)))]); cam=Cam(eye+shake(t,.10*hitd(t,TDR,.3)),tg,lerp(44,62,eio(lin(0,.9,a))),roll=.05*math.sin(t*1.9)*(1-up),focus=lerp(4.5,16+20*fly,lin(0,.6,a)),ap=.02)
+    k=sm(.35,1.9,a); f3=lambda p,q: tuple(np.array(p)*(1-k)+np.array(q)*k); e=TN.day_env(P_,keydir=P_.dir((-.42,.66,.62)),keycol=f3((.62,.63,.72),(1.95,1.62,1.20)),sky=f3((.31,.32,.39),(.32,.40,.57)),gnd=f3((.12,.12,.14),(.18,.18,.12)),rimcol=f3((.3,.3,.36),(.45,.44,.44)),shc=(x,1,z-22),shr=44,fogd=.0013,fogcol=f3((.40,.41,.48),(.48,.60,.78)),fogsun=f3((.40,.41,.48),(.66,.66,.70)),skyA=greysky(),skyB=bowsky(),skymix=k); e.wave=(0.,0.,R_,2.4); e.wavecol=tuple(np.array([1.5,.95,.38])*sm(.02,.42,a)*(1-sm(171.2,171.9,t)))
+    s=Shot(cam,e,exposure=.88+.06*math.exp(-a/.6)+.02*pulse(t,.3,1),bloom=.34,vig=.36,contrast=1.05); reach=lambda X,Z: np.hypot(X,Z-143.); TN.draw(s,P_,t,[(0,2+.10*max(-q-20,0),q) for q in range(4,-76,-10)],night=0.,lit=.02,litf=lambda X,Z:.20*(R_>reach(X,Z)),tree='blossom',lk=.9*(R_>143.),em=.02*(R_>143.),hi=32.,mid=95.,mtint=tuple(np.array([1,1,1.])*(.72+.28*k)))
+    # flower beds spring up along the pavement as the ring goes by
+    fb=memo('mainfl',lambda:(lambda r,n:(lambda z,sd:(np.c_[sd*(5.15+.45*r.rand(n)),z],r.uniform(.9,1.7,n),r.uniform(0,6,n),r.rand(n),r.randint(0,5,n)))(-r.rand(n)*92+4,np.where(r.rand(n)<.5,-1,1)))(rnd(171),2400)); X,Z=fb[0][:,0],fb[0][:,1]; vis=(Z<z+3)&(Z>z-60)&~((Z>-59)&(Z<-41)); d0=np.hypot(X,Z); I=insts(np.c_[X,P_.h(X,Z)-.01,Z],fb[1],fb[2],1.,fb[3]); kk=np.maximum(eback_v((R_-d0-.8)/2.6),1e-6)
+    for j,fm in enumerate(flowers5()): i=(fb[4]==j)&vis; s.draw(fm,scaled(I[i],kk[i]),GRASSM)
     names=['man','mom','boy','oldman','teen','gran','dad','girl','heir','scribe','wise','wise2']; r=memo('vpp',lambda:rnd(172).uniform(0,1,(34,3)))
-    for i in range(34):
-        pz=-5.5-3.35*i-.8*r[i,0]; sd=1 if i%2 else -1; 
-        if not z-58<pz<z+1.5: continue
-        px=float(cx3(pz))+sd*(2.0+.55*r[i,1]); dd=R_-math.hypot(px,pz); nm=names[i%12]; py=vh1(px,pz); toc=math.atan2(x-px,(z+6)-pz)
-        if dd<0: gcast(nm).draw(s,T(px,py,pz)@RY(toc*.4),dict(face='sad',head=(.38,0,0),lean=.10,hL=(.20,.56,.10),hR=(-.20,.56,.10)))
+    for i in range(26):
+        pz=-4.6-3.0*i-.8*r[i,0]; sd=1 if i%2 else -1; 
+        if not z-52<pz<z+1.5: continue
+        px=sd*(3.95+.45*r[i,1]); dd=R_-math.hypot(px,pz); nm=names[i%12]; py=float(P_.h(np.array([px]),np.array([pz]))[0])+.05; toc=math.atan2(x-px,(z+6)-pz)
+        if dd<0: cast(nm).draw(s,T(px,py,pz)@RY(toc*.4),dict(face='sad',head=(.38,0,0),lean=.10,hL=(.20,.56,.10),hR=(-.20,.56,.10)))
         else: kk=eback(lin(0,6,dd),1.8); hp=abs(math.sin(beatpos(t)*math.pi+i))*.16*min(1,dd/8); cast(nm).draw(s,T(px,py+hp,pz)@RY(toc*.8),dict(face='happy',head=(-.12*kk,0,.10*math.sin(t*5+i)),lean=-.03,hL=(lerp(.2,.46,kk),lerp(.56,1.36,kk),.08),hR=(-lerp(.2,.46,kk),lerp(.56,1.36,kk),.08)))
-    gt=lerp(.34,1.0,eio(lin(168.6,171.5,t))); Mg=T(float(cx3(-178.)),vh1(float(cx3(-178.)),-178.)-.5,-178.)@S(7.6); put_gtree(s,t,gt,M=Mg,gold=.0,lk=.8*(R_>178),lg=.17,pal=BLOS if R_>176 else ('#70727e','#84868f','#5e606c'),size=.20,em=.01,n=26000)
-    zg=zcam(170.55-TDR); greatwords(s,50,t,z=zg,k=1.26,y0=6.4,em=.34,M=T(float(cx3(zg)),0,0),c='#ffd070')
-    th=np.linspace(0,TAU,360); rx,rz=np.cos(th)*R_,np.sin(th)*R_; iv=(rz<z+4); Pr=np.c_[rx,_vh(rx,rz)+.3+.15*np.sin(th*40+t*9),rz][iv]; s.parts.append(parts(Pr,np.array([5.5,3.3,1.2])*(.5+.5*math.exp(-a*.4))*sm(.02,.42,a)*nearfade(Pr,cam.eye,2.2,7.),.30)); n=520; r2=memo('vsp',lambda:rnd(173).uniform(0,1,(n,5))); lag=r2[:,0]*16; an=-math.pi/2+(r2[:,1]-.5)*2.2; q=R_-lag; P=np.c_[np.cos(an)*q,0*q,np.sin(an)*q]; P[:,1]=_vh(P[:,0],P[:,2])+.3+lag*.30*(.3+r2[:,2])+.2*np.sin(t*4+r2[:,3]*9); s.parts.append(parts(P,np.outer((q>.2)*(1-lag/16)*(.4+r2[:,4]),(5.,3.,1.1))*nearfade(P,cam.eye,1.0,4.5),.07+.07*r2[:,3]))
+    skywords(s,50,t,-129.,2.3,31.3)
+    th=np.linspace(0,TAU,420); rx,rz=np.cos(th)*R_,np.sin(th)*R_; iv=(rz<z+4)&(np.abs(rx)<150); Pr=np.c_[rx,np.maximum(P_.h(rx,rz),0)+.3+.15*np.sin(th*40+t*9),rz][iv]; s.parts.append(parts(Pr,np.array([5.5,3.3,1.2])*(.5+.5*math.exp(-a*.4))*sm(.02,.42,a)*nearfade(Pr,cam.eye,2.2,7.),.30)); n=520; r2=memo('vsp',lambda:rnd(173).uniform(0,1,(n,5))); lag=r2[:,0]*16; an=-math.pi/2+(r2[:,1]-.5)*2.2; q=R_-lag; P=np.c_[np.cos(an)*q,0*q,np.sin(an)*q]; P[:,1]=np.maximum(P_.h(P[:,0],P[:,2]),0)+.3+lag*.30*(.3+r2[:,2])+.2*np.sin(t*4+r2[:,3]*9); s.parts.append(parts(P,np.outer((q>.2)*(1-lag/16)*(.4+r2[:,4]),(5.,3.,1.1))*nearfade(P,cam.eye,1.0,4.5),.07+.07*r2[:,3]))
     if a<1.1: n=70; r3=memo('vsl',lambda:rnd(174).uniform(0,1,(n,3))); an=r3[:,0]*TAU; v=1.2+2.2*r3[:,1]; y=(2.2+2.8*r3[:,2])*a-4.9*a*a; s.parts.append(parts(np.c_[np.cos(an)*v*a,np.maximum(y,-1),np.sin(an)*v*a],np.outer(y>0,(2.2,2.9,3.6)),.022+.02*r3[:,2])); s.parts.append(part((0,.15,0),np.array([9,5.5,2.2])*.24*sm(0,.16,a)*math.exp(-a/.45),.9))
-    bd=memo('bird',lambda:None) or None
-    n=26; r4=memo('brd',lambda:rnd(175).uniform(0,1,(n,4))); ta=max(0,t-166.6); wg=memo('wingw',lambda:Mesh(vtx([(0,0,.05),(0,0,-.07),(.30,.02,-.06),(.12,0,.06)],(0,1,0),(1,1,1)),[(0,1,2),(0,2,3)])); bp=np.c_[x+(r4[:,0]-.5)*16+np.sin(t+r4[:,1]*9)*1.2,2+ta*1.6*(.6+r4[:,2])+np.sin(t*2+r4[:,3]*9)*.4+up*9,z-11-13*r4[:,1]-ta*.8]
+    n=26; r4=memo('brd',lambda:rnd(175).uniform(0,1,(n,4))); ta=max(0,t-166.6); wg=memo('wingw',lambda:Mesh(vtx([(0,0,.05),(0,0,-.07),(.30,.02,-.06),(.12,0,.06)],(0,1,0),(1,1,1)),[(0,1,2),(0,2,3)])); bp=np.c_[(r4[:,0]-.5)*18+np.sin(t+r4[:,1]*9)*1.2,2+9.*fly+ta*1.3*(.6+r4[:,2])+np.sin(t*2+r4[:,3]*9)*.4,z-13-13*r4[:,1]-ta*.8]
     if ta>0:
         for sd in (-1,1): 
-            M=np.array([(T(p)@RY(math.pi+.2*math.sin(i))@S(sd*1.15,1.15,1.15)@RZ(.15+.75*math.sin(t*15+i*1.7)))[:3].ravel() for i,p in enumerate(bp)]); I=np.zeros((n,16),f4); I[:,:12]=M; I[:,12:15]=1.; s.draw(wg,I,mat(flags=TWO,wrap=.8,em=.04))
+            M=np.array([(T(p)@RY(math.pi+.2*math.sin(i))@S(sd*1.15,1.15,1.15)@RZ(.15+.75*math.sin(t*15+i*1.7)))[:3].ravel() for i,p in enumerate(bp)]); I=np.zeros((n,16),f4); I[:,:12]=M; I[:,12:15]=1.; s.draw(wg,I,mat(flags=TWO|KEEP,wrap=.8,em=.04))
     s.ly=lambda L,t:L.line(49,t,960,950,80,out=167.1,shade=2.1); return s
+def skywords(s,li,t,z,k,y0,c='#ffc850'):
+    """the great words standing in the sky over the tree, golden even while the world is still grey"""
+    n0=len(s.draws); greatwords(s,li,t,z=z,k=k,y0=y0,em=.40,c=c); s.draws[n0:]=[(i,I,gmat(m,flags=int(m[0])|KEEP|NOSH),st) for i,I,m,st in s.draws[n0:]]
 
 # ================================================================ many lights, one tree (172.0 - 179.4)
-TH2=bar(97)
-def _arms():
-    r=rnd(181); n=2100; k=r.randint(0,7,n); return k,r.uniform(0,1,n),r.normal(0,1,n),r.rand(n),r.uniform(1.15,1.5,n)
-def armpos(k,q,w,t,v=1.75):
-    L=62.; s=(q*L-v*(t-172.))%L; r=7.5+s; th=k*TAU/7+.052*s+.35*np.sin(s*.11+k); w2=w*(.9+.030*s); x=np.cos(th)*r-np.sin(th)*w2; z=np.sin(th)*r+np.cos(th)*w2; dth=.052+.0385*np.cos(s*.11+k); dx=np.cos(th)-np.sin(th)*r*dth; dz=np.sin(th)+np.cos(th)*r*dth; return x,z,np.arctan2(-dx,-dz),r,np.clip(s/3,0,1)*np.clip((L-s)/4,0,1)
+TH2=bar(97); VW=1.75
+def _ways():
+    """the seven ways the people come, from the tree outward: down the footpaths of Tree Hill and on over the fields, the first one on down Main Street"""
+    from scipy.ndimage import gaussian_filter1d as gf; O=[]
+    for k in range(7):
+        x,z=TN.arm(k,np.linspace(11.8,50.5 if k==0 else 66.,900))
+        if k==0: q=np.arange(50.6,141,.08); x,z=np.r_[x,0*q],np.r_[z,q]
+        x,z=gf(x,9,mode='nearest'),gf(z,9,mode='nearest'); l=np.r_[0,np.cumsum(np.hypot(np.diff(x),np.diff(z)))]; O.append((l,x,z,np.gradient(x,l),np.gradient(z,l)))
+    return O
+def onway(k,s,w):
+    """x, z and heading of people s metres from the tree on way k (one number), w metres to the side"""
+    l,x,z,dx,dz=memo('ways',_ways)[k]; f=lambda v:np.interp(s,l,v); tx,tz=f(dx),f(dz); n=np.hypot(tx,tz)+1e-9; return f(x)-tz/n*w,f(z)+tx/n*w,np.arctan2(-tx,-tz)
+def _walkers():
+    W=memo('ways',_ways); r=rnd(181); O=[]
+    for k,q in enumerate(W): L=q[0][-1]; n=int(L*3.1); O.append(np.c_[np.full(n,k),r.uniform(0,L,n),np.clip(r.normal(0,1,n),-1.9,1.9)*.62,r.rand(n),r.uniform(1.08,1.32,n)])
+    A=np.concatenate(O); return A[~((A[:,0]==3)&(A[:,1]>17)&(A[:,1]<46))]
 @shot(172.02,179.38,7)
 def s18(t):
-    a=t-172.02; b=t-TH2; br=sm(-.10,.60,b); rise_=eio(lin(172.6,177.4,t)); GX,GZ,_,_,_=armpos(np.array([1]),np.array([31.7/62.]),np.array([0.]),min(t,175.)); g_=np.array([float(GX[0]),0,float(GZ[0])]); gn=g_/np.linalg.norm(g_); cv=lambda p: float(_hill(p[0],p[2]))-float(p[0]**2+p[2]**2)*CURV; e0=g_+gn*4.6+np.array([gn[2],0,-gn[0]])*-.6; e0[1]=cv(e0)+1.05; ang=math.atan2(gn[2],gn[0])-.80*eio(lin(172.9,179.6,t)); R_=lerp(44,55,rise_)+6*sm(0,1.6,b); e1=np.array([math.cos(ang)*R_,lerp(9,25.5,rise_)+5*sm(0,1.6,b),math.sin(ang)*R_]); bl=eio(lin(172.6,175.6,t)); eye=e0*(1-bl)+e1*bl; t0_=g_*.86+np.array([0,cv(g_)+2.0,0]); tg=t0_*(1-bl)+np.array([0,lerp(6.,3.6,rise_)+3.6*sm(-.1,1.2,b),0])*bl; cam=Cam(eye+shake(t,.16*hitd(t,TH2,.4)),tg,lerp(44,50,rise_),focus=lerp(4.7,R_,sm(.5,2.4,a)),ap=.04*(1-rise_)+.01)
-    e=night_env(t,1.05+.5*br+.03*pulse(t,.35,1)); e.keycol=(.26,.30,.62); e.shr=42; e.sky=(.052,.060,.150); e.shc=(eye[0]*.5*(1-bl),4,eye[2]*.5*(1-bl)); e.shr=lerp(26,44,bl); e.gnd=(.05,.045,.05); s=Shot(cam,e,exposure=1.05+.10*hitd(t,TH2,.7),bloom=.48+.12*hitd(t,TH2,.7),vig=.44,rays=.22*br,rx=.5,ry=.30,rthr=1.1); put_land(s,1.1,trees=False,vill=False); Hw,Pw=memo('walkland',walkland); put_village(s,Hw,1.1); put_trees(s,Pw); put_meadow(s,curv=CURV,fl=.55,gh=.17); put_gtree(s,t,1.,gold=.55+.45*br,lk=1.2+1.45*br*(.95+.05*pulse(t,.35,1)),em=.05+.10*br,size=.17)
-    k,q,w,h,sc=memo('arms',lambda:(lambda A:tuple(v[~((A[0]==1)&(A[1]*62>21)&(A[1]*62<47))] for v in A))(_arms())); x,z,yw,r,al=armpos(k,q,np.clip(w,-1.9,1.9),t); x,z=apart(x,z,.74); y=_hill(x,z); P=np.c_[x,y,z]; far=np.linalg.norm(P-eye,axis=1)>3.2; put_crowd(s,P,yw,h,t,sc*np.maximum(al*far,1e-5),.06,gmat(CL,curv=CURV)); wv=np.exp(-((np.hypot(x,z)-34*max(b,0))/4.)**2)*(b>0); Lp=np.c_[x+np.sin(yw)*.42*sc,y+1.12*sc-(x*x+z*z)*CURV,z+np.cos(yw)*.42*sc]; s.parts.append(parts(Lp,np.outer(al*far*(.75+.25*np.sin(t*5+h*40)+1.3*wv+.5*br),(5.2,2.95,1.05)),.19+.16*wv))
+    P_=TN.place('tree'); a=t-172.02; b=t-TH2; br=sm(-.10,.60,b); rise_=eio(lin(172.6,177.4,t)); hh=lambda x,z:float(P_.h(np.array([float(x)]),np.array([float(z)]))[0])
+    gx,gz,_=onway(3,np.array([28.4-VW*(min(t,175.)-172.02)]),0.); g_=np.array([float(gx[0]),0,float(gz[0])]); gn=g_/np.linalg.norm(g_); e0=g_+gn*4.7+np.array([gn[2],0,-gn[0]])*-.6; e0[1]=hh(e0[0],e0[2])+1.12; ang=math.atan2(gn[2],gn[0])-.62*eio(lin(172.9,179.6,t)); R_=lerp(52,74,rise_)+7*sm(0,1.6,b); e1=np.array([math.cos(ang)*R_,lerp(13,35,rise_)+6*sm(0,1.6,b),math.sin(ang)*R_]); bl=eio(lin(172.6,175.6,t)); eye=e0*(1-bl)+e1*bl; tg=(g_*.80+np.array([0,hh(g_[0],g_[2])+2.7,0]))*(1-bl)+np.array([0,lerp(9.,4.6,rise_)+5.0*sm(-.1,1.2,b),0])*bl; cam=Cam(eye+shake(t,.16*hitd(t,TH2,.4)),tg,lerp(46,50,rise_),focus=lerp(4.9,R_,sm(.5,2.4,a)),ap=.04*(1-rise_)+.01)
+    pl=.03*pulse(t,.35,1); e=TN.night_env(P_,keydir=P_.dir((-.50,.62,.60)),keycol=(.27,.32,.66),sky=(.056,.068,.165),gnd=(.05,.045,.05),shc=(eye[0]*.5*(1-bl),0,eye[2]*.5*(1-bl)),shr=lerp(26,62,bl)); s=Shot(cam,e,exposure=1.06+.10*hitd(t,TH2,.7),bloom=.46+.12*hitd(t,TH2,.7),vig=.42,rays=.20*br,rx=.5,ry=.30,rthr=1.1)
+    TN.draw(s,P_,t,[(8,2,-34),(-20,20,-58),(-46,38,-66)],night=1.,lit=.22,tree='gold' if b>0 else 'green',lk=1.15+1.2*br*(.95+.05*pulse(t,.35,1)),em=.05+.10*br,hi=30.,mid=90.,lamplight=0); TN.treelight(s,P_,t,.95+.85*br+pl); TN.grass(s,P_,(g_[0]+gn[0]*1.5,g_[2]+gn[2]*1.5),15.,2300,181,flowers=170,key='s18') if bl<.9 else None
+    A=memo('walkers',_walkers); L=np.array([q[0][-1] for q in memo('ways',_ways)])[A[:,0].astype(int)]; so=(A[:,1]-VW*a)%L; x,z,yw=[np.zeros(len(A)) for _ in range(3)]
+    for k in range(7): i=A[:,0]==k; x[i],z[i],yw[i]=onway(k,so[i],A[i,2])
+    x,z=apart(x,z,.78); h,sc=A[:,3],A[:,4]; al=np.clip(so/3,0,1)*np.clip((L-so)/4,0,1)*(TN.housedist(x,z)>.6); P=np.c_[x,P_.h(x,z),z]; far=np.linalg.norm(P-eye,axis=1)>3.4; ok=al*far; put_crowd(s,P,yw,h,t,sc*np.where(ok>.02,np.maximum(ok,.3),0),.05); wv=np.exp(-((np.hypot(x,z)-44*max(b,0))/5.)**2)*(b>0); Lp=np.c_[x+np.sin(yw)*.34*sc,P[:,1]+.74*sc,z+np.cos(yw)*.34*sc]; s.parts.append(parts(Lp,np.outer(ok*(.80+.25*np.sin(t*5+h*40)+1.3*wv+.5*br),(5.6,3.1,1.1)),.15+.16*wv+.0016*np.linalg.norm(Lp-eye,axis=1)))
     # those we know, walking beside us
-    for i,(nm,k_,s0,w0) in enumerate((('girl',0,31.5,.35),('boy',0,30.95,-.05),('man',0,32.15,-.45),('gran',0,32.75,.30),('mom',0,33.3,-.30),('teen',0,30.3,.40),('oldman',0,33.9,.25),('dad',0,29.7,-.35),('heir',0,34.5,-.3),('scribe',0,29.1,.3))):
-        X,Z,yy,rr,_=armpos(np.array([1]),np.array([s0/62.]),np.array([w0]),t); X,Z,yy=float(X[0]),float(Z[0]),float(yy[0]); K=CAST[nm].get('k',1.); ph=a*1.75/(4*.28*K)+i*.37; c_=float(X*X+Z*Z)*CURV; M=T(X,float(_hill(X,Z))-c_,Z)@RY(yy); p=walkp(ph,.28,.10,.0,.03,.05); p.update(hL=(.13,.86,.30),hR=(-.13,.86,.30),face='happy' if i%2 else 'smile',head=(-.12,.0,.03*math.sin(t*2+i))); cast(nm).draw(s,M,p); o=xfp(M@S(K),(0,.95,.36)); s.parts.append(np.concatenate([part(o,np.array([13,9,4.5]),.05),part(o,np.array([1.9,1.05,.36])*(1+1.5*hitd(t,TH2,.5)),.34)])); 
+    for i,(nm,s0,w0) in enumerate((('girl',28.2,.35),('boy',27.65,-.05),('man',28.85,-.45),('gran',29.45,.30),('mom',30.0,-.30),('teen',27.0,.40),('oldman',30.6,.25),('dad',26.4,-.35),('heir',31.2,-.3),('scribe',25.8,.3))):
+        X,Z,yy=[float(q[0]) for q in onway(3,np.array([s0-VW*a]),np.array([w0]))]; K=CAST[nm].get('k',1.); ph=a*VW/(4*.28*K)+i*.37; M=T(X,hh(X,Z),Z)@RY(yy); p=walkp(ph,.28,.10,.0,.03,.05); p.update(hL=(.13,.86,.30),hR=(-.13,.86,.30),face='happy' if i%2 else 'smile',head=(-.12,.0,.03*math.sin(t*2+i))); q=cast(nm).draw(s,M,p); o=xfp(M@S(K),(0,.95,.36)); s.parts.append(np.concatenate([part(o,np.array([13,9,4.5]),.05),part(o,np.array([1.9,1.05,.36])*(1+1.5*hitd(t,TH2,.5)),.34)]))
         if i<6: e.light(o+np.array([0,.06,0]),GOLD*.36,.12,.0016,5.)
     # up to heaven
     if b>0:
-        n=1500; r=memo('col',lambda:rnd(182).uniform(0,1,(n,5))); yy=(r[:,0]*70+b*(26+30*r[:,1]))%70; kk=np.clip(b*3-yy/46,0,1)*np.clip((70-yy)/30,0,1); th=r[:,2]*TAU+yy*.09+t*.8; rr=(.8+5.2*r[:,3]**1.5)*(1+.012*yy); s.parts.append(parts(np.c_[np.cos(th)*rr,3+yy,np.sin(th)*rr],np.outer(kk*(.4+r[:,4]),(5.5,3.4,1.3)),.10+.12*r[:,4])); [ringwave(s,t,tt,v=66,life=1.9,n=480,w=.26,c=(0,.5,0)) for tt in (TH2,bar(97)+.9)]
-        up=memo('upl',lambda:rnd(183).uniform(0,1,(len(h),2))); u=np.clip((b-np.hypot(x,z)/34-.1)/1.6,0,1.2); s.parts.append(parts(np.c_[Lp[:,0]*(1-.25*u),Lp[:,1]+u*u*22*(.5+up[:,0]),Lp[:,2]*(1-.25*u)],np.outer((u>0)*(1.2-u)*al,(3.2,1.9,.7)),.16))
+        n=1700; r=memo('col',lambda:rnd(182).uniform(0,1,(n,5))); yy=(r[:,0]*90+b*(26+30*r[:,1]))%90; kk=np.clip(b*3-yy/46,0,1)*np.clip((90-yy)/36,0,1); th=r[:,2]*TAU+yy*.09+t*.8; rr=(1.2+8.*r[:,3]**1.5)*(1+.012*yy); s.parts.append(parts(np.c_[np.cos(th)*rr,3+yy,np.sin(th)*rr],np.outer(kk*(.4+r[:,4]),(5.5,3.4,1.3)),.13+.15*r[:,4])); [ringwave(s,t,tt,v=66,life=1.9,n=620,w=.32,c=(0,.5,0),P=P_) for tt in (TH2,bar(97)+.9)]
+        up=memo('upl',lambda:rnd(183).uniform(0,1,(len(h),2))); u=np.clip((b-np.hypot(x,z)/50-.1)/1.6,0,1.2); s.parts.append(parts(np.c_[Lp[:,0]*(1-.25*u),Lp[:,1]+u*u*26*(.5+up[:,0]),Lp[:,2]*(1-.25*u)],np.outer((u>0)*(1.2-u)*al,(3.2,1.9,.7)),.20))
     s.parts.append(stars(t,1100,3,420,eye=cam.eye,lo=.02)); s.ly=lambda L,t:(L.line(51,t,960,955,78,out=175.35),L.line(52,t,960,955,82,out=179.2)); return s
 # ================================================================ every one home: the long table (179.4 - 186.6)
 def _table():
@@ -205,30 +204,41 @@ def _food():
         if i%3==0: P.append(bun_().xf(T(r.uniform(-.05,.05),.75,z+.1)@RY(r.uniform(0,3))@S(1.2)))
         if i%3==1: P.append(bowl.xf(T(0,.70,z))); P+=[sphere(.045,10,7,c).xf(T(x,.79+y,z+q)) for x,y,q,c in((-.04,0,.02,'#f0902a'),(.04,0,-.03,'#f0902a'),(0,.04,0,'#f5a03a'))]
     return merge(P)
+FEAST=lambda:memo('feast',lambda:TN.Place(0.,103.,0.,None)) # beside the square: the table runs up Main Street to the foot of Tree Hill
+def fz(z):
+    """height of the paving under the table at z"""
+    q=memo('feastfloor',lambda:(lambda v:np.c_[v,FEAST().h(0*v,v)])(np.arange(-56.,8.,.5))); return np.interp(z,q[:,0],q[:,1])
+def onfloor(m): m.V[:,1]+=fz(m.V[:,2]); return m
+def _strings():
+    """garlands of lanterns across the street, each hung between two ribboned poles -> (lantern places, cords, poles)"""
+    LN,C,Q=[],[],[]
+    for i in range(16):
+        z=1.6-3.15*i; u=np.linspace(0,1,13); y=3.72-.92*4*u*(1-u); p=np.c_[lerp(-4.05,4.05,u),y,z+.10*np.sin(u*9+i)]; C.append(np.c_[p[:-1],p[1:]]); p[:,1]+=fz(z); C[-1]=np.c_[p[:-1],p[1:]]; LN+=[p[j]-np.array([0,.20,0]) for j in (1,3,5,7,9,11)]; Q+=[(sx*4.05,z) for sx in (-1,1)]
+    m=merge([cyl(.035,.028,3.80,8,'#8a5f42'),sphere(.055,10,7,'#e8c08a').xf(T(0,3.82,0)),tube([(.05*math.cos(a),.35+a*.21,.05*math.sin(a)) for a in np.linspace(0,15.5,60)],.011,4,'#c8503f')]); return np.array(LN),np.concatenate(C),Q,m
 @shot(179.38,186.50,8)
 def s19(t):
     k2=eio(lin(183.1,186.5,t)); k1=eio(lin(179.3,182.6,t)); eye=np.array([lerp(3.05,2.35,k1)+1.1*k2,lerp(1.42,1.58,k1)+2.0*k2,lerp(3.2,-1.3,k1)+5.2*k2]); tg=np.array([lerp(-.4,-.75,k1)+.45*k2,lerp(.92,1.05,k1)+1.75*k2,lerp(-1.6,-3.1,k1)-5.5*k2]); dk=sm(185.5,186.45,t); cam=Cam(eye,tg,40,focus=float(np.linalg.norm(eye-np.array([-1.,1.0,-3.0])))+2.5*k2,ap=.04*(1-.6*k2))
-    e=Env(keydir=nrm((.55,.75,.35)),keycol=tuple(np.array([.30,.30,.52])*(1-.8*dk)),sky=tuple(np.array([.11,.10,.19])*(1-.85*dk)),gnd=tuple(np.array([.10,.06,.05])*(1-.85*dk)),rimcol=tuple(np.array([.5,.38,.45])*(1-.8*dk)),shc=(0,.8,-3),shr=7,shn=1536,fogd=.012,fogcol=tuple(np.array([.10,.075,.15])*(1-dk)),fogsun=tuple(np.array([.30,.18,.16])*(1-dk)),sund=(0,.1,-1),skyA=night_sky(),skygain=1-.8*dk); s=Shot(cam,e,exposure=1.18,bloom=.45,vig=.48,contrast=1.04); g=memo('tgr',lambda:terrain(lambda x,z:-.02+.10*np.sin(x*.4+1)*np.cos(z*.3)*np.clip(np.abs(x)/3-1,0,1),-40,40,-90,20,80,90,lambda X,Y,Z,N:hexc('#3f7a52')*(.6+.7*fbm(X*.8,Z*.8,0*X,4))[...,None])); s.draw(g,I4,GROUND,static=True); G=memo('tgg',lambda:(lambda r:(lambda x,z:insts(np.c_[x,0*x-.03,z],r.uniform(.7,1.2,2600),r.uniform(0,6,2600),1.,r.rand(2600)))(np.where(r.rand(2600)<.5,-1,1)*(1.7+14*r.rand(2600)**1.6),r.uniform(-60,4,2600)))(rnd(192))); s.draw(memo('gpt',lambda:grass_patch(34,4,.20,('#2f7a4a','#7ac078'),.55,.026)),G,GRASSM,static=False); s.draw(memo('ltab',_table),I4,gmat(CL,namp=.3,nscale=7,nbump=.08,spec=.12),static=True); s.draw(memo('lfood',_food),I4,POL,static=True)
-    put_gtree(s,t,1.,M=T(0,-.3,-64)@S(4.6),gold=.55,lk=1.2*(1-dk),lg=.11,size=.19,em=.06*(1-dk),n=24000)
-    fw_=nrm(tg-eye); LN=memo('tlan',lambda:np.array([(x+.12*math.sin(i*3),2.65+.30*math.cos(i*1.3)+.16*abs(x),2.4-1.5*i+x*.3) for i in range(34) for x in(-1.7,0,1.7)])); on=.93+.04*pulse(t,.4,2); s.draw(memo('lant',lantern),insts(LN,.95,LN[:,2],1.),mat(em=.40*on*(1-dk)+.01,flags=NOSH,trans=.4)); s.parts.append(parts(LN,np.tile(np.array([1.7,.92,.32])*on*(1-dk),(len(LN),1)),.30)); s.lines.append(np.array([[*LN[i],*LN[i+1],.16,.12,.10,.16,.12,.10,.008,.6] for i in range(len(LN)-1) if i%3<2 and min((LN[i]-cam.eye)@fw_,(LN[i+1]-cam.eye)@fw_)>2.6],f4).reshape(-1,14))
+    P_=FEAST(); L0,CO,PQ,pm=memo('strings',_strings); e=TN.night_env(P_,keydir=P_.dir((.50,.72,.42)),keycol=(.34,.38,.72),sky=(.085,.088,.185),gnd=(.10,.065,.055),rimcol=(.5,.38,.45),shc=(0,.8,-3),shr=7.5,fogd=.0016,fogcol=(.085,.080,.17)); s=Shot(cam,e,exposure=1.16*(1-.985*dk),bloom=.44,vig=.46,contrast=1.05)
+    TN.draw(s,P_,t,[(3,1.5,3),(2.4,1.6,-1.3),(3.4,3.6,3.9)],night=1.,lit=.22,tree='gold',lk=1.25,em=.07,hi=36.,mid=95.,lamplight=0); TN.treelight(s,P_,t,1.1); s.draw(memo('ltab',lambda:onfloor(_table())),I4,gmat(CL,namp=.3,nscale=7,nbump=.08,spec=.12),static=True); s.draw(memo('lfood',lambda:onfloor(_food())),I4,POL,static=True); s.draw(pm,insts(np.array([(x,fz(z),z) for x,z in PQ]),1.,0.,1.),CL,static=True)
+    on=.93+.04*pulse(t,.4,2); dl=np.linalg.norm(L0-cam.eye,axis=1); nf=np.clip((dl-1.2)/1.2,0,1); s.draw(memo('lant',lantern),insts(L0,.95*np.maximum(nf,1e-3),L0[:,2],1.),mat(em=.40*on+.01,flags=NOSH,trans=.4)); s.parts.append(parts(L0,np.outer(on*nf,(1.7,.92,.32)),.30)); s.lines.append(np.c_[CO,np.tile([.16,.12,.10,.16,.12,.10,.008,.6],(len(CO),1))][np.minimum(((CO[:,:3]-cam.eye)@nrm(tg-eye)),((CO[:,3:6]-cam.eye)@nrm(tg-eye)))>1.0].astype(f4))
     for zc in np.arange(2,-34,-3.2): 
-        if len(e.lights)<15 and zc<eye[2]+2.5: e.light((0,2.3,zc),WARM*1.55*on*(1-dk),.25,.0009,6.5)
+        if len(e.lights)<15 and zc<eye[2]+2.5: e.light((0,2.3,zc),WARM*1.55*on,.25,.0009,6.5)
     cd=memo('cdl',candle); 
     for i in range(14): 
-        z=1.35-2.55*i; s.draw(cd,T(.0,.70,z),CL); 
-        if i<9: flame(s,(0,.925,z),t+i*1.7,1-.9*dk,.028)
-    e.light((0,1.05,-2.4),WARM*.42*flick(t)*(1-dk),.08,.002,3.2); SEAT=-3.35; Lft=[('oldman',1.75),('dad',.90),('gran',.05),('boy',-.80),('man',-1.65),('girl',-2.50),(None,SEAT),('father',-4.20),('mom',-5.05),('scribe',-5.90),('teen',-6.75)]; Rgt=[('pio',-4.00),('wise',-5.02),('wise2',-6.14),('kid2',-7.05)]; hv=sm(182.75,183.2,t)
+        z=1.35-2.55*i; s.draw(cd,T(.0,.70+fz(z),z),CL); 
+        if i<9: flame(s,(0,.925+fz(z),z),t+i*1.7,1.,.028)
+    e.light((0,1.05,-2.4),WARM*.42*flick(t),.08,.002,3.2); SEAT=-3.35; Lft=[('oldman',1.75),('dad',.90),('gran',.05),('boy',-.80),('man',-1.65),('girl',-2.50),(None,SEAT),('father',-4.20),('mom',-5.05),('scribe',-5.90),('teen',-6.75)]; Rgt=[('pio',-4.00),('wise',-5.02),('wise2',-6.14),('kid2',-7.05)]; hv=sm(182.75,183.2,t)
     from sc_d import pates
     def seat(P,nm,x,z,ry,i):
         K=P.k; nod=math.sin(t*1.8+i*2.1); lk=0.; d_=SEAT-z; 
         if t>181.2 and nm!='x': lk=clamp(math.atan2(-(d_)*(1 if x<0 else -1),2.0 if x>0 else .9),-1.0,1.0)*sm(181.3,182.3,t)
-        hipd=(.46-.42*K)/K-.02; arm=hv*(1 if i%2 else .85); fl=.0; P.draw(s,T(x,0,z)@RY(ry),dict(hip=hipd,lean=.06+.03*nod*(1-hv),head=(.02+.05*nod-.10*hv,lk if abs(lk)>.02 else .28*math.sin(t*.7+i*1.9),.06*math.sin(t*2.3+i)),face='happy' if (i+int(t*1.1))%3 or hv>.5 else 'smile',hL=(lerp(.20,.35,arm),lerp(.70,1.47+.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),hR=(lerp(-.20,-.35,arm),lerp(.70,1.47-.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),fL=(.10,-hipd*0+.0,.40),fR=(-.10,0,.40),hipy=.46))
-    ex=memo('extras',pates); SC=memo('seatcoat',lambda:{**{n:Person(**dict(CAST[n],style='coat',legs='#6a4a3a',shoe='#4a3022')) for n in ('scribe','heir')},'father':Person(skin=1,hair='short',hairc='#ece6de',beard='#f0ebe4',style='coat',top='#b8604a',trim='#e8c08a',buttons=False,legs='#6a4a3a',shoe='#4a3022')}); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm)
+        hipd=(.46-.42*K)/K-.02; arm=hv*(1 if i%2 else .85); fl=.0; P.draw(s,T(x,fz(z),z)@RY(ry),dict(hip=hipd,lean=.06+.03*nod*(1-hv),head=(.02+.05*nod-.10*hv,lk if abs(lk)>.02 else .28*math.sin(t*.7+i*1.9),.06*math.sin(t*2.3+i)),face='happy' if (i+int(t*1.1))%3 or hv>.5 else 'smile',hL=(lerp(.20,.35,arm),lerp(.70,1.47+.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),hR=(lerp(-.20,-.35,arm),lerp(.70,1.47-.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),fL=(.10,-hipd*0+.0,.40),fR=(-.10,0,.40),hipy=.46))
+    ex=memo('extras',pates); SC=memo('seatcoat',lambda:{**{n:Person(**dict(CAST[n],style='coat',legs='#6a4a3a',shoe='#4a3022')) for n in ('scribe','heir')},'father':Person(skin=1,hair='short',hairc='#cfc7bd',beard='#d6cec4',style='coat',top='#b8604a',trim='#e8c08a',buttons=False,girth=1.08,legs='#6a4a3a',shoe='#4a3022',look=dict(lines=1,nose=(.120,.108,.142),brow=1.4,browc='#d8d2c8',eyec='#4a6a4a',blush=.6,beard=.12))}); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm)
     for i,(nm,z) in enumerate(Lft):
         if nm: seat(get(nm),nm,-1.10,z,math.pi/2,i)
     for i,(nm,z) in enumerate(Rgt): seat(get(nm),nm,1.10,z,-math.pi/2,i+20)
     u=eio(lin(180.7,182.45,t)); sit=eio(lin(182.45,182.98,t)); x=lerp(-4.3,-1.10,u); p=mixp(dict(hL=(lerp(.27,.36,hv),lerp(.62,1.46,hv),.14),hR=(-lerp(.27,.36,hv),lerp(.62,1.46,hv),.14)),walkp((x+4.3)/(4*.30),.30,.10,.5,.04,.05),1-sm(.88,1.,u)); p.update(face='smile' if t<182.2 else 'happy',head=(-.04,0,0),hip=-.0*sit,lean=.05*sit); 
-    traveler2().draw(s,T(x,0,SEAT)@RY(math.pi/2),p); orb(s,(-1.0,1.95+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
-    n=110; r=memo('tcr',lambda:rnd(193).uniform(0,1,(n,2))); i=np.arange(n); z=-7.7-.43*i; sd=np.where(i%2==0,-1,1); z=-7.7-.86*(i//2); put_crowd(s,np.c_[sd*1.12,0*z-.10+.14*hv*np.abs(np.sin(t*8+r[:,0]*9)),z],np.where(sd<0,math.pi/2,-math.pi/2),r[:,0],t,.98,.03); s.parts.append(dust(t,110,((-3,.4,-9),(3,3.0,2.5)),57,np.array([1.8,1.1,.45])*(1-dk),.006))
+    traveler2().draw(s,T(x,fz(SEAT),SEAT)@RY(math.pi/2),p); orb(s,(-1.0,1.95+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
+    n=94; r=memo('tcr',lambda:rnd(193).uniform(0,1,(n,2))); i=np.arange(n); z=-7.7-.43*i; sd=np.where(i%2==0,-1,1); z=-7.7-.86*(i//2); put_crowd(s,np.c_[sd*1.12,fz(z)-.10+.14*hv*np.abs(np.sin(t*8+r[:,0]*9)),z],np.where(sd<0,math.pi/2,-math.pi/2),r[:,0],t,.98,.03); s.parts.append(dust(t,110,((-3,.4,-9),(3,3.0,2.5)),57,np.array([1.8,1.1,.45]),.006))
     s.ly=lambda L,t:(L.line(53,t,960,965,74,out=181.2),L.line(54,t,960,965,78,out=185.6)); return s
 def flick(t): return .95+.022*math.sin(t*3.3)+.016*math.sin(t*5.7+2)
