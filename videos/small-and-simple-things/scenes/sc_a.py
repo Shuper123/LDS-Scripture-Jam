@@ -128,18 +128,18 @@ def pebbles(s,n=160,seed=3,R=6,c='#8a8294'):
 def seedm(): return memo('seedm',lambda: sphere(1,20,14,'#fff0c0',em=1.).xf(S(.030,.042,.030)))
 @shot(T1B,bar(8)-.46)
 def s2a(t):
-    u=t-T1B; cam=Cam((.40-.03*u,.17+.008*u,1.62-.06*u),(-.44,.50,-.5),40,focus=2.05,ap=.034); e=field_env(); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15)
+    u=t-T1B; cam=Cam((.40-.03*u,.17+.008*u,1.62-.06*u),(-.44,.50,-.5),40,focus=2.05,ap=.034); e=field_env(fillcol=(.15,.12,.10),filldir=nrm((.45,.10,1.))); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15)
     hilltop(s,t); put_tower(s); pebbles(s)
-    bl=1+.10*math.sin(t*2.); land=hitd(t,12.05,.35); orb(s,(0,.05,0),.42*bl+1.0*land,.018,.012,4.); 
+    bl=1+.10*math.sin(t*2.); land=hitd(t,12.05,.35); orb(s,(0,.05,0),.42*bl+1.0*land,.018,.012,4.,lit=.42); 
     look=.50-.1*sm(12.1,13.2,t); g=cast('girl'); g.draw(s,T(-.02,0,-.64)@RY(.10),dict(hip=-.40,lean=.30,head=(.34+.05*math.sin(t*1.2),-.05+.04*math.sin(t*.8),.07*math.sin(t*.9)),face='wow' if 12.15<t<13.25 else 'open',hL=(.22,.50,.34),hR=(-.22,.50,.34),nolegs=True))
     wisewalk(s,'wise',-3.6,4.6,12.0,16.4,-3.0,t,head=(.25,-.75,0)); wisewalk(s,'wise2',5.2,-3.8,12.2,16.8,-4.3,t,head=(.2,.8,0)); wisewalk(s,'wise',-6.8,2.4,12.0,17.0,-5.6,t)
     s.parts.append(dust(t,60,((-2,0,-3),(2,1.6,1)),6,(.9,.8,.9),.005)); s.ly=lambda L,t:(L.line(0,t,110,236,66,al='l',out=15.30),L.line(1,t,110,326,66,al='l',out=15.30)); return s
 @shot(bar(8)-.46,19.30)
 def s2b(t):
-    t0=bar(8)-.46; u=t-t0; cam=Cam((1.75-.10*u,.62,1.55-.05*u),(-.34,.50-.02*u,-.40),36,focus=2.5,ap=.034); e=field_env(shc=(-.3,.6,-1.2)); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.6,19.25,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
+    t0=bar(8)-.46; u=t-t0; cam=Cam((1.75-.10*u,.62,1.55-.05*u),(-.34,.50-.02*u,-.40),36,focus=2.5,ap=.034); e=field_env(shc=(-.3,.6,-1.2),fillcol=tuple(np.array([.13,.105,.09])*(1-.8*sm(18.4,19.1,t))),filldir=nrm((.75,.12,1.))); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.6,19.25,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
     hilltop(s,t); put_tower(s); pebbles(s)
     pl=sm(17.5,18.35,t); pr=sm(18.2,18.75,t); up=sm(15.5,15.95,t)*(1-sm(16.7,17.2,t)); sy=.05+.16*sm(16.4,17.2,t)*(1-pl)-.10*pr; pw=.55*(1-sm(18.45,19.1,t)); hp=(0,sy,-.02)
-    if pw>.01: orb(s,(0,max(sy,.0)+.005,0.),pw*.8,.018,.012,4.)
+    if pw>.01: orb(s,(0,max(sy,.0)+.005,0.),pw*.8,.018,.012,4.,lit=.40)
     hy=lerp(.12,.05,pr); k=sm(16.0,16.6,t); hx=lerp(.16,.052+.05*pr,k); pos=np.array([-.02,0,-.64]); 
     g=cast('girl'); g.draw(s,T(pos)@RY(.10),dict(hip=-.40,lean=.30+.24*pl,head=(.34-.75*up+.12*pl,-.05-.45*up,.05*math.sin(t*1.1)),face='smile' if t<18.4 else 'closed',wL=(hx,max(sy,.03)+.02,-.03),wR=(-hx,max(sy,.03)+.02,-.03),nolegs=True))
     sh=.30*math.sin((t-15.5)*7.5)*sm(15.5,15.8,t)*(1-sm(16.9,17.2,t)); 
