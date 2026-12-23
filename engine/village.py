@@ -2,6 +2,7 @@
 A builder returns {material name: Mesh}. Sizes are in metres: a grown-up is 1.6 tall. put() draws copies of a model."""
 from sculpt import *
 from world import *
+from treewood import greatwood
 from world import _renorm
 MATS=dict(wall=mat(flags=PLASTER,namp=.75,nbump=.45,rim=.26,wrap=.32),roof=mat(namp=.32,nscale=9,nbump=.10,rim=.28,wrap=.25,spec=.05,gloss=14),wood=mat(flags=GRAIN,namp=.9,nbump=.8,rim=.28,wrap=.28),beam=mat(flags=GRAINX,namp=.9,nbump=.8,rim=.28,wrap=.28),
  stone=mat(namp=.45,nscale=5.5,nbump=.18,rim=.26,wrap=.22),brick=mat(flags=BRICK,namp=.75,nbump=.8,rim=.26,wrap=.25),glass=mat(flags=GLASS,em=.2,spec=.85,gloss=90,rim=.1,wrap=.3),goods=mat(em=.02,wrap=.45,rim=.25,spec=.05,namp=.10,nscale=20),
@@ -316,17 +317,10 @@ def barktube(P,rad,birth,seg=40,seed=0,c1='#5a3a2c',c2='#a87a58',depth=.10,flare
 def _renorm2(m,seg,n):
     P=m.V[:,:3].reshape(seg,n,3).astype(float); a=np.roll(P,-1,0)-np.roll(P,1,0); b=np.gradient(P,axis=1); N=np.cross(a,b); N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1e-9); o=(N*(P-m.cen.reshape(seg,n,3))).sum(-1).mean(); m.V[:,3:6]=(N*(1 if o>0 else -1)).reshape(-1,3)
 class BigTree:
-    """the great tree: old bark, heavy roots, and a crown of small leaves in clouds round every twig. Grows through g (0..1) like Tree"""
-    def __init__(s,seed=3,n=120000,size=.115,H=5.2,R0=.62,pal=('#1f5f3a','#3f9150','#a8d86a'),gold=0.,goldc=('#b8621c','#f0a030','#ffe08a'),lights=2600,fine=False,**k):
+    """the great tree: old bark, heavy roots, and a crown of small leaves in clouds round every twig. Grows through g (0..1) like Tree. dive: its roots reach down into nothing instead of over the ground"""
+    def __init__(s,seed=3,n=120000,size=.115,H=5.2,R0=.62,pal=('#1f5f3a','#3f9150','#a8d86a'),gold=0.,goldc=('#b8621c','#f0a030','#ffe08a'),lights=2600,fine=False,dive=0.,moss=.35,**k):
         t=Tree(seed=seed,H=H,R0=R0,leaves=10,lights=lights,**k); s.t=t; r=rnd(seed+70); Q=t.nodes; m=len(Q); ctr=np.array([0,np.percentile(Q[:,1],45),0]); R=np.percentile(np.linalg.norm((Q-ctr)*[1,1.15,1],axis=1),92); b0=np.zeros(m); i=r.randint(0,m,n); u=r.normal(0,1,(n,3)); u/=np.linalg.norm(u,axis=1,keepdims=True); q=.25*H/5.2*r.uniform(.35,1.15,(n,1))**.6; P=Q[i]+u*q*np.array([1.15,.80,1.15]); out=(P-ctr)/R; N=u*.62+out*.95+np.array([0,.20,0]); y=np.clip((P[:,1]-Q[:,1].min())/(Q[:,1].max()-Q[:,1].min()),0,1); d=np.clip(np.linalg.norm(out,axis=1),0,1.2); cl=r.normal(0,.13,m)[i]
-        W=[]
-        for j,(P_,R_,dep,b_) in enumerate(t.tubes):
-            if dep==1: # the heavy limbs start well inside the trunk, so no joint shows
-                d_=P_[1]-P_[0]; P_=np.r_[[P_[0]-np.array([d_[0]*.10,.42*H/5.2,d_[2]*.10])],P_]; R_=np.r_[R_[0]*1.18,R_[0]*1.12,R_[1:]]; b_=np.r_[b_[0],b_]
-            if dep<=2: W.append(barktube(P_,R_,b_/t.maxl,[52,30,20][dep],j+seed,depth=[.105,.095,.08][dep],flare=.50 if dep==0 else 0.))
-            else: W.append(tube(P_,R_,max(5,10-dep),birth=b_/t.maxl,cols=['#7a5642']*len(P_)))
-        for j,(P_,R_,b_) in enumerate(t.rootl): W.append(barktube(P_,R_,b_,20,j+40+seed,depth=.09))
-        s.wood=merge(W); k=np.clip(.05+.42*y+.30*u[:,1]*.8+.34*d**2-.05+cl+r.normal(0,.08,n),0,1)[:,None]; mix=lambda p:np.where(k<.5,col(p[0])*(1-2*k)+col(p[1])*2*k,col(p[1])*(2-2*k)+col(p[2])*(2*k-1)); c=mix(pal); cg=mix(goldc); w=np.clip(gold*1.5-(.30*(1-y)+.35*r.rand(n)),0,1)[:,None]*(gold>0); c=c*(1-w)+cg*w; c=c*(1+r.normal(0,.08,(n,1)))*(1+r.normal(0,.03,(n,3)))
+        s.wood=greatwood(seed,H,R0,fine,dive,moss,k); k=np.clip(.05+.42*y+.30*u[:,1]*.8+.34*d**2-.05+cl+r.normal(0,.08,n),0,1)[:,None]; mix=lambda p:np.where(k<.5,col(p[0])*(1-2*k)+col(p[1])*2*k,col(p[1])*(2-2*k)+col(p[2])*(2*k-1)); c=mix(pal); cg=mix(goldc); w=np.clip(gold*1.5-(.30*(1-y)+.35*r.rand(n)),0,1)[:,None]*(gold>0); c=c*(1-w)+cg*w; c=c*(1+r.normal(0,.08,(n,1)))*(1+r.normal(0,.03,(n,3)))
         tb=memo_birth(t,Q); s.leaf=leaves(P,N,size*H/5.2,np.maximum(c,.002),seed,np.clip(tb[i]+r.uniform(0,.05,n),0,1),Q[i],.40,fine=fine); s.gp,s.gb,s.gr=t.gp,t.gb,t.gr; s.top,s.rad,s.ctr=t.top,t.rad,ctr
 def memo_birth(t,Q):
     """when each twig appears: read back from the wood nearest to it"""

@@ -1,7 +1,7 @@
 from film import *
 import town as TN, village as VG
 from village import rows
-from sc_a import _xfi,_cosmos,scaled,flowers5,night_sky,drum,sprout,lighttree
+from sc_a import _xfi,_cosmos,scaled,flowers5,night_sky,drum,sprout,lighttree,DIVE
 from sc_e import GARDEN
 from sc_c import heart
 from sc_f import put_crowd,kv
@@ -60,10 +60,22 @@ def _worldlet(seed):
         for part,m in M3[k][2].items(): K.add(part,TN.many(m,rows([a[0] for a in L],np.array([col(a[1]) if part=='wall' else col(a[2])*1.6 if part=='roof' else (1,1,1) for a in L]))))
     for k,L in DM.items(): K.add('dot',TN.many(DT[k],rows(L)))
     y=np.array([0,1.,0]); t=Tree(seed=20+seed,H=5.2,R0=.62,levels=4,leaves=10,lights=10,first=4); M=frame(y,float(relief(y[None])[0][0])-.2,0,1.9); K.add('bark',t.mesh.xf(M)); i=r.randint(0,len(t.nodes),2600); u=nn(r.normal(0,1,(2600,3))); v=np.clip(.5+.4*u[:,1]+r.normal(0,.14,2600),0,1)[:,None]; K.add('leaf',VG.leaves(t.nodes[i]+u*.42,u,.34,col('#c8782a')*(1-v)+col('#ffdc8a')*v,seed).xf(M)); return K.done()
+def lightroots():
+    """fine roots of light that go on where the wooden ones of the tree of light end"""
+    from treewood import rootlines
+    r=rnd(31); ms=[]
+    def br(p,d,L,R,dep,b):
+        n=8; P=[np.array(p)]; q=np.array(d)
+        for i in range(n-1): q=nrm(q+r.normal(0,.15,3)+np.array([0,-.03,0])); P.append(P[-1]+q*L/(n-1))
+        ms.append(tube(np.array(P),np.linspace(R,R*.6,n),6,'#ffd27a',birth=np.linspace(b,b+L*.55,n)))
+        if dep<3:
+            for k in range(3 if dep<1 else 2): br(P[-1 if k else r.randint(3,7)],nrm(q+r.normal(0,.50,3)),L*r.uniform(.60,.88),R*.70,dep+1,b+L*.55*(1 if k else .6))
+    for P,_,_ in rootlines(11,.62,43,DIVE,(1.3,2.1)): br(P[-2],nrm(P[-1]-P[-3]),r.uniform(.27,.42),.0115,0,0.)
+    m=merge(ms); m.V[:,9]=1.; return m
 def ktree():
     """the tree of worlds is the great tree of the town again, and our planet is one of the lights in its crown -> which light, its matrix, where all the lights are, how far from us, and in which order"""
     tr=lighttree(); g=tr.gp; sc=g[:,2]*1.0-np.abs(g[:,0]-.9)*.7-np.abs(g[:,1]-3.5)*.9; j=int(np.argmax(sc)); c=np.array([0,-RB,0]); M=T(c-KT*g[j])@S(KT); W_=g*KT+(c-KT*g[j]); d=np.linalg.norm(W_-c,axis=1); return j,M,W_,d,np.argsort(d)
-LD=[(186.4,1.66),(189.8,1.40),(190.16,1.39),(190.75,3.6),(191.95,10.5),(193.7,31),(195.6,96),(198.4,325),(203.4,392),(205.6,420*QK),(208.3,1050*QK),(211.0,3000*QK),(213.4,10600*QK),(216.0,15600*QK),(218.7,17000*QK)]
+LD=[(186.4,1.66),(189.8,1.40),(190.16,1.39),(190.75,3.6),(191.95,10.5),(193.7,31),(195.6,96),(198.4,325),(203.4,392),(205.6,420*QK),(208.3,1050*QK),(211.0,3000*QK),(213.4,11000*QK),(216.0,17200*QK),(218.7,19500*QK)]
 def mdist(t): return math.exp(float(spline(t,[(a,math.log(b)) for a,b in LD])))
 def lg(a,b,D): return sm(math.log(a),math.log(b),math.log(D))
 def curl(t): return eio(lin(191.55,196.55,t))**1.25      # 0 the flat town, 1 the little planet
@@ -76,10 +88,10 @@ def ws_at(t):
     k=FT[0]; FT[0]=t; q=ws(t); FT[0]=k; return q[-1]*(1-q[4])+(ktree()[1][:3,3]+[0,1.25*KT,0])*q[4]+q[7]*q[0]
 @shot(186.50,218.64,7)
 def s21(t):
-    D,d,w1,w2,w3,B,Y,dr,up_,tg=ws(t); P=WORLD(); Y0=YARD(); j,Mt,LW,dl,od=memo('ktree',ktree); tc=np.array([0,lerp(1.25,1.95,lg(9000,16000,d))*KT,0])+Mt[:3,3]; hit=hitd(t,190.16,.35); space=lg(95,330,D); pk=sm(211.2,213.6,t); gold=np.array([1.,.62,.28]); pt=.15*pulse(t,.35,1)
+    D,d,w1,w2,w3,B,Y,dr,up_,tg=ws(t); P=WORLD(); Y0=YARD(); j,Mt,LW,dl,od=memo('ktree',ktree); tc=np.array([0,1.22*KT,0])+Mt[:3,3]; hit=hitd(t,190.16,.35); space=lg(95,330,D); pk=sm(211.2,213.6,t); gold=np.array([1.,.62,.28]); pt=.15*pulse(t,.35,1)
     eye=tg*(1-w3)+tc*w3+dr*D; tg2=tg*(1-w3)+tc*w3; sh=shake(t,.012*D**.5*(.5*hitd(t,190.16,.5)+.22*hitd(t,bar(117),.3)*(d<2e4))); cam=Cam(eye+sh,tg2,lerp(34,42,w1),roll=.05*math.sin((t-190)*.35)*w1,focus=D,ap=.026*(1-lg(1.7,9,D))+.0005,near=min(.05,D*.02) if D<100 else D*.004,up=up_)
     mx=lambda a,b,k:tuple(np.array(a,float)*(1-k)+np.array(b,float)*k)
-    e=TN.night_env(P,keydir=nrm(mx(P.dir(TN.MOON),(-.80,.50,.42),space)),keycol=mx((.25,.30,.58),(1.30,1.10,.95),space),sky=mx((.104,.118,.245),(.105,.120,.235),space),gnd=mx((.075,.062,.07),(.10,.080,.085),space),rimcol=mx((.34,.32,.48),(.75,.55,.45),space),shc=tuple(tg) if d<700 else tuple(tc),shr=float(clamp(D*.85,5.,RB+42)) if d<700 else 3.6*KT,shn=4096,soft=lerp(.10,.04,w1),fogd=.0014*(1-lg(60,300,D)),skyB=cosmos2(),skymix=space,aon=1024,ssr=lerp(.8,3.0,w2) if d<700 else D*.012,wdeep=mx((.006,.014,.045),(.016,.075,.15),space),wshal=mx((.012,.028,.07),(.04,.17,.25),space),wscale=.35,wamp=.05,fillcol=mx((0,0,0),(.070,.066,.095),space),filldir=nrm(dr))
+    e=TN.night_env(P,keydir=nrm(mx(P.dir(TN.MOON),(-.80,.50,.42),space)),keycol=mx((.25,.30,.58),(1.30,1.10,.95),space),sky=mx((.104,.118,.245),(.105,.120,.235),space),gnd=mx((.075,.062,.07),(.10,.080,.085),space),rimcol=mx((.34,.32,.48),(.75,.55,.45),space),shc=tuple(tg) if d<700 else tuple(Mt[:3,3]+np.array([0,2.3*KT,0])),shr=float(clamp(D*.85,5.,RB+42)) if d<700 else 4.3*KT,shn=4096,soft=lerp(.10,.04,w1),fogd=.0014*(1-lg(60,300,D)),skyB=cosmos2(),skymix=space,aon=1024,ssr=lerp(.8,3.0,w2) if d<700 else D*.012,wdeep=mx((.006,.014,.045),(.016,.075,.15),space),wshal=mx((.012,.028,.07),(.04,.17,.25),space),wscale=.35,wamp=.05,fillcol=mx((0,0,0),(.070,.066,.095),space),filldir=nrm(dr))
     s=Shot(cam,e,exposure=lerp(1.02,1.10,w1)*(1+.06*hit),bloom=.44+.20*pk,vig=.46,sat=1.0,contrast=1.05,rays=.14*pk,rx=.5,ry=.42,rthr=1.1)
     if d<2400:                                         # the town, and the light that goes from house to house
         G,E,lev=memo('net',_net); te=T57+HOP*lev; te[0]=T57-.3; near=memo('netnear',lambda:TN.cKDTree(G[:,[0,2]])); tt=float(te[-1]); tk=sm(tt,tt+.5,t); fl=lambda a:.16*np.clip(a/.12,0,1)+.75*np.clip(a/.10,0,1)*np.exp(-np.maximum(a,0)/.55)
@@ -95,7 +107,7 @@ def s21(t):
         B.apply(s)
     s.parts.append(stars(t,1500,3,60000.*QK,eye=eye,lo=-1. if D>60 else .0,a=.9*lerp(.75,1.,space),s=.80*QK))
     if d>150: _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt)
-    s.ly=lambda L,t:(L.line(55,t,96,905,58,al='l',out=188.45,font='Film Italic'),L.line(56,t,1824,905,58,al='r',out=192.6,font='Film Italic'),L.line(57,t,960,870,84,out=203.2),L.line(58,t,960,975,92,out=203.2),L.line(59,t,960,870,84,out=210.4),L.line(60,t,960,975,92,out=210.4),L.line(61,t,960,895,84,out=217.7),L.line(62,t,960,1000,92,out=217.7),L.line(63,t,960,150,84,out=224.2,shade=1.9)); return s
+    s.ly=lambda L,t:(L.line(55,t,96,905,58,al='l',out=188.45,font='Film Italic'),L.line(56,t,1824,905,58,al='r',out=192.6,font='Film Italic'),L.line(57,t,960,870,84,out=203.2),L.line(58,t,960,975,92,out=203.2),L.line(59,t,960,870,84,out=210.4),L.line(60,t,960,975,92,out=210.4),L.line(61,t,960,895,84,out=217.7,shade=1.3),L.line(62,t,960,1000,92,out=217.7,shade=1.3),L.line(63,t,960,150,84,out=224.2,shade=1.9)); return s
 def _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt):
     """our planet is one light on the great tree: the other worlds, the light that jumps from one to the next, and the tree itself. d: the distance in the measure this was tuned in"""
     e=s.env; cam=s.cam; tr=lighttree(); CP=np.array([0,-RB,0]); br=lg(260,1200,d); wk=lg(160,330,d); n_=len(od); rank=np.empty(n_,int); rank[od]=np.arange(n_); t0=204.43+(np.log2(rank+1)/math.log2(n_))**1.35*8.9; hot=np.exp(-np.maximum(t-t0,0)/.45)*(t>t0); on=.14+.86*np.clip((t-t0)/.2,0,1); wv=.2*pulse(t,.35,1)*pk; lift=np.exp(-((((t-213.33)/.89)%2.)*3.0-.4-tr.gp[:,1])**2/.35)*pk*(t<218.6)
@@ -125,15 +137,15 @@ def _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt):
         if u<=0 or d>7000: continue
         src=src0 if k<9 else LW[od[(k*7)%9]]; b=LW[i]; mid=(src+b)/2+np.array([0,.30*np.linalg.norm(b-src),0]); m=22; v=np.linspace(0,1,m)[:,None]; P=src*(1-v)**2+2*mid*v*(1-v)+b*v**2; h=np.exp(-np.abs(v[:,0]-u)*7)*(u<1)+(.16 if u>=1 else .10); h=h*(v[:,0]<=u)*clamp((7000-d)/3000); c=np.outer(h,(5.5,3.2,1.2)); s.lines.append(np.c_[P[:-1],P[1:],c[:-1],c[1:],np.full(m-1,.0011*D),np.full(m-1,1.)].astype(f4))
     if t>205.9:                                        # the great tree itself
-        a=lg(2600,9000,d); wd=lg(1700,5200,d); g=.40+.80*eio(lin(206.6,211.5,t)); wood=gmat(TN.MATS['bark'],g=1.2,gw=.05,nscale=3.,rim=.7*wd,tint=tuple(np.array((1.0,.92,.88))*wd)); wood[0]=int(wood[0])|STRAIGHT; lf=gmat(TN.MATS['leaf'],g=g,gw=.05,wamp=0.,em=.02+.05*pk+.02*pk*pt,tint=(.80+.30*pk,.77+.26*pk,.75+.20*pk)); lf[0]=int(lf[0])|STRAIGHT
+        a=lg(2600,9000,d); wd=lg(1700,5200,d); g=.40+.80*eio(lin(206.6,211.5,t)); wood=gmat(TN.MATS['bark'],g=1.2,gw=.05,nscale=14./KT,rim=.7*wd,tint=tuple(np.array((1.0,.92,.88))*wd)); wood[0]=int(wood[0])|STRAIGHT; lf=gmat(TN.MATS['leaf'],g=g,gw=.05,wamp=0.,em=.02+.05*pk+.02*pk*pt,tint=(.80+.30*pk,.77+.26*pk,.75+.20*pk)); lf[0]=int(lf[0])|STRAIGHT
         if d>1900: s.draw(tr.wood,Mt,wood,static=True)
         e.gap=(*eye,650*QK,1900*QK) if t<213.6 else (0,0,0,0,0); s.draw(tr.leaf,Mt,lf)
         for tb in (213.33,215.10,216.87):
             b=t-tb
             if 0<b<1.78 and t<218.64: th=np.arange(1000)/1000*TAU; R_=(1.2+6.6*eout(b/1.78,1.8))*KT; c0=Mt[:3,3]+np.array([0,4.2*KT,0]); s.parts.append(parts(c0+np.outer(np.cos(th)*R_,cam.R)+np.outer(np.sin(th)*R_,cam.U),np.array([2.6,1.55,.58])*sm(0,.22,b)*(1-b/1.78)**1.3,(.026+.030*b)*KT))
-        e.light(tc+np.array([0,-.2*KT,.3*KT]),np.array([1.,.62,.28])*2.2e6*QK*QK*(.35+.9*pk+.35*pk*pt),.5*KT,0.,6*KT)
-        from sc_a import _roots
-        rp=.35+.70*pk+.06*pk*pulse(t,.4,1); rg=eio(lin(208.6,211.2,t)); rt=mat(g=1.25*rg+.002,gw=.05,em=(.05+.16*rp)*a*sm(208.6,209.6,t),flags=NOSH|STRAIGHT,rim=0,tint=(1.,.9,.75)); s.draw(memo('roots',_roots),T(Mt[:3,3]+np.array([0,.12*KT,0]))@RY(math.atan2(dr[0],dr[2]))@S(1.18*KT,1.05*KT,1.0*KT),rt)
+        e.light(Mt[:3,3]+np.array([0,1.6*KT,.3*KT]),np.array([1.,.62,.28])*2.2e6*QK*QK*(.35+.9*pk+.35*pk*pt),.5*KT,0.,6*KT)
+        e.light(Mt[:3,3]+np.array([0,2.0*KT,0])+nrm(dr*[1,0,1])*1.9*KT,np.array([1.,.60,.28])*1.5e6*QK*QK*(.5+.6*pk)*wd,.5*KT,0.,5*KT) # the crown's own lights on the upper trunk, which it shades
+        rp=.35+.70*pk+.06*pk*pulse(t,.4,1); rg=eio(lin(208.6,211.2,t)); rt=mat(g=1.25*rg+.002,gw=.05,em=(.05+.16*rp)*a*sm(208.6,209.6,t),flags=NOSH|STRAIGHT,rim=0,tint=(1.,.9,.75)); s.draw(memo('lightroots',lightroots),Mt,rt)
         n=900; r=memo('kr',lambda:rnd(205).uniform(0,1,(n,5))); b=(t*.07*(1+r[:,0])+r[:,1])%1; th=r[:,2]*TAU+t*.1; rr=(.3+3.6*r[:,3])*KT; s.parts.append(parts(Mt[:3,3]+np.c_[np.cos(th)*rr,b*6.4*KT,np.sin(th)*rr],np.outer(np.sin(b*math.pi)*(.3+r[:,4])*a*pk,(3.4,2.0,.75)),.016*KT))
 
 # ================================================================ and one of them lands in your hands (218.6 - 226)

@@ -26,8 +26,9 @@ def _bough():
     for k,s in enumerate(np.linspace(.16,.965,17)):
         i=int(s*69); d=nrm((B[min(i+1,69)]-B[i-1])*9+np.array([r.normal(-.05,.30),(-1. if k%3 else .85)*r.uniform(.55,1.),r.normal(.05,.50)])); l=r.uniform(.42,.80)*(1.05-.42*s); u=np.linspace(0,1,16)[:,None]; twig(B[i]+d*l*u+np.array([0,-.34*l,0])*u**2+np.c_[.018*np.sin(u*7+k),0*u,.018*np.cos(u*6+k*2)],.017*(1.2-.5*s))
     i=47; u=np.linspace(0,1,16)[:,None]; twig(B[i]*(1-u)+tip*u+np.c_[.05*np.sin(u*math.pi),0*u,.03*np.sin(u*math.pi)],.013); return merge(W),rows(L,np.array(C)),np.array(D),tip
+DIVE=.95                                              # how far the roots of the tree of light reach down
 def lighttree():
-    """the tree of light, out of focus behind the bough: the same tree that carries the little planet at the end"""; return memo('worldtree',lambda:VG.BigTree(seed=3,gold=1.,n=170000,size=.098,fine=True))
+    """the tree of light, out of focus behind the bough: the same tree that carries the little planet at the end"""; return memo('worldtree',lambda:VG.BigTree(seed=3,gold=1.,n=170000,size=.098,fine=True,dive=DIVE,moss=0.))
 TF=8.27
 @shot(0,bar(4))
 def s1a(t):
