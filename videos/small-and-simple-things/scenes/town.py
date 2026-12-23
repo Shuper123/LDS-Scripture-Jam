@@ -181,6 +181,9 @@ def _roadmesh(snow=False):
         x0,x1,z0,z1=pts; nx,nz=int((x1-x0)/st)+2,int((z1-z0)/st)+2; X,Z=np.meshgrid(np.linspace(x0,x1,nx),np.linspace(z0,z1,nz),indexing='ij'); Y=H(X,Z)+.030; q=fbm(X*.3,Z*.3,0*X,4)[...,None]; c=(col('#bcae9e')*(1-q)+col('#cabcae')*q)*(.80+.32*fbm(X*1.1,Z*1.1,0*X+5,3)[...,None]); c=c*.35+np.array([.72,.78,.90])*.65 if snow else c; K.add(k,Mesh(vtx(np.stack([X,Y,Z],-1).reshape(-1,3),(0,1,0),c.reshape(-1,3),pools(X,Z).ravel()),grid_faces(nx,nz)[:,::-1]))
     paved((-9.2,26.6,84.9,101.4)); paved((-5.95,5.95,55.,84.9)); paved((-5.95,5.95,101.4,137.)); paved((-9,9,137.,146.4)); zz=np.linspace(56,136,82); [K.add('kerb',LM.kerb(np.c_[0*q+x,H(0*q+x,q)+.04,q])) for x in (-3.42,3.42) for q in (zz[zz<84.6],zz[zz>101.6])]; return K.done()
 def roadsm(snow=False): return memo(('town_roadmesh',snow),lambda:_roadmesh(snow))
+def _lakemesh():
+    """the surface of the lake and of the river that leaves it, in squares small enough to meet without a seam"""
+    x=np.arange(-240,481,40.); z=np.arange(120,381,20.); X,Z=np.meshgrid(x,z,indexing='ij'); return Mesh(vtx(np.stack([X,0*X,Z],-1).reshape(-1,3),(0,1,0),(1.,.62,.26)),grid_faces(len(x),len(z))[:,::-1].copy())
 def _streammesh():
     P=_smooth(STREAM,260); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; u=np.linspace(-1,1,4); X=P[:,0:1]+s[:,0:1]*u*3.0; Z=P[:,1:2]+s[:,1:2]*u*3.0; yc=H(P[:,0],P[:,1])+.85; yc=np.convolve(np.r_[[yc[0]]*4,yc,[yc[-1]]*4],np.ones(9)/9,'valid'); yc=np.maximum(yc,WATER+.02); q=fbm(X*.6,Z*.2,0*X,4)[...,None]; return Mesh(vtx(np.stack([X,np.repeat(yc[:,None],4,1),Z],-1).reshape(-1,3),(0,1,0),(.75+.6*q).reshape(-1,1)*np.ones(3)),grid_faces(len(P),4)[:,::-1])
 # ------------------------------------------------------------------ places
@@ -258,7 +261,7 @@ def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.
         elif k!='path' or arms: s.draw(m,I0,mat(flags=(VG.COBBLE if k=='cobble' else VG.MEADOW),namp=.85 if not snow else .4,nbump=.65,rim=.10,wrap=.3,em=pool,nscale=6. if k=='cobble' else 9.,g=-ys,gw=yc,tint=tuple(nt_ if k!='cobble' or snow else np.array([1,1,1.])*(1-night)+np.array([.42,.48,.66])*night)),static=True)
     if mount and 'mount' not in skip: s.draw(memo('town_mount',lambda:LM.mountains()),I0,gmat(MATS['rock'],tint=mtint if mtint is not None else tuple(np.array([1,1,1.])*(1-night)+np.array([.62,.68,.86])*night)),static=True)
     s.draw(sp['stream'],I0,gmat(MATS['water'],tint=mixc('#4f9fc0','#1c3f66',night)),static=True)
-    if water: s.draw(memo('town_water',lambda:Mesh(vtx([(-2400,0,-700),(2400,0,-700),(0,0,2600)],(0,1,0),(1.,.62,.26)),[(0,2,1)])),one(P.M@T(0,WATER,230.)),mat(flags=WATER_|NOSH,em=0.),static=True); s.env.watery=WATER-P.y
+    if water: s.draw(memo('town_water',_lakemesh),one(P.M@T(0,WATER,0)),mat(flags=WATER_|NOSH,em=0.),static=True); s.env.watery=WATER-P.y
     if town:
         for w,m,I,tn,*xz in memo(('town_lod',key),lambda:_lodrows(P,track,snow,hi,mid)):
             if w=='dot': s.draw(m,I,mat(namp=.25,nscale=3,nbump=.15,rim=.15,wrap=.45),static=True)

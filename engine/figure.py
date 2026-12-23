@@ -150,10 +150,12 @@ def hair(sk,style,c,hatted=False):
             q=sk.on([tgt],.09)[0][0]; H.P.append(lathe([(.12,-.05),(.165,-.03),(.168,.03),(.12,.05)],18,'#f2c45a').xf(T(q)@RX(-1.25)))
             for i in range(11): a=i*2.4; o=_d(math.cos(a),math.sin(a)*.5,0)*.13*math.sqrt(i/11); L=r.uniform(.85,1.15); H.add(bez([q+o*.5,q+o*1.4+_d(0,.02,-.22),q+o*1.7+_d(r.uniform(-.05,.05),-.42*L,-.34),q+o*.7+_d(r.uniform(-.06,.10),-.92*L,-.22)],12),.115*np.sin(np.linspace(.6,math.pi-.10,12)),.095*np.sin(np.linspace(.6,math.pi-.10,12)),(0,0,1),8,1.,1.25)
     elif style=='bob':
-        H.cap(front(lambda x:.56-.50*np.abs(x)**1.5,.06),.05,lo=-.55)
+        H.cap(front(lambda x:.56-.50*np.abs(x)**1.5,.06),.075,tone=.92,lo=-.55)
         for s in (-1,1):
+            for f in np.linspace(72,198,9): # a lower layer fills the partings between the outer locks
+                a=math.radians(f); g=math.radians(66+(f-64)/142*9*12.6); lay(_d(s*.05+.08,math.sin(a),math.cos(a)),_d(s*math.sin(g),-.56,math.cos(g)*.98),.200,.080,.045,.050,s*.03,14,(.70,.45),tone=.94,end=.01,tip=1.12)
             for i,f in enumerate(np.linspace(64,206,10)):
-                a=math.radians(f); g=math.radians(66+i*12.6); e=_d(s*math.sin(g)*1.,-.60,math.cos(g)*.98); lay(_d(s*.05+.10,math.sin(a),math.cos(a)),e,.185,.090,.075,.075,s*.03,14,(.55,.42),tone=1+.06*(i%2),end=.02,tip=1.18)
+                a=math.radians(f); g=math.radians(66+i*12.6); e=_d(s*math.sin(g)*1.,-.60,math.cos(g)*.98); lay(_d(s*.05+.10,math.sin(a),math.cos(a)),e,.205,.090,.075,.075,s*.03,14,(.62,.45),tone=1+.06*(i%2),end=.02,tip=1.18)
         for q,w,t in ((_d(-.52,.44,.74),.17,1.15),(_d(-.80,.24,.58),.17,1.05),(_d(-.94,-.06,.40),.16,1.0)): lay(_d(.16,.82,.56),q,w,.095,.085,.080,.14,13,(.5,.18),tone=t)
         lay(_d(.18,.82,.54),_d(.84,.22,.55),.16,.09,.085,.07,-.12,12,(.5,.2),tone=1.1); lay(_d(.20,.84,.50),_d(.95,-.10,.38),.16,.09,.080,.06,-.10,12,(.5,.25))
     elif style=='long':
