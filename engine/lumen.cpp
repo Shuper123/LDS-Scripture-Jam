@@ -43,7 +43,8 @@ static float bendc(const GEnv&e,float&X,float&Y,float&Z){ // the same curling as
 static void render_view(const GView&v,const GEnv&e,const GShadow&ks,const GShadow&as,float* Z,u32* V,float* out,int pass,float* rf,int rWw,int rHh,vector<GMat>&mats){ size_t P=(size_t)v.W*v.H; fillf(Z,P,0.f); memset(V,0,P*4); size_t nv=NV,nt=NT;
   sx.need(NV+64);sy.need(NV+64);rw.need(NV+64); project((int)NV,wx.p,wy.p,wz.p,v,sx.p,sy.p,rw.p);
   for(int k=0;k<ND;k++){ Draw&d=DR[k]; int fl=d.m.flags; if(pass==0&&(fl&4)) continue; if(pass==1&&(fl&(8|16))) continue; Mesh*m=MESH[d.mesh]; surv.need(m->nt+64);clipl.need(m->nt+64);
-    for(int q=0;q<d.nvis;q++){ u32 base=d.vb0+q*m->nv; int nc=0; int cull=(fl&1)?0:((pass==1)?-1:1); int ns=tri_setup(m->idx.data(),base,m->nt,sx.p,sy.p,rw.p,v.W,v.H,cull,surv.p,clipl.p,nc);
+    for(int q=0;q<d.nvis;q++){ u32 base=d.vb0+q*m->nv; int nc=0; int cull=(fl&1)?0:1; int ns=tri_setup(m->idx.data(),base,m->nt,sx.p,sy.p,rw.p,v.W,v.H,cull,surv.p,clipl.p,nc);
+      if(pass==1&&ns){ int k2=0; for(int i=0;i<ns;i++){ const u32*t=m->idx.data()+(size_t)surv.p[i]*3; if(std::max(wy.p[t[0]+base],std::max(wy.p[t[1]+base],wy.p[t[2]+base]))>e.watery) surv.p[k2++]=surv.p[i]; } ns=k2; }   // the mirror picture shows nothing that lies under water
       if(ns) raster(m->idx.data(),base,surv.p,ns,sx.p,sy.p,rw.p,v.W,v.H,Z,V,(u32)(d.tb0+q*m->nt)+1,true);
       if(nc){ for(int i=0;i<nc;i++){ size_t t0=nt; add_clipped(m,base,clipl.p[i],v,nv,nt,k); for(size_t t=t0;t<nt;t++){ u32 one=0; raster(tri.p+t*3,0,&one,1,sx.p,sy.p,rw.p,v.W,v.H,Z,V,(u32)t+1,true); } } } } }
   shade(v,e,ks,kmap.p,as,amap.p,V,Z,tri.p,tmat.p,mats.data(),sx.p,sy.p,rw.p,nrm.p,col.p,emv.p,ox.p,oy.p,oz.p,SKY[0],SKY[1],SKN,rf,rWw,rHh,psub.p,havep&&pass==0,subn,out); }

@@ -112,7 +112,13 @@ def lamppost(h=2.6,c='#2c2a44'):
 def lantern(c='#ffb65c',cap_='#5a3a34'):
     """paper lantern, centre at origin, ~.3 tall"""
     b=lathe([(.07,-.14),(.115,-.10),(.14,0),(.115,.10),(.07,.14)],16,cols=[col(c)*1.1,col(c)*1.25,col(c)*1.0,col(c)*.8,col(c)*.6],em=1.); return merge([b]+[lathe([(q+.004,y-.006),(q+.007,y),(q+.004,y+.006)],16,col(c)*.5,em=.5) for y,q in ((-.07,.127),(0,.14),(.07,.127))]+[cyl(.075,.07,.025,12,cap_).xf(T(0,.14,0)),cyl(.07,.075,.025,12,cap_).xf(T(0,-.165,0)),tube(np.c_[ring(9,.05)[:5],np.zeros(5)]+np.array([0,.165,0]),.006,5,cap_)])
-def skylantern(c='#ffae52'):
-    pr=[(.15,0),(.19,.12),(.215,.30),(.20,.42),(.12,.50),(0,.52)]; return merge([lathe(pr,12,cols=[col(c)*1.6,col(c)*1.3,col(c)*.95,col(c)*.7,col(c)*.5,col(c)*.42],em=1.),lathe([(.155,-.012),(.16,0),(.155,.012)],12,'#7a4a2a')])
+def skylantern(c='#ffb052',lo=False):
+    """a paper lantern that floats: eight paper panels over thin ribs, a cane hoop below with a little flame on crossed wires. The paper is brightest round the flame. lo: a plain one for the distance"""
+    n,rw=(40,16) if not lo else (12,7); pr=np.array([(.152,0),(.172,.06),(.190,.13),(.206,.21),(.214,.29),(.212,.36),(.198,.42),(.165,.468),(.110,.498),(.050,.512),(0,.516)]); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(pr,axis=0),axis=1))]; u=np.linspace(0,1,rw); u=u if lo else np.sort(np.r_[u,.018]); m=len(u); R=np.interp(u*L[-1],L,pr[:,0]); Y=np.interp(u*L[-1],L,pr[:,1]); th=np.arange(n)/n*TAU; A,U=np.meshgrid(th,u,indexing='ij'); sm_=np.abs(np.sin(A*4)); seam=(1-np.clip(sm_/.30,0,1))**1.5 if not lo else 0*A
+    k=np.clip(U*6,0,1); r=R[None]*(1+(.020*np.minimum(sm_*1.6,1)-.012-.022*seam)*k) if not lo else R[None]+0*A; X,Z=np.cos(A)*r,np.sin(A)*r; Yg=np.broadcast_to(Y[None],X.shape); f=fbm(X*9+3,Yg*7,Z*9,4)-.5; hot=np.exp(-((Yg-.10)/.17)**2); br=(.40+.66*hot+.30*np.exp(-((Yg-.30)/.16)**2))*(1-.42*seam)*(1+.42*f); g=np.clip(hot*1.1,0,1)[...,None]
+    c_=(col(c)*np.array([1.,.74,.52])*(1-g)+np.array([1.,.58,.19])*g)*br[...,None]; q=np.stack([X,Yg,Z],-1); b=Mesh(vtx(q.reshape(-1,3),(0,1,0),c_.reshape(-1,3),em=1.),grid_faces(n,m,True)); _renorm(b); o=(b.V[:,3:6]*(b.V[:,:3]-[0,.25,0])).sum(1).mean()
+    if o<0: b.V[:,3:6]*=-1; b.F=b.F[:,::-1].copy()
+    if lo: return merge([b,lathe([(.155,-.012),(.16,0),(.155,.012)],12,'#7a4a2a')])
+    h=lathe([(.148,-.009),(.159,-.006),(.164,0),(.159,.006),(.148,.009)],30,'#8a5a34'); w=[tube(np.array([[-.15,0,0],[0,-.012,0],[.15,0,0]]),.0028,5,'#4a3a34').xf(RY(a)) for a in (.4,.4+math.pi/2)]; inn=b.xf(S(.985)); inn.V[:,3:6]*=-1; inn.V[:,6:9]*=np.array([1.25,1.2,1.1]); inn.F=inn.F[:,::-1].copy(); return merge([b,inn,h]+w+[cyl(.030,.034,.030,14,'#e8d8c0').xf(T(0,-.020,0)),sphere(.020,12,9,(1.6,1.05,.42),em=2.6).xf(T(0,.052,0)@S(1,1.9,1))])
 def cotton(seed=0,n=10): return puff(n,seed,'#ffffff',.62,1.15)
 SKY0={}
