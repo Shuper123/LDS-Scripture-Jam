@@ -303,7 +303,7 @@ MATS['snow']=mat(flags=TWO,wrap=.6,rim=.35,namp=.06,nscale=8)
 def barktube(P,rad,birth,seg=40,seed=0,c1='#5a3a2c',c2='#a87a58',depth=.10,flare=0.):
     """a trunk or a heavy limb with deep, twisting ridges of bark"""
     P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; n=max(int(L[-1]/.055),12); s=np.linspace(0,L[-1],n); from scipy.interpolate import CubicSpline
-    C=np.c_[[CubicSpline(L,P[:,k])(s) for k in range(3)]].T; R=np.interp(s,L,rad); R=R*(1-.55*np.clip((s/L[-1]-.86)/.14,0,1)**2) if flare>0 else R; B=np.interp(s,L,birth); m=tube(C,R,seg,(1,1,1),B); th=np.repeat(np.arange(seg)/seg*TAU,n); y=np.tile(s,seg); ct=m.cen.copy(); N=(m.V[:,:3]-ct)/np.maximum(np.tile(R,seg),1e-6)[:,None]; k=max(int(round(R[0]*TAU/.085)),5)/TAU
+    C=np.c_[[CubicSpline(L,P[:,k])(s) for k in range(3)]].T; R=np.interp(s,L,rad); R=R*(1-.30*np.clip((s/L[-1]-.90)/.10,0,1)**2) if flare>0 else R; B=np.interp(s,L,birth); m=tube(C,R,seg,(1,1,1),B); th=np.repeat(np.arange(seg)/seg*TAU,n); y=np.tile(s,seg); ct=m.cen.copy(); N=(m.V[:,:3]-ct)/np.maximum(np.tile(R,seg),1e-6)[:,None]; k=max(int(round(R[0]*TAU/.085)),5)/TAU
     q=th+.35*np.sin(y*.9+seed)+.16*y; a=np.cos(q)*k,np.sin(q)*k; f=fbm(a[0]*1.0+seed*3.1,a[1]*1.0,y*.55+seed,4); f2=fbm(a[0]*2.6+seed,a[1]*2.6,y*1.5+seed*2,3); rg=1-np.abs(2*f-1)*2.2; rg=np.clip(rg,0,1)**.8; h=rg*.75+f2*.45; d=(h-.55)*depth*2
     if flare>0: e=np.exp(-y/(.62*R[0]/.62+.2)); d=d+flare*e*(np.maximum(np.cos(th*3.5+seed*1.3+.6*np.sin(th)),0)**1.6+.10)
     rr=np.tile(R,seg)*(1+d); m.V[:,:3]=ct+N*rr[:,None]; _renorm2(m,seg,n); g=np.clip(h*.95,0,1)[:,None]; m.V[:,6:9]=col(c1)*(.42+.40*g)*(1-g)+col(c2)*(.55+.55*g)*g; return m
@@ -315,6 +315,8 @@ class BigTree:
         t=Tree(seed=seed,H=H,R0=R0,leaves=10,lights=lights,**k); s.t=t; r=rnd(seed+70); Q=t.nodes; m=len(Q); ctr=np.array([0,np.percentile(Q[:,1],45),0]); R=np.percentile(np.linalg.norm((Q-ctr)*[1,1.15,1],axis=1),92); b0=np.zeros(m); i=r.randint(0,m,n); u=r.normal(0,1,(n,3)); u/=np.linalg.norm(u,axis=1,keepdims=True); q=.25*H/5.2*r.uniform(.35,1.15,(n,1))**.6; P=Q[i]+u*q*np.array([1.15,.80,1.15]); out=(P-ctr)/R; N=u*.62+out*.95+np.array([0,.20,0]); y=np.clip((P[:,1]-Q[:,1].min())/(Q[:,1].max()-Q[:,1].min()),0,1); d=np.clip(np.linalg.norm(out,axis=1),0,1.2); cl=r.normal(0,.13,m)[i]
         W=[]
         for j,(P_,R_,dep,b_) in enumerate(t.tubes):
+            if dep==1: # the heavy limbs start well inside the trunk, so no joint shows
+                d_=P_[1]-P_[0]; P_=np.r_[[P_[0]-np.array([d_[0]*.10,.42*H/5.2,d_[2]*.10])],P_]; R_=np.r_[R_[0]*1.18,R_[0]*1.12,R_[1:]]; b_=np.r_[b_[0],b_]
             if dep<=2: W.append(barktube(P_,R_,b_/t.maxl,[52,30,20][dep],j+seed,depth=[.105,.095,.08][dep],flare=.50 if dep==0 else 0.))
             else: W.append(tube(P_,R_,max(5,10-dep),birth=b_/t.maxl,cols=['#7a5642']*len(P_)))
         for j,(P_,R_,b_) in enumerate(t.rootl): W.append(barktube(P_,R_,b_,20,j+40+seed,depth=.09))
@@ -346,4 +348,7 @@ def bunting(a,b,sag=.5,n=14,seed=0):
     a,b=np.asarray(a,float),np.asarray(b,float); u=np.linspace(0,1,n*3+1); P=a+(b-a)*u[:,None]; P[:,1]-=sag*4*u*(1-u); d=nrm((b-a)*[1,0,1]); K=Kit(); K.add('iron',tube(P,.007,4,'#e8dcc8')); cs=['#e8584a','#f2b83a','#4a9ab8','#fff2dc','#6fb06a','#e88aa0']; V=[];F=[]
     for i in range(n): p,q=P[i*3],P[i*3+2]; m=(p+q)/2-np.array([0,.30,0]); k=len(V)*3; V.append(vtx([p,q,m],np.cross(d,[0,1,0]),cs[(i+seed)%6],0.,[0,0,1])); F.append((k,k+1,k+2))
     K.add('cloth',Mesh(np.concatenate(V),F)); return K.done()
+def xfi(I,M):
+    """apply a matrix to instance rows"""
+    M=np.asarray(M); A=np.zeros((len(I),4,4)); A[:,:3]=I[:,:12].reshape(-1,3,4); A[:,3,3]=1; o=I.copy(); o[:,:12]=(M@A)[:,:3].reshape(-1,12); return o
 def _tinted(I,c): o=np.array(I,f4); o=o if o.ndim==2 and o.shape[1]==16 else inst(o); o=o.copy(); o[:,12:15]*=c; return o

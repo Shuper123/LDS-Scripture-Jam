@@ -1,4 +1,5 @@
 from film import *
+import town as TN
 # ================================================================ 1. the light lets go  (0 - 8.5)
 def _cosmos():
     def f(d):
@@ -62,25 +63,32 @@ def put_trees(s,P,curv=CURV,tint=(1,1,1),mt=None):
     for k in range(3):
         q=P[P[:,4]==k]; I=memo(('tr',id(P),k),lambda:insts(q[:,:3],q[:,3]*(.8 if k==2 else 1),q[:,0],tint)); s.draw(pn[k],I,gmat(PAPER if mt is None else mt,curv=curv),static=True)
 T0B=bar(4); T1B=12.02
-def clear_path(q):
-    """keep only clouds that the falling camera passes at a comfortable distance"""
-    v=1-np.linspace(0,1,160); P=np.c_[9*v**2*np.sin(2.2*v+.3)+.6,.4+165*v**1.55+1.,26*v**1.6+3.]; d=np.min(np.linalg.norm(q[:,None,:3]-P[None],axis=2),axis=1); return q[d>q[:,3]*1.15+13.]
+def fallp(v):
+    """where the light is on its way down (v 1 -> 0): in from over the lake, up Main Street, onto the hill"""
+    v=np.asarray(v,float); return np.stack([15*v**2*np.sin(2.4*v+.3),.05+150*v**1.55,158*v**1.42],-1)
+def _clouds():
+    r=rnd(4); n=150; q=np.c_[r.uniform(-120,120,n),r.uniform(48,140,n),r.uniform(-70,190,n),r.uniform(6,15,n),r.randint(0,3,n)]; P=fallp(np.linspace(0,1,160)); C_=P+np.c_[1.2+0*P[:,0],2.4+0*P[:,0],3.6+0*P[:,0]]; d=np.min(np.linalg.norm(q[:,None,:3]-C_[None],axis=2),axis=1); q=q[d>q[:,3]*1.25+13.]; v=np.array([-14.*0,-40.,-70.]) # keep the hill in sight
+    k=[]
+    for p in q: # no cloud between the falling camera and the hill
+        u=C_[60:]; w=np.array([0,0,-14.])-u; L=np.linalg.norm(w,axis=1); f=np.clip(((p[:3]-u)*w).sum(1)/L**2,0,1); k.append(np.min(np.linalg.norm(u+w*f[:,None]-p[:3],axis=1))>p[3]*1.2+7)
+    return q[np.array(k)]
 @shot(T0B,T1B,12)
 def s1b(t):
-    land,H_,P=memo('nland',_nightland); u=(t-T0B)/(T1B-T0B); y=.4+165*(1-u)**1.55*(1-.0*u); x=9*(1-u)**2*math.sin(2.2*(1-u)+.3); z=26*(1-u)**1.6; p=np.array([x,y,z])
-    d=lerp(3.6,2.5,u); cam=Cam(p+np.array([.9*(1-u)+.2,1.25+1.1*(1-u),d]),p+np.array([0,-.35-1.5*(1-u)**.7*1.2,-.8]),lerp(62,44,eio(u)),roll=.16*(1-u)*math.sin(u*5),focus=d,ap=0.); cam=Cam(cam.eye+shake(t,.03*(1-u)),cam.tgt,cam.fov,cam.roll,d)
-    e=Env(keydir=nrm((.40,.85,.25)),keycol=(.30,.38,.80),sky=(.085,.11,.24),gnd=(.03,.03,.06),rimcol=(.16,.22,.45),shc=(p[0],0,p[2]-40),shr=95,shn=1536,aor=60,skyA=night_sky(),fogd=.0013,fogcol=(.07,.095,.20),fogsun=(.12,.15,.27),curvx=0,curvz=0,aon=512)
-    s=Shot(cam,e,exposure=1.0,bloom=.5,vig=.5); s.draw(land,I4,gmat(GROUND,curv=CURV,nscale=.5),static=True); put_village(s,H_,1.3); put_trees(s,P)
-    ct=memo('cottons',lambda:[cotton(i,11) for i in range(3)]); r=memo('cloudpos',lambda:(lambda r:clear_path(np.c_[r.uniform(-55,55,70),r.uniform(22,150,70),r.uniform(-75,34,70),r.uniform(4,10,70),r.randint(0,3,70)]))(rnd(4)))
-    for k in range(3): q=r[r[:,4]==k]; s.draw(ct[k],insts(q[:,:3],q[:,3],q[:,0],(.60,.66,.86)),mat(flags=NOKEY,rim=.25,wrap=.9,aok=.25),static=True)
-    s.parts.append(stars(t,900,3,700,eye=cam.eye)); n=70; tt=t-np.arange(n)*.016; uu=np.clip((tt-T0B)/(T1B-T0B),0,1); tr=np.c_[9*(1-uu)**2*np.sin(2.2*(1-uu)+.3),.4+165*(1-uu)**1.55,26*(1-uu)**1.6]; k=np.exp(-np.arange(n)*.05)*(tt>T0B-.3); rr=memo('trj',lambda:rnd(1).normal(0,1,(n,3))); s.parts.append(parts(tr+rr*.05*np.arange(n)[:,None]**.5*.4,np.outer(k,(7,3.8,1.2)),.07*np.exp(-np.arange(n)*.02)))
+    P=TN.place('hill'); u=(t-T0B)/(T1B-T0B); v=1-u; p=fallp(v); d=lerp(3.6,2.5,u); eye=p+np.array([.9*v+.2,1.25+1.1*v,d]); tg=p*(1-.30*v)+np.array([0,-.35-2.2*v**.7,-.8-9*v]); cam=Cam(eye+shake(t,.03*v),tg,lerp(60,44,eio(u)),roll=.13*v*math.sin(u*5),focus=d,ap=0.)
+    e=TN.nice(Env(keydir=nrm((-.45,.75,.35)),keycol=(.36,.44,.90),sky=(.075,.095,.215),gnd=(.03,.03,.055),rimcol=(.16,.22,.45),shc=(p[0]*.5,-8,p[2]*.5-10),shr=lerp(120,46,u),shn=4096,aor=70,skyA=night_sky(),fogd=.0014,fogcol=(.060,.080,.19),fogsun=(.10,.13,.25),aon=1024,wdeep=(.006,.014,.045),wshal=(.012,.028,.07)),lerp(1.6,.8,u))
+    s=Shot(cam,e,exposure=1.06,bloom=.48,vig=.45,knee=1.15); TN.draw(s,P,t,[(0,30,60),(0,3,3)],night=1.,barren=True,arms=False,tree=None,lamplight=0,hi=20,mid=80); TN.put_tower3(s,P)
+    ct=memo('cottons',lambda:[cotton(i,16) for i in range(3)]); r=memo('cloudpos',_clouds)
+    for k in range(3): q=r[r[:,4]==k]; s.draw(ct[k],insts(q[:,:3],q[:,3],q[:,0],(.62,.68,.90)),mat(flags=NOSH,rim=.35,wrap=.8,aok=.35,namp=.12,nscale=1.6,nbump=.10),static=True)
+    s.parts.append(stars(t,900,3,700,eye=cam.eye)); n=70; tt=t-np.arange(n)*.016; vv=1-np.clip((tt-T0B)/(T1B-T0B),0,1); tr=fallp(vv); k=np.exp(-np.arange(n)*.05)*(tt>T0B-.3); rr=memo('trj',lambda:rnd(1).normal(0,1,(n,3))); s.parts.append(parts(tr+rr*.05*np.arange(n)[:,None]**.5*.4,np.outer(k,(7,3.8,1.2)),.07*np.exp(-np.arange(n)*.02)))
     w=lin(T0B,T0B+.12,t)*1.; s.lines.append(np.array([[*tr[i],*tr[i+1],*(np.array([5,2.7,.8])*k[i]*w),*(np.array([5,2.7,.8])*k[i+1]*w),.05,1.] for i in range(n-1)],f4)); orb(s,p,.8,.055,.03,30.)
     s.ly=lambda L,t:None; return s
 # ================================================================ 3. the field of the wise
-def _fieldh(x,z): return .05*np.sin(x*1.3+.4)*np.cos(z*1.1)+.30*np.sin(x*.16+1)*np.cos(z*.14)*np.clip((np.hypot(x,z)-3)/10,0,1)-.035*np.exp(-(x*x+z*z)/.05)
+def _fieldh(x,z): r=np.hypot(x,z); k=np.clip((6.9-r)/1.6,0,1); return (.05*np.sin(x*1.3+.4)*np.cos(z*1.1)-.035*np.exp(-(x*x+z*z)/.05))*k-.055*(1-k)-.02*np.clip(r-7.,0,1)
 def _field(c1='#6f6679',c2='#8d8191'):
-    def cf(X,Y,Z,N): n=fbm(X*.5,Z*.5,0*X,5)[...,None]; m=np.abs(fbm(X*1.6+5,Z*1.6,0*X+3,4)-.5)[...,None]; return (hexc(c1)*(1-n)+hexc(c2)*n)*(.62+np.clip(m*9,0,.42))
-    return merge([terrain(_fieldh,-7,7,-7,7,150,150,cf),terrain(lambda x,z:_fieldh(x,z)-.03,-70,70,-80,40,120,120,cf)])
+    m=terrain(_fieldh,-7.4,7.4,-7.4,7.4,190,190,lambda X,Y,Z,N:TN.barrencol(X,Z+14.)); q=m.V[:,:3]; m.F=np.ascontiguousarray(m.F[(np.hypot(q[m.F][:,:,0],q[m.F][:,:,2]).max(1)<7.3)]); return m
+def hilltop(s,t,k=0.,green=False,fld=1.):
+    """the top of Tree Hill as it was before the tree: bare ground, the old tower, the valley all round. k: how far it has turned green"""
+    P=TN.place('hill'); tn=mixc((1,1,1),'#a8c08a',.6*k); TN.draw(s,P,t,[(0,1,3)],night=.55*(1-k),lit=.20*(1-k)+.05,barren=not green,arms=False,tree=None,lamplight=0,dock=False,water=True,gmatk=dict(tint=tn) if not green else {}); s.draw(memo('field',_field),I4,gmat(mat(flags=TN.VG.STRATA,namp=.55,nbump=.55,nscale=9.,rim=.12,wrap=.3),tint=tn if not green else '#a8c08a'),static=True)
 def drum(r,h,c='#a9a2b4',seed=0,fl=20):
     a=np.linspace(0,TAU,fl*4,endpoint=False); w=1-.045*np.abs(np.sin(a*fl/2))**.6; pr=[(0,0),(r*1.06,0),(r*1.08,.05),(r*1.06,.12),(r,.16),(r,h-.16),(r*1.06,h-.12),(r*1.08,h-.05),(r*1.06,h),(0,h)]; m=lathe(pr,fl*4,cols=[jit(c,rnd(seed),.03)]*10); ang=np.arctan2(m.V[:,2],m.V[:,0]); rr=np.hypot(m.V[:,0],m.V[:,2]); k=np.where((np.abs(rr-r)<.02*r),1-.05*np.abs(np.sin(ang*fl/2))**.5,1); m.V[:,0]*=k; m.V[:,2]*=k; return m
 def _tower():
@@ -93,12 +101,8 @@ def wiseturn(s,who,stand,x0,x1,t0,t1,z,a0,t):
     """he stands, then turns and walks off, easing from one pose into the other"""
     q=max(t-t0,0.); v=(x1-x0)/(t1-t0); x=x0+v*(q-.22*(1-math.exp(-q/.22))); m=eio(lin(0,.45,q)); d=1 if x1>x0 else -1; K=CAST[who]['k']; st=.30; p=walkp(abs(x-x0)/(4*st*K),st,.10,.35,.02,.04,face=stand.get('face','open')); yaw=a0+((d*math.pi/2-a0+math.pi)%TAU-math.pi)*m; M=T(x,float(_fieldh(x,z)),z)@RY(yaw); cast(who).draw(s,M,plant(mixp(stand,p,m),M,K,_fieldh))
 def dawn0(): return sky('dawn0',lambda d: grad(d,[(-.2,'#4a4460',.6),(0,'#a98fa6',.46),(.10,'#8078a2',.38),(.35,'#4a5488',.32),(1,'#222c58',.34)])+cosdir(d,(.6,.08,-1))**8*hexc('#f2a080')*.30)
-def field_env(**k): e=Env(keydir=nrm((.65,.30,-.40)),keycol=(.50,.46,.62),sky=(.135,.16,.27),gnd=(.05,.045,.065),rimcol=(.42,.40,.62),shc=(0,.5,-1),shr=5,fogd=.030,fogcol=(.17,.17,.25),fogsun=(.42,.28,.28),sund=nrm((.6,.08,-1)),skyA=dawn0()); e.__dict__.update(k); return e
-def put_tower(s,off=None,tint=1.,pos=(0,0,-14)):
-    for i,(m,y,h,r) in enumerate(memo('tower',_tower)):
-        M=T(pos[0],y,pos[2]); 
-        if off: M=M@off(i,y,h,r)
-        s.draw(m,M,STONE,static=off is None)
+def field_env(**k): e=Env(keydir=nrm((.65,.30,-.40)),keycol=(.50,.46,.62),sky=(.135,.16,.27),gnd=(.05,.045,.065),rimcol=(.42,.40,.62),shc=(0,.5,-3),shr=9,shn=3072,fogd=.0052,fogcol=(.20,.19,.29),fogsun=(.46,.31,.31),sund=nrm((.6,.08,-1)),skyA=dawn0(),wdeep=(.03,.04,.08),wshal=(.05,.06,.11)); e.__dict__.update(k); return TN.nice(e,.5)
+def put_tower(s,off=None): TN.put_tower3(s,TN.place('hill'),off)
 def pebbles(s,n=160,seed=3,R=6,c='#8a8294'):
     rk=memo('rocks',lambda:[rock(i,c) for i in range(3)]); 
     def mk(k): r=rnd(seed+k); a=r.uniform(0,TAU,n); q=.35+R*r.rand(n)**.7; x,z=q*np.cos(a),q*np.sin(a); return insts(np.c_[x,_fieldh(x,z)+.005,z],r.uniform(.012,.05,n)*(1+(r.rand(n)>.95)*2.2),r.uniform(0,6,n))
@@ -106,16 +110,16 @@ def pebbles(s,n=160,seed=3,R=6,c='#8a8294'):
 def seedm(): return memo('seedm',lambda: sphere(1,20,14,'#fff0c0',em=1.).xf(S(.030,.042,.030)))
 @shot(T1B,bar(8)-.46)
 def s2a(t):
-    u=t-T1B; cam=Cam((.40-.03*u,.17+.008*u,1.62-.06*u),(-.44,.50,-.5),40,focus=2.05,ap=.034); e=field_env(); s=Shot(cam,e,exposure=1.25,bloom=.5,vig=.5)
-    s.draw(memo('field',_field),I4,GROUND,static=True); put_tower(s); pebbles(s)
+    u=t-T1B; cam=Cam((.40-.03*u,.17+.008*u,1.62-.06*u),(-.44,.50,-.5),40,focus=2.05,ap=.034); e=field_env(); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15)
+    hilltop(s,t); put_tower(s); pebbles(s)
     bl=1+.10*math.sin(t*2.); land=hitd(t,12.05,.35); orb(s,(0,.05,0),.42*bl+1.0*land,.018,.012,4.); 
     look=.50-.1*sm(12.1,13.2,t); g=cast('girl'); g.draw(s,T(-.02,0,-.64)@RY(.10),dict(hip=-.40,lean=.30,head=(.34+.05*math.sin(t*1.2),-.05+.04*math.sin(t*.8),.07*math.sin(t*.9)),face='wow' if 12.15<t<13.25 else 'open',hL=(.22,.50,.34),hR=(-.22,.50,.34),nolegs=True))
     wisewalk(s,'wise',-3.6,4.6,12.0,16.4,-3.0,t,head=(.25,-.75,0)); wisewalk(s,'wise2',5.2,-3.8,12.2,16.8,-4.3,t,head=(.2,.8,0)); wisewalk(s,'wise',-6.8,2.4,12.0,17.0,-5.6,t)
     s.parts.append(dust(t,60,((-2,0,-3),(2,1.6,1)),6,(.9,.8,.9),.005)); s.ly=lambda L,t:(L.line(0,t,110,236,66,al='l',out=15.30),L.line(1,t,110,326,66,al='l',out=15.30)); return s
 @shot(bar(8)-.46,19.30)
 def s2b(t):
-    t0=bar(8)-.46; u=t-t0; cam=Cam((1.75-.10*u,.62,1.55-.05*u),(-.34,.50-.02*u,-.40),36,focus=2.5,ap=.034); e=field_env(shc=(-.3,.6,-1.2)); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.6,19.25,t)),bloom=.55,vig=.45+.3*sm(18.5,19.2,t))
-    s.draw(memo('field',_field),I4,GROUND,static=True); put_tower(s); pebbles(s)
+    t0=bar(8)-.46; u=t-t0; cam=Cam((1.75-.10*u,.62,1.55-.05*u),(-.34,.50-.02*u,-.40),36,focus=2.5,ap=.034); e=field_env(shc=(-.3,.6,-1.2)); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.6,19.25,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
+    hilltop(s,t); put_tower(s); pebbles(s)
     pl=sm(17.5,18.35,t); pr=sm(18.2,18.75,t); up=sm(15.5,15.95,t)*(1-sm(16.7,17.2,t)); sy=.05+.16*sm(16.4,17.2,t)*(1-pl)-.10*pr; pw=.55*(1-sm(18.45,19.1,t)); hp=(0,sy,-.02)
     if pw>.01: orb(s,(0,max(sy,.0)+.005,0.),pw*.8,.018,.012,4.)
     hy=lerp(.12,.05,pr); k=sm(16.0,16.6,t); hx=lerp(.16,.052+.05*pr,k); pos=np.array([-.02,0,-.64]); 
@@ -183,11 +187,11 @@ def sprout(s,g,t,M=I4,lit=1.,em=.12,fl=0,lv=None):
     return M@np.array([sw,h,0,1.])
 def alive_sky(k): return sky('alive',lambda d: grad(d,[(-.2,'#6a5a6a',.6),(0,'#ffc890',.80),(.08,'#f5a07c',.66),(.25,'#b07cae',.50),(.55,'#5a6cb6',.46),(1,'#2f4796',.44)])+cosdir(d,(.5,.12,-1))**10*hexc('#ffb870')*.45)
 def alive_env(k,**q):
-    m=lambda a,b:tuple(np.array(a)*(1-k)+np.array(b)*k); e=Env(keydir=nrm((.50,.34,-.62)),keycol=m((.5,.46,.62),(2.9,1.75,.90)),sky=m((.135,.16,.27),(.24,.27,.44)),gnd=m((.05,.045,.065),(.10,.10,.07)),rimcol=m((.42,.40,.62),(.9,.5,.3)),shc=(0,.6,-1),shr=6,fogd=lerp(.030,.011,k),fogcol=m((.17,.17,.25),(.36,.27,.31)),fogsun=m((.42,.28,.28),(.70,.40,.24)),sund=nrm((.5,.12,-1)),skyA=dawn0(),skyB=alive_sky(0),skymix=k,suncol=(1.7,.9,.38),sunhalo=.35*k,sunhp=22.); e.__dict__.update(q); return e
+    m=lambda a,b:tuple(np.array(a)*(1-k)+np.array(b)*k); e=Env(keydir=nrm((.50,.34,-.62)),keycol=m((.5,.46,.62),(2.9,1.75,.90)),sky=m((.135,.16,.27),(.24,.27,.44)),gnd=m((.05,.045,.065),(.10,.10,.07)),rimcol=m((.42,.40,.62),(.9,.5,.3)),shc=(0,.6,-3),shr=10,shn=3072,fogd=lerp(.0052,.0036,k),fogcol=m((.17,.17,.25),(.36,.27,.31)),fogsun=m((.42,.28,.28),(.70,.40,.24)),sund=nrm((.5,.12,-1)),skyA=dawn0(),skyB=alive_sky(0),skymix=k,suncol=(1.7,.9,.38),sunhalo=.35*k,sunhp=22.,wdeep=(.03,.04,.08),wshal=(.05,.06,.11)); e.__dict__.update(q); return TN.nice(e,.5)
 @shot(21.16,25.07)
 def s3b(t):
     u=t-21.16; k=sm(21.2,23.2,t); rad=wavef(t); dz=eio(lin(21.2,24.9,t)); a=-.35+.75*dz; R=lerp(1.0,3.7,dz); cam=Cam((math.sin(a)*R+.1,.16+1.0*dz,math.cos(a)*R),(0,.24+.42*dz,-.15-.5*dz),lerp(36,42,dz),focus=lerp(1.0,3.6,dz),ap=lerp(.02,.028,dz)); e=alive_env(k); s=Shot(cam,e,exposure=lerp(1.25,.86,k),bloom=lerp(.5,.36,k),vig=.4,contrast=1.07)
-    f=memo('field',_field); s.draw(f,I4,gmat(GROUND,tint=mixc((1,1,1),'#a8c08a',.6*k)),static=True); put_tower(s); pebbles(s); put_bloom(s,t,rad,face=True); g=sum(.26*elast(t-b,1.7,6) for b in (21.2,21.6,22.0,22.6) if t>b); tip=sprout(s,clamp(g,0,1.12),t); orb(s,tip[:3]+np.array([0,.03,0]),.58+.08*pulse(t,.35,1),.016,.012,5.)
+    hilltop(s,t,k); put_tower(s); pebbles(s); put_bloom(s,t,rad,face=True); g=sum(.26*elast(t-b,1.7,6) for b in (21.2,21.6,22.0,22.6) if t>b); tip=sprout(s,clamp(g,0,1.12),t); orb(s,tip[:3]+np.array([0,.03,0]),.58+.08*pulse(t,.35,1),.016,.012,5.)
     jm=lambda b:max(0,math.sin(math.pi*clamp((t-b)/.42)))*.20; j=sum(jm(b) for b in (22.81,23.27,23.73,24.19,24.65)); happy=t>22.7; ar=sm(22.6,22.9,t)
     cast('girl').draw(s,T(-.50-.22*eio(lin(21.9,23.4,t)),j,-.98+.2*eio(lin(21.9,23.4,t)))@RY(.45-.1*ar),dict(hip=-.38*(1-ar)-.03,lean=.22*(1-ar),head=(.18*(1-ar)-.12*ar,.1,.08*math.sin(t*6.8)*ar),face='happy' if happy else 'wow',hL=(lerp(.2,.46,ar),lerp(.55,1.34,ar),lerp(.3,.06,ar)),hR=(-lerp(.2,.46,ar),lerp(.55,1.34,ar),lerp(.3,.06,ar)),nolegs=ar<.04))
     n=200; r=memo('polr',lambda:(rnd(2).uniform(0,TAU,n),rnd(3).rand(n),rnd(4).uniform(.4,1.5,n))); q=.25+r[1]**.5*rad*1.05; P=np.c_[np.cos(r[0])*q,.1+((t*.35*r[2]+r[1]*3)%1.6)*.9,np.sin(r[0])*q]; s.parts.append(parts(P,np.outer(sm(.3,2.4,rad)*np.sin(np.clip(((t*.35*r[2]+r[1]*3)%1.6)/1.6,0,1)*math.pi),(2.6,1.7,.6)),.008))
@@ -195,10 +199,10 @@ def s3b(t):
 CRK=[25.11,26.02,26.94]
 @shot(25.07,28.12)
 def s4(t):
-    u=t-25.07; rad=20.; amp=sum(hitd(t,b,.16) for b in CRK)*.05; cam=Cam(np.array([-3.4+.25*u,1.05+.1*u,3.2-.2*u])+shake(t,amp),(-.2,3.9+.1*u,-9.5),50,focus=10,ap=.03); e=alive_env(1.,shc=(0,4,-12),shr=10.5,shn=2048); s=Shot(cam,e,exposure=.80,bloom=.34,vig=.42,contrast=1.08); f=memo('field',_field); s.draw(f,I4,gmat(GROUND,tint='#a8c08a'),static=True); put_bloom(s,t,rad)
+    u=t-25.07; rad=20.; amp=sum(hitd(t,b,.16) for b in CRK)*.05; cam=Cam(np.array([-3.4+.25*u,1.05+.1*u,3.2-.2*u])+shake(t,amp),(-.2,3.9+.1*u,-9.5),50,focus=10,ap=.03); e=alive_env(1.,shc=(0,4,-12),shr=10.5,shn=2048); s=Shot(cam,e,exposure=.80,bloom=.34,vig=.42,contrast=1.08); hilltop(s,t,1.,True); put_bloom(s,t,rad)
     g=.15*elast(t-CRK[0],1.6,5)+.35*elast(t-CRK[1],1.6,5)+.62*elast(t-CRK[2],1.5,4.5); r=memo('twr',lambda:rnd(5).uniform(-1,1,(9,5)))
     def off(i,y,h,rr): q=r[i]; return T(q[0]*.62*g*(i>0),(.42*i+.15)*g*(i>0),q[1]*.5*g*(i>0))@RZ(q[2]*.16*g*(i>0))@RX(q[3]*.12*g*(i>0))@RY(q[4]*.4*g)
-    put_tower(s,off); tr=memo('vine',lambda:Tree(seed=9,H=13.5,R0=.62,levels=5,leaves=9000,lights=300,spread=.55,up=.25,first=4)); gg=clamp(.18+.22*eout(lin(25.1,25.9,t))+.25*eout(lin(26.0,26.8,t))+.40*eout(lin(26.9,27.8,t)),0,1.); s.draw(tr.mesh,T(0,-.1,-14),gmat(WOOD,g=gg,gw=.05)); L=tr.leaves(gg,.50,pal=('#3f9a5f','#7cc878','#c8eea0')); s.draw(LEAFQ,_xfi(L,T(0,-.1,-14)),LEAFM)
+    put_tower(s,off); tr=memo('vine',lambda:TN.VG.BigTree(seed=9,n=60000,size=.105,H=13.5,R0=.62,levels=5,lights=300,spread=.55,up=.25,first=4,pal=('#2f7a45','#6cbf62','#c8ee90'))); gg=clamp(.18+.22*eout(lin(25.1,25.9,t))+.25*eout(lin(26.0,26.8,t))+.40*eout(lin(26.9,27.8,t)),0,1.); s.draw(tr.wood,T(0,-.1,-14),gmat(TN.MATS['bark'],g=gg,gw=.05,nscale=6.)); s.draw(tr.leaf,T(0,-.1,-14),gmat(TN.MATS['leaf'],g=gg,gw=.05,wamp=.05))
     q=tr.gp+np.array([0,-.1,-14]); kk=np.clip((gg-tr.gb)/.05,0,1); s.parts.append(parts(q,np.outer(kk,(4,2.4,.8)),.06))
     n=150; rr=memo('deb',lambda:rnd(7).normal(0,1,(n,6))); P=[];C_=[]
     for b in CRK:

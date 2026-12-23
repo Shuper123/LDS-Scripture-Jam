@@ -6,11 +6,10 @@ stage is and which way it is turned: P=place('dock'); draw(s,P,...) then puts th
 from film import *
 from world import _renorm
 import village as VG, landmarks as LM
-from village import MATS,put,Kit,merge,many,rows,TWO,SOFTN
-from sc_a import _xfi
+from village import MATS,put,Kit,merge,many,rows,TWO,SOFTN,xfi as _xfi
 from scipy.spatial import cKDTree
 from scipy.interpolate import CubicSpline
-LOW=-8.; WATER=-10.2; GS=3.6      # height of the streets, of the lake; size of the great tree
+LOW=-8.; WATER=-10.2; GS=4.4      # height of the streets, of the lake; size of the great tree
 HOME=(47.,41.,.80)                # the girl's house: where, and which way its door looks
 def _s(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def lake(x,z): """below 1 on the water, above 1 on land"""; a=np.arctan2((z-242.)/92.,x/190.); return np.hypot(x/190.,(z-242.)/92.)/(1+.045*np.sin(3*a+1)+.03*np.sin(5*a+2)+.02*np.sin(9*a))
@@ -142,25 +141,27 @@ def pools(x,z):
         d=KINDS[h[0]]['d']/2; f=np.array([math.sin(h[3]),math.cos(h[3])]); c=np.array(h[1:3])+f*(d+1.2); i=t.query_ball_point(c,6.); v[i]+=(.75 if 'shop' in KINDS[h[0]] else .42)*np.exp(-((X[i]-c[0])**2+(Z[i]-c[1])**2)/(2*1.6**2))
     return np.clip(v,0,1.25).reshape(np.shape(x))
 FIELDS=['#d8b860','#7fae58','#b8a0d0','#9cc070','#e0cc78','#6f9e58','#c8d080']
-def groundcol(x,z,h,snow=False):
-    n=fbm(x*.045,z*.045,0*x,5)[...,None]; m=fbm(x*.18+4,z*.18,0*x,4)[...,None]; c=hexc('#4f9a58')*(.62+.62*n)*(1-.35*m)+hexc('#a8c860')*(.30*m)*(.6+.6*n)
+def barrencol(x,z): n=fbm(x*.5,z*.5,0*x,5)[...,None]; m=np.abs(fbm(x*1.6+5,z*1.6,0*x+3,4)-.5)[...,None]; return (hexc('#6f6679')*(1-n)+hexc('#8d8191')*n)*(.62+np.clip(m*9,0,.42))
+def groundcol(x,z,h,snow=False,barren=False):
+    n=fbm(x*.045,z*.045,0*x,5)[...,None]; m=fbm(x*.18+4,z*.18,0*x,4)[...,None]; c=hexc('#5a9c50')*(.60+.62*n)*(1-.35*m)+hexc('#b4c85c')*(.32*m)*(.6+.6*n)
     d=_stT.query(np.c_[np.ravel(x),np.ravel(z)])[0].reshape(np.shape(x)); L=lake(x,z); sand=np.maximum(_s(1.10,1.02,L+.05*(m[...,0]-.5)),_s(6.,3.2,d+2*(m[...,0]-.5))*.75)[...,None]; c=c*(1-sand)+hexc('#dcc090')*(.75+.4*n)*sand
     u=(x+z*.35)/11.; w=(x>-150)&(x<-84+.0*z)&(z>-118)&(z<8)&(d>9); i=np.floor(u).astype(int)%7; F_=np.array([col(q) for q in FIELDS])[i]; st=(.86+.16*np.sin(z*2.2+x*.5))[...,None]; e=np.clip(np.minimum(u-np.floor(u),1-(u-np.floor(u)))*11/1.2,0,1)[...,None]; q=(w*1.)[...,None]*(.35+.65*e); c=c*(1-q)+F_*st*(.75+.4*n)*q
-    if snow: k=np.clip(1.10-_s(-WATER*0+.0,.0,.0),0,1); c=np.array([.80,.86,.97])*(.88+.18*n)*np.ones_like(c)*(1-sand*.5)+c*sand*.12
+    if barren: r=np.hypot(x,z); k=(1-_s(20,46,r+14*(m[...,0]-.5)))[...,None]; c=c*(1-k)+barrencol(x,z)*k
+    if snow: c=np.array([.80,.86,.97])*(.88+.18*n)*np.ones_like(c)*(1-sand*.5)+c*sand*.12
     return c
-def _grid(x0,x1,z0,z1,st,cut=None,drop=0.,snow=False,fine=True):
+def _grid(x0,x1,z0,z1,st,cut=None,drop=0.,snow=False,fine=True,barren=False):
     nx,nz=int((x1-x0)/st)+1,int((z1-z0)/st)+1; x=np.linspace(x0,x1,nx); z=np.linspace(z0,z1,nz); X,Z=np.meshgrid(x,z,indexing='ij'); Y=H(X,Z); e=st*.5; dx=(H(X+e,Z)-H(X-e,Z))/(2*e); dz=(H(X,Z+e)-H(X,Z-e))/(2*e); N=np.stack([-dx,np.ones_like(Y),-dz],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True)
     if fine: w=np.clip(1.4-roaddist(X,Z).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>52); Y=Y-.07*w
-    m=Mesh(vtx(np.stack([X,Y-drop,Z],-1).reshape(-1,3),N.reshape(-1,3),groundcol(X,Z,Y,snow).reshape(-1,3)),grid_faces(nx,nz)[:,::-1]); m.V[:,9]=pools(X,Z).ravel() if fine else 0.; P=m.V[:,:3]; k=(P[m.F][:,:,1].max(1)>WATER-.45); c=P[m.F].mean(1)
+    m=Mesh(vtx(np.stack([X,Y-drop,Z],-1).reshape(-1,3),N.reshape(-1,3),groundcol(X,Z,Y,snow,barren).reshape(-1,3)),grid_faces(nx,nz)[:,::-1]); m.V[:,9]=pools(X,Z).ravel() if fine else 0.; P=m.V[:,:3]; k=(P[m.F][:,:,1].max(1)>WATER-.45); c=P[m.F].mean(1)
     if cut is not None: k&=~((c[:,0]>cut[0])&(c[:,0]<cut[1])&(c[:,2]>cut[2])&(c[:,2]<cut[3]))
     m.F=np.ascontiguousarray(m.F[k]); return m
-def ground(snow=False): return memo(('town_ground',snow),lambda:merge([_grid(-150,150,-140,162,1.9,snow=snow),_grid(-470,470,-400,540,8.4,(-146,146,-136,158),.12,snow,False)]))
+def ground(snow=False,barren=False): return memo(('town_ground',snow,barren),lambda:merge([_grid(-150,150,-140,162,1.9,snow=snow,barren=barren),_grid(-470,470,-400,540,8.4,(-146,146,-136,158),.12,snow,False)]))
 ROADC=dict(cobble=('#b0a294','#c0b2a2'),lane=('#c8a678','#b8946a'),path=('#d8bc8c','#c8a878'))
 def _roadmesh(snow=False):
     K=Kit()
     for n,(P,w,k) in memo('town_roads',_roadpts).items():
         d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; m=7; u=np.linspace(-1,1,m); r=rnd(len(P)); rag=0. if k=='cobble' else .22*w*.5
-        jl,jr=[rag*(fbm(np.arange(len(P))*.23+q*9,0*P[:,0]+q,0*P[:,0],3)-.5)*2 for q in (1,2)]; W=np.stack([u*w/2+np.where(u<0,jl[:,None]*np.abs(u),jr[:,None]*np.abs(u)) for _ in (0,)],0)[0]; X=P[:,0:1]+s[:,0:1]*W; Z=P[:,1:2]+s[:,1:2]*W; Y=H(X,Z)+.045-.05*np.abs(u)**6+(.012 if n=='main' else .006 if n in ('ring','quay') else 0.)
+        jl,jr=[rag*(fbm(np.arange(len(P))*.23+q*9,0*P[:,0]+q,0*P[:,0],3)-.5)*2 for q in (1,2)]; W=u*w/2+np.where(u<0,jl[:,None]*np.abs(u),jr[:,None]*np.abs(u)); e=np.arange(len(P))[::-1]*1.1; W=W*(np.clip(e/3.4,0,1)**.55)[:,None] if k!='cobble' else W; X=P[:,0:1]+s[:,0:1]*W; Z=P[:,1:2]+s[:,1:2]*W; Y=H(X,Z)+.045-.05*np.abs(u)**6+(.012 if n=='main' else .006 if n in ('ring','quay') else 0.)
         if n=='west': br=SPECIAL['bridge']; f=np.exp(-((X-br[0])/6.2)**8); Y=Y*(1-f)+(LOW-.9)*f
         c=col(ROADC[k][0])*(1-(q:=fbm(X*.3,Z*.3,0*X,4)[...,None]))+col(ROADC[k][1])*q; c=c*(.80+.32*fbm(X*1.1,Z*1.1,0*X+5,3)[...,None]); ed=(np.abs(u)>.93)[None,:,None]*(k=='cobble'); c=c*(1-.28*ed)
         if snow: c=c*.35+np.array([.72,.78,.90])*.65
@@ -181,7 +182,7 @@ class Place:
     def dir(s,d): return s.M[:3,:3]@nrm(d)
     def h(s,x,z): """height of the ground at stage x,z (arrays), in stage metres"""; x=np.asarray(x,float); z=np.asarray(z,float); q=s.W; return H(q[0,0]*x+q[0,2]*z+q[0,3],q[2,0]*x+q[2,2]*z+q[2,3])-s.y
 _m=lambda a:math.radians(a)
-PLACES=dict(hill=(0.,14.,0.,0.),tree=(0.,0.,0.,0.),home=(HOME[0],HOME[1],HOME[2],None),shops=(-3.72,79.0,math.pi/2,None),street=(0.,0.,0.,None),dockend=(0.,178.,math.pi,WATER),landing=(-13.,171.2,0.,WATER),water=(0.,232.,0.,WATER),garden=None)
+PLACES=dict(hill=(0.,14.,0.,.055),tree=(0.,0.,0.,0.),home=(HOME[0],HOME[1],HOME[2],None),shops=(-3.72,79.0,math.pi/2,None),street=(0.,0.,0.,None),dockend=(0.,178.,math.pi,WATER),landing=(-13.,171.2,0.,WATER),water=(0.,232.,0.,WATER),garden=None)
 def place(n): return memo(('place',n),lambda:Place(*PLACES[n]))
 DOCK=(0.,144.6,34.4)                                                # x, where it starts, how long
 ARM=(-15.4,171.2)                                                   # the landing that turns west from it
@@ -233,15 +234,15 @@ def _props():
     return dict(bench=B,wall=W,fence=F,bed=beds)
 def props(): return memo('town_props',_props)
 def _I(P,Ms): return rows([P.M@m for m in Ms])
-def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=(1,1,1),dock=True,town=True,gmatk={},treemat={}):
+def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=(1,1,1),dock=True,town=True,gmatk={},treemat={},barren=False):
     """the whole town round stage P. track: the points the camera passes on this shot (it decides what is drawn finely). night 0..1 lights the lamps"""
-    lit=lerp(.035,.26,night) if lit is None else lit; key=(P.key,snow,hi,mid,tuple(np.round(np.ravel(track),1))); one=lambda q:inst(q); sp=specials(); ys,yc=math.sin(P.yaw),math.cos(P.yaw); I0=one(P.M); pool=.085*night
-    s.draw(ground(snow),I0,gmat(mat(flags=VG.MEADOW,namp=.85 if not snow else .30,nbump=.55 if not snow else .25,rim=.10,wrap=.35 if not snow else .5),em=pool,g=-ys,gw=yc,**gmatk),static=True)
+    lit=lerp(.035,.26,night) if lit is None else lit; key=(P.key,snow,hi,mid,tuple(np.round(np.ravel(track),1))); one=lambda q:inst(q); sp=specials(); ys,yc=math.sin(P.yaw),math.cos(P.yaw); I0=one(P.M); pool=.13*night
+    s.draw(ground(snow,barren),I0,gmat(mat(flags=VG.MEADOW,namp=.85 if not snow else .30,nbump=.55 if not snow else .25,rim=.10,wrap=.35 if not snow else .5),em=pool,g=-ys,gw=yc,**gmatk),static=True)
     for k,m in roadsm(snow).items(): 
         if k=='kerb': s.draw(m,I0,MATS['block'],static=True)
         elif k!='path' or arms: s.draw(m,I0,mat(flags=(VG.COBBLE if k=='cobble' else VG.MEADOW),namp=.85 if not snow else .4,nbump=.65,rim=.10,wrap=.3,em=pool,nscale=6. if k=='cobble' else 9.,g=-ys,gw=yc),static=True)
     if mount and 'mount' not in skip: s.draw(memo('town_mount',lambda:LM.mountains()),I0,gmat(MATS['rock'],tint=mtint),static=True)
-    s.draw(sp['stream'],I0,MATS['water'],static=True)
+    s.draw(sp['stream'],I0,gmat(MATS['water'],tint=mixc('#4f9fc0','#1c3f66',night)),static=True)
     if water: s.draw(memo('town_water',lambda:Mesh(vtx([(-900,0,-900),(900,0,-900),(900,0,900),(-900,0,900)],(0,1,0),(1,1,1)),[(0,2,1),(0,3,2)])),one(P.M@T(0,WATER,230.)),mat(flags=WATER_|NOSH,em=0.),static=True); s.env.watery=WATER-P.y
     if town:
         for w,m,I,tn in memo(('town_lod',key),lambda:_lodrows(P,track,snow,hi,mid)):
@@ -264,6 +265,27 @@ def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.
     if home and 'home' not in skip: put_home3(s,P,lit,open_=0.,t=t)
     if tree: put_tree(s,P,t,tree,grow,lk,em,**treemat)
 WATER_=16
+def nice(e,r=.8,ao=.92,**k):
+    """the better light: soft shade where things meet, and light handed on from one surface to the next"""
+    e.ssa,e.ssg,e.ssr=ao,1.,r; e.__dict__.update(k); return e
+TOWER=lambda:memo('town_tower',LM.oldtower)
+def put_tower3(s,P,off=None,lit=.0):
+    """the old tower that stood on the hill before the tree. off(i,foot,height,radius) -> matrix that shifts drum i"""
+    for i,(m,y,h,r) in enumerate(TOWER()): M=P.M@T(0,y,0); M=M@off(i,y,h,r) if off else M; put(s,m,inst(M),lit,static=off is None)
+def _tufts(P,c,R,n,seed,rd,hd,pw,lane):
+    r=rnd(seed+500); a=r.uniform(0,TAU,n); q=R*r.rand(n)**pw; x,z=c[0]+q*np.cos(a),c[1]+q*np.sin(a); w=np.c_[x,0*x,z,0*x+1]@P.W.T; k=(roaddist(w[:,0],w[:,2])>rd)&(housedist(w[:,0],w[:,2])>hd)&(lake(w[:,0],w[:,2])>1.065)
+    if lane is not None: k&=lane(x,z)
+    x,z=x[k],z[k]; n=len(x); return np.c_[x,P.h(x,z)-.015,z],r.uniform(.70,1.35,n),r.uniform(0,TAU,n),np.c_[r.uniform(.85,1.15,n),r.uniform(.92,1.12,n),r.uniform(.75,1.,n)],r.rand(n),q[k]
+def grass(s,P,c=(0.,0.),R=16.,n=1500,seed=0,rd=.12,hd=.15,pw=.62,lane=None,h=1.,cols=('#3a7a3a','#9fd068'),grow=None,flowers=0,em=0.,key=None):
+    """grass (and flowers) round the stage point c, off the roads and out of the houses. grow: function of the distance from c (0..1)"""
+    kk=('tufts',P.key,tuple(np.round(c,2)),R,n,seed,rd,hd,pw,key); X,sc,yw,tn,ph,q=memo(kk,lambda:_tufts(P,c,R,n,seed,rd,hd,pw,lane)); g=memo(('tuftm',cols),lambda:[VG.tuft(i,54,.22,.40,cols,.012) for i in range(2)]); G=gmat(GRASSM,flags=TWO|SOFTN,wamp=.07,em=em)
+    if not len(X): return
+    k=np.ones(len(X)) if grow is None else grow(q)
+    for i in range(2): s.draw(g[i],insts(X[i::2],np.maximum(sc[i::2]*h*k[i::2],1e-5),yw[i::2],tn[i::2],ph[i::2]),G,static=grow is None and False)
+    if flowers:
+        from sc_a import flowers5
+        X,sc,yw,tn,ph,q=memo(kk+('fl',),lambda:_tufts(P,c,R*.95,flowers,seed+77,rd+.1,hd+.1,pw,lane)); k=np.ones(len(X)) if grow is None else grow(q)
+        for j,m in enumerate(flowers5()): s.draw(m,insts(X[j::5],np.maximum(sc[j::5]*h*k[j::5],1e-5),yw[j::5],1.,ph[j::5]),gmat(GRASSM,wamp=.05,trans=.8))
 def put_home3(s,P,lit=.05,open_=0.,t=0.,M=None):
     """the girl's home, always the same house: cream walls, red roof, teal door"""
     M=P.M@T(HOME[0],h1(*HOME[:2])-.05,HOME[1])@RY(HOME[2]) if M is None else M; m=houses3()['home'][0]; put(s,m,inst(M),lit); d=memo('home_door',_homedoor); put(s,d,inst(M@T(-1.31-.48,0,2.46-.05)@RY(-1.95*open_)),lit,static=False)
