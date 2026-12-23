@@ -13,7 +13,7 @@ LOW=-8.; WATER=-10.2; GS=4.4; YOUNG=2.2      # height of the streets, of the lak
 HOME=(47.,41.,.80)                # the girl's house: where, and which way its door looks
 def _s(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def lake(x,z): """below 1 on the water, above 1 on land"""; a=np.arctan2((z-242.)/92.,x/190.); return np.hypot(x/190.,(z-242.)/92.)/(1+.045*np.sin(3*a+1)+.03*np.sin(5*a+2)+.02*np.sin(9*a))
-STREAM=np.array([(-190,-215),(-140,-150),(-104,-100),(-80,-45),(-73,10),(-62,52),(-50,91),(-56,122),(-50,150)],float)
+STREAM=np.array([(-190,-215),(-140,-150),(-104,-100),(-80,-45),(-73,10),(-62,52),(-50,91),(-56,122),(-55.2,138.7),(-50.6,150),(-42,167)],float)
 def _smooth(P,n): P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; c=CubicSpline(L,P); return c(np.linspace(0,L[-1],n))
 _stT=cKDTree(_smooth(STREAM,700))
 def river(x,z): """distance from the middle of the river that leaves the lake through the eastern gap"""; return np.where(x>150,np.abs(z-(242-.10*(x-190)-22*np.sin((x-190)*.011))),999.)
@@ -21,8 +21,8 @@ def H(x,z):
     """height of the ground"""
     x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float)); r=np.hypot(x,z); h=LOW*_s(17,46,r); q=_s(118,235,np.hypot(x*.9,z-30)); h=h+q*(9.*(fbm(x*.0085+3,z*.0085,0*x,3)-.40))+.22*(1-q)*_s(56,75,r)*np.sin(x*.11+1)*np.sin(z*.10)
     h=h+5.2*np.exp(-((x+105)**2+(z-60)**2)/(2*21.**2)); h=h+30*_s(235,430,np.hypot(x*.92,z-70))**1.6
-    d=_stT.query(np.c_[x.ravel(),z.ravel()])[0].reshape(x.shape); h=h-1.5*np.exp(-(d/3.4)**4)*(r>30)
-    L=lake(x,z); b=_s(1.055,.93,L); h=h*(1-b)+(WATER-1.8)*b; rv=river(x,z); b=_s(30,14,rv); return h*(1-b)+np.minimum(h,WATER-1.6)*b
+    d=_stT.query(np.c_[x.ravel(),z.ravel()])[0].reshape(x.shape); L=lake(x,z); h=h-1.5*np.exp(-(d/(3.4+3.4*_s(1.16,.99,L)))**4)*(r>30)   # the bed of the stream opens towards the lake
+    b=_s(1.055,.93,L); h=h*(1-b)+(WATER-1.8)*b; rv=river(x,z); b=_s(30,14,rv); return h*(1-b)+np.minimum(h,WATER-1.6)*b
 def h1(x,z): return float(H(np.array([x]),np.array([z]))[0])
 # ------------------------------------------------------------------ roads
 def arm(k,r):
@@ -158,11 +158,11 @@ def groundcol(x,z,h,snow=False,barren=False):
     return c
 def _grid(x0,x1,z0,z1,st,cut=None,drop=0.,snow=False,fine=True,barren=False):
     nx,nz=int((x1-x0)/st)+1,int((z1-z0)/st)+1; x=np.linspace(x0,x1,nx); z=np.linspace(z0,z1,nz); X,Z=np.meshgrid(x,z,indexing='ij'); Y=H(X,Z); e=st*.5; dx=(H(X+e,Z)-H(X-e,Z))/(2*e); dz=(H(X,Z+e)-H(X,Z-e))/(2*e); N=np.stack([-dx,np.ones_like(Y),-dz],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True)
-    if fine: w=np.clip(1.4-roaddist(X,Z).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>14); Y=Y-.07*w
+    if fine: w=np.clip(1.4-roaddist(X,Z).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>14); Y=Y-.07*w; Y[[0,-1]]-=.5; Y[:,[0,-1]]-=.5   # its outer edge dives under the wide grid, so no gap shows
     m=Mesh(vtx(np.stack([X,Y-drop,Z],-1).reshape(-1,3),N.reshape(-1,3),groundcol(X,Z,Y,snow,barren).reshape(-1,3)),grid_faces(nx,nz)[:,::-1]); m.V[:,9]=pools(X,Z).ravel() if fine else 0.; P=m.V[:,:3]; k=(P[m.F][:,:,1].max(1)>WATER-.45); c=P[m.F].mean(1)
     if cut is not None: k&=~((c[:,0]>cut[0])&(c[:,0]<cut[1])&(c[:,2]>cut[2])&(c[:,2]<cut[3]))
     m.F=np.ascontiguousarray(m.F[k]); return m
-def ground(snow=False,barren=False): return memo(('town_ground',snow,barren),lambda:merge([_grid(-150,150,-140,162,1.9,snow=snow,barren=barren),_grid(-470,470,-400,540,8.4,(-146,146,-136,158),.12,snow,False)]))
+def ground(snow=False,barren=False): return memo(('town_ground',snow,barren),lambda:merge([_grid(-150,150,-140,190.573,1.9,snow=snow,barren=barren),_grid(-470,470,-400,540,8.4,(-146,146,-136,186.5),.12,snow,False)]))
 ROADC=dict(cobble=('#b0a294','#c0b2a2'),lane=('#c8a678','#b8946a'),path=('#d8bc8c','#c8a878'))
 def _roadmesh(snow=False):
     K=Kit()
@@ -185,7 +185,10 @@ def _lakemesh():
     """the surface of the lake and of the river that leaves it, in squares small enough to meet without a seam"""
     x=np.arange(-240,481,40.); z=np.arange(120,381,20.); X,Z=np.meshgrid(x,z,indexing='ij'); return Mesh(vtx(np.stack([X,0*X,Z],-1).reshape(-1,3),(0,1,0),(1.,.62,.26)),grid_faces(len(x),len(z))[:,::-1].copy())
 def _streammesh():
-    P=_smooth(STREAM,260); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; u=np.linspace(-1,1,4); X=P[:,0:1]+s[:,0:1]*u*3.0; Z=P[:,1:2]+s[:,1:2]*u*3.0; yc=H(P[:,0],P[:,1])+.85; yc=np.convolve(np.r_[[yc[0]]*4,yc,[yc[-1]]*4],np.ones(9)/9,'valid'); yc=np.maximum(yc,WATER+.02); q=fbm(X*.6,Z*.2,0*X,4)[...,None]; return Mesh(vtx(np.stack([X,np.repeat(yc[:,None],4,1),Z],-1).reshape(-1,3),(0,1,0),(.75+.6*q).reshape(-1,1)*np.ones(3)),grid_faces(len(P),4)[:,::-1])
+    P=_smooth(STREAM,290); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; u=np.linspace(-1,1,6); L=lake(P[:,0],P[:,1]); wide=(3.0+3.4*_s(1.16,.99,L))[:,None]; X=P[:,0:1]+s[:,0:1]*u*wide; Z=P[:,1:2]+s[:,1:2]*u*wide
+    yc=H(P[:,0],P[:,1])+.85; yc=np.convolve(np.r_[[yc[0]]*4,yc,[yc[-1]]*4],np.ones(9)/9,'valid'); yc=np.maximum(yc,WATER-1.)   # it slips under the lake
+    q=fbm(X*.6,Z*.2,0*X,4)[...,None]; c=(.75+.6*q)*np.ones(3); k=_s(1.13,.975,L)[:,None,None]; c=c*(1-k)+c*np.array([.27,.29,.30])*k
+    return Mesh(vtx(np.stack([X,np.repeat(yc[:,None],6,1),Z],-1).reshape(-1,3),(0,1,0),c.reshape(-1,3)),grid_faces(len(P),6)[:,::-1])
 # ------------------------------------------------------------------ places
 class Place:
     """a stage somewhere on the map: its own origin, turned by yaw (its -z looks (-sin yaw, -cos yaw) on the map)"""
