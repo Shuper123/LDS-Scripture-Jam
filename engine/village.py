@@ -266,13 +266,13 @@ def put(s,parts,I,lit=.25,static=True,tint=None,curv=0.,mats=None,skip=()):
         J=I if tint is None or k not in tint else _tinted(I,tint[k]); s.draw(m,J,mt,static=static)
 # ------------------------------------------------------------------ trees and plants
 MATS['bark']=mat(flags=BARK,namp=.95,nbump=1.,rim=.3,wrap=.25); MATS['needle']=mat(flags=TWO|SOFTN,trans=.30,wrap=.45,rim=.15,wamp=.010,wfreq=1.3)
-def leaves(P,N,size,c,seed=0,birth=None,cen=None,curl=.35,flex=.6,shape=None):
+def leaves(P,N,size,c,seed=0,birth=None,cen=None,curl=.35,flex=.6,fine=False):
     """leaves at points P that face along N (n,3); every leaf is a small folded card that keeps the soft shading of the whole crown"""
     r=rnd(4000+seed); n=len(P); N=N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9); F_=N+r.normal(0,curl,(n,3)); F_/=np.linalg.norm(F_,axis=1,keepdims=True); d=r.normal(0,1,(n,3))+np.array([0,-.55,0]); d-=F_*(d*F_).sum(1,keepdims=True); d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-9); x=np.cross(d,F_); s=np.broadcast_to(size,n)*r.uniform(.72,1.25,n)
-    o=shape or ((0,0,0),(.30,.45,.07),(0,1.,-.10),(-.30,.45,.07)); V=np.zeros((n,4,12),f4); c=np.broadcast_to(c,(n,3)); 
+    o=((0,0,0),(.24,.20,.05),(.31,.50,.07),(.17,.80,.02),(0,1.,-.10),(-.17,.80,.02),(-.31,.50,.07),(-.24,.20,.05)) if fine else ((0,0,0),(.30,.45,.07),(0,1.,-.10),(-.30,.45,.07)); h_=len(o); V=np.zeros((n,h_,12),f4); c=np.broadcast_to(c,(n,3)); 
     for k,(a,b,h) in enumerate(o): V[:,k,:3]=P+(x*a+d*(b-.4)+F_*h)*s[:,None]; V[:,k,6:9]=c*(.86+.24*b); V[:,k,10]=flex*b
-    V[:,:,3:6]=N[:,None]; V[:,:,11]=0. if birth is None else np.asarray(birth)[:,None]; i=np.arange(n)[:,None]*4; F=np.concatenate([i+np.array([[0,1,2]]),i+np.array([[0,2,3]])]); m=Mesh(V.reshape(-1,12),F)
-    if birth is not None: m.cen=np.ascontiguousarray(np.repeat(P if cen is None else cen,4,0),f4)
+    V[:,:,3:6]=N[:,None]; V[:,:,11]=0. if birth is None else np.asarray(birth)[:,None]; i=np.arange(n)[:,None]*h_; F=np.concatenate([i+np.array([[0,j,j+1]]) for j in range(1,h_-1)]); m=Mesh(V.reshape(-1,12),F)
+    if birth is not None: m.cen=np.ascontiguousarray(np.repeat(P if cen is None else cen,h_,0),f4)
     return m
 def crown(lumps,n,size,c1,c2,seed=0,dark=.42):
     """a leafy crown: lumps = [(centre, radii)], n leaves over their outside, shaded from c1 (below, inside) to c2 (above)"""
@@ -317,7 +317,7 @@ def _renorm2(m,seg,n):
     P=m.V[:,:3].reshape(seg,n,3).astype(float); a=np.roll(P,-1,0)-np.roll(P,1,0); b=np.gradient(P,axis=1); N=np.cross(a,b); N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1e-9); o=(N*(P-m.cen.reshape(seg,n,3))).sum(-1).mean(); m.V[:,3:6]=(N*(1 if o>0 else -1)).reshape(-1,3)
 class BigTree:
     """the great tree: old bark, heavy roots, and a crown of small leaves in clouds round every twig. Grows through g (0..1) like Tree"""
-    def __init__(s,seed=3,n=120000,size=.115,H=5.2,R0=.62,pal=('#1f5f3a','#3f9150','#a8d86a'),gold=0.,goldc=('#b8621c','#f0a030','#ffe08a'),lights=2600,**k):
+    def __init__(s,seed=3,n=120000,size=.115,H=5.2,R0=.62,pal=('#1f5f3a','#3f9150','#a8d86a'),gold=0.,goldc=('#b8621c','#f0a030','#ffe08a'),lights=2600,fine=False,**k):
         t=Tree(seed=seed,H=H,R0=R0,leaves=10,lights=lights,**k); s.t=t; r=rnd(seed+70); Q=t.nodes; m=len(Q); ctr=np.array([0,np.percentile(Q[:,1],45),0]); R=np.percentile(np.linalg.norm((Q-ctr)*[1,1.15,1],axis=1),92); b0=np.zeros(m); i=r.randint(0,m,n); u=r.normal(0,1,(n,3)); u/=np.linalg.norm(u,axis=1,keepdims=True); q=.25*H/5.2*r.uniform(.35,1.15,(n,1))**.6; P=Q[i]+u*q*np.array([1.15,.80,1.15]); out=(P-ctr)/R; N=u*.62+out*.95+np.array([0,.20,0]); y=np.clip((P[:,1]-Q[:,1].min())/(Q[:,1].max()-Q[:,1].min()),0,1); d=np.clip(np.linalg.norm(out,axis=1),0,1.2); cl=r.normal(0,.13,m)[i]
         W=[]
         for j,(P_,R_,dep,b_) in enumerate(t.tubes):
@@ -327,7 +327,7 @@ class BigTree:
             else: W.append(tube(P_,R_,max(5,10-dep),birth=b_/t.maxl,cols=['#7a5642']*len(P_)))
         for j,(P_,R_,b_) in enumerate(t.rootl): W.append(barktube(P_,R_,b_,20,j+40+seed,depth=.09))
         s.wood=merge(W); k=np.clip(.05+.42*y+.30*u[:,1]*.8+.34*d**2-.05+cl+r.normal(0,.08,n),0,1)[:,None]; mix=lambda p:np.where(k<.5,col(p[0])*(1-2*k)+col(p[1])*2*k,col(p[1])*(2-2*k)+col(p[2])*(2*k-1)); c=mix(pal); cg=mix(goldc); w=np.clip(gold*1.5-(.30*(1-y)+.35*r.rand(n)),0,1)[:,None]*(gold>0); c=c*(1-w)+cg*w; c=c*(1+r.normal(0,.08,(n,1)))*(1+r.normal(0,.03,(n,3)))
-        tb=memo_birth(t,Q); s.leaf=leaves(P,N,size*H/5.2,np.maximum(c,.002),seed,np.clip(tb[i]+r.uniform(0,.05,n),0,1),Q[i],.40); s.gp,s.gb,s.gr=t.gp,t.gb,t.gr; s.top,s.rad,s.ctr=t.top,t.rad,ctr
+        tb=memo_birth(t,Q); s.leaf=leaves(P,N,size*H/5.2,np.maximum(c,.002),seed,np.clip(tb[i]+r.uniform(0,.05,n),0,1),Q[i],.40,fine=fine); s.gp,s.gb,s.gr=t.gp,t.gb,t.gr; s.top,s.rad,s.ctr=t.top,t.rad,ctr
 def memo_birth(t,Q):
     """when each twig appears: read back from the wood nearest to it"""
     from scipy.spatial import cKDTree

@@ -24,7 +24,7 @@ def deepsky(): return sky('deep',lambda d: grad(d,[(-.2,'#0a1030',.35),(0,'#101a
 def s15(t):
     gz,gy,u=gpos(t); grow=sm(150.8,156.2,t); eye=kv(t,[(142.9,(.95,.66,13.5)),(146.2,(1.45,.80,10.1)),(149.2,(2.2,1.75,8.6)),(151.2,(1.9,5.6,9.6)),(152.6,(.6,20.,3.5)),(153.5,(0,30.5,-4.45)),(155.2,(0,29.6,-4.6))]); tg=kv(t,[(142.9,(.12,.64,9.8)),(146.2,(.0,.70,7.2)),(149.2,(-.1,.62,3.4)),(151.2,(0,.2,-1.5)),(152.6,(0,0,-4.3)),(153.5,(0,0,-4.62)),(155.2,(0,0,-4.62))]); pl=ein(lin(155.25,TIN+.02,t),2.8); eye=eye*(1-pl)+np.array([0,.05,-4.6])*pl; upk=sm(149.6,152.8,t)*3.
     roll=math.pi*eio(lin(153.45,155.45,t)); cam=Cam(eye+shake(t,.05*sm(155.6,156.2,t)),tg,lerp(40,47,sm(150,153,t)),roll=roll,focus=float(np.linalg.norm(eye-np.array([0,.4,gz]))) if t<152 else float(eye[1]),ap=.030*(1-sm(149.5,152.,t))+.001,up=(0,1,-upk))
-    kf_=1-sm(149.8,151.6,t); e=Env(keydir=nrm((-.4,.8,.35)),keycol=(.13*kf_,.17*kf_,.36*kf_),sky=(.020,.027,.065),gnd=(.01,.012,.026),rimcol=(.16,.20,.42),shc=(0,.4,gz),shr=4.,skyA=deepsky(),hasrefl=1,refl=.5,wdeep=(.003,.005,.014),wshal=(.006,.010,.024),wamp=.020,wscale=.8,wrefl=1.0,fogd=0.,aon=512); s=Shot(cam,e,exposure=1.2+.25*grow,bloom=.55,vig=.55); water(s)
+    kf_=1-sm(149.8,151.6,t); e=Env(keydir=nrm((-.4,.8,.35)),keycol=(.13*kf_,.17*kf_,.36*kf_),sky=(.020,.027,.065),gnd=(.01,.012,.026),rimcol=(.16,.20,.42),shc=(0,.4,gz),shr=4.,skyA=deepsky(),hasrefl=1,refl=.5,wdeep=(.003,.005,.014),wshal=(.006,.010,.024),wamp=.020,wscale=.8,wrefl=1.0,fogd=.0009,fogcol=(.030,.040,.095),fogsun=(.03,.04,.09),aon=512); s=Shot(cam,e,exposure=1.2+.25*grow,bloom=.55,vig=.55); TN.draw(s,TN.place('water'),t,[(0,1,9)],night=1.,lit=.26,lk=1.9,em=.16,hi=30.,mid=110.,lamplight=0,treemat=dict(lm=3.2)) # the still lake before the town: the tree shines on its hill beyond her
     st=stars(t,1100,4,400,eye=(eye[0],0,eye[2]),lo=.02,a=.9); s.parts.append(st); s.parts.append(mirror(st,.35)) if eye[1]<12 else None
     fl=flotm(); H_=hitd(t,154.42,.35); P,q=memo('hpath',hpath); ti=151.62+q*1.82; k=eback_v((t-ti)/.22); hot=np.exp(-np.maximum(t-ti,0)/.35)*(t>ti)
     M=insts(P+[0,.02,0],.95*np.maximum(k,1e-5),q*40,np.outer(.8+1.5*hot+.4*H_,(1,1,1))); s.draw(fl,M,mat(flags=TWO|NOSH,em=.40,trans=.6)); g=np.clip(k,0,1)*(.8+1.6*hot+.5*H_+.08*grow*pulse(t,.35,1)); G_=parts(P+[0,.16,0],np.outer(g,(4.6,2.6,.95)),.30); s.parts.append(G_); s.parts.append(mirror(G_,.45))
@@ -51,7 +51,7 @@ def s15(t):
             return np.array(L)
         r=memo('inh',inh); yy=(r[:,2]*2.5+t*.35*(.5+r[:,3]))%2.5; s.parts.append(parts(np.c_[r[:,0],yy,r[:,1]],np.outer(g2*(.3+r[:,3])*np.sin(yy/2.5*math.pi),(4.2,2.5,.9)),.07+.07*r[:,3])); e.light((0,1.6,-4.6),GOLD*22*g2**2,1.5,0.,26.)
     wh=ein(lin(155.45,TIN,t),2.0); s.post['exposure']*=1+1.9*wh; s.post['bloom']+=.5*wh
-    s.ly=lambda L,t:(L.line(41,t,455,392,92,out=144.75),L.line(42,t,1400,470,92,out=146.5),L.line(43,t,540,470,92,out=149.4),L.line(44,t,1400,430,84,out=151.2),L.line(45,t,960,960,76,out=153.2),L.line(46,t,960,585,84,out=156.7,shade=1.9)); return s
+    s.ly=lambda L,t:(L.line(41,t,455,392,92,out=144.75),L.line(42,t,1400,470,92,out=146.5),L.line(43,t,1180,250,92,out=149.4),L.line(44,t,1400,430,84,out=151.2),L.line(45,t,960,960,76,out=153.2),L.line(46,t,960,585,84,out=156.7,shade=1.9)); return s
 # ================================================================ through the water: the world in glory (156.2 - 158.0)
 def glorysky(): return sky('glory',lambda d: grad(d,[(-.3,'#b08a70',.6),(0,'#ffc868',.72),(.06,'#ffa070',.62),(.15,'#e87aa8',.46),(.30,'#7a78d8',.38),(.55,'#2f62c8',.36),(1,'#1c48a0',.36)])+cosdir(d,(0,.22,-1))**16*hexc('#ffdc90')*.50+np.clip(fbm(d[:,0]*2.2,d[:,1]*6,d[:,2]*2.2,6)-.47,0,1)[:,None]*hexc('#ffd0c8')*.95)
 GLORY=lambda:memo('gloryp',lambda:TN.Place(0.,0.,math.radians(150),0.)) # behind the hill, looking over the tree and the town to the lake
@@ -147,9 +147,9 @@ def s17(t):
         for sd in (-1,1): 
             M=np.array([(T(p)@RY(math.pi+.2*math.sin(i))@S(sd*1.15,1.15,1.15)@RZ(.15+.75*math.sin(t*15+i*1.7)))[:3].ravel() for i,p in enumerate(bp)]); I=np.zeros((n,16),f4); I[:,:12]=M; I[:,12:15]=1.; s.draw(wg,I,mat(flags=TWO|KEEP,wrap=.8,em=.04))
     s.ly=lambda L,t:L.line(49,t,960,950,80,out=167.1,shade=2.1); return s
-def skywords(s,li,t,z,k,y0,c='#ffc850'):
+def skywords(s,li,t,z,k,y0,c='#f0a01c'):
     """the great words standing in the sky over the tree, golden even while the world is still grey"""
-    n0=len(s.draws); greatwords(s,li,t,z=z,k=k,y0=y0,em=.40,c=c); s.draws[n0:]=[(i,I,gmat(m,flags=int(m[0])|KEEP|NOSH),st) for i,I,m,st in s.draws[n0:]]
+    n0=len(s.draws); greatwords(s,li,t,z=z,k=k,y0=y0,em=.10,c=c); s.draws[n0:]=[(i,I,gmat(m,flags=int(m[0])|KEEP|NOSH,fogk=0.,spec=.10,rim=.3),st) for i,I,m,st in s.draws[n0:]]
 
 # ================================================================ many lights, one tree (172.0 - 179.4)
 TH2=bar(97); VW=1.75
@@ -214,11 +214,11 @@ def _strings():
     LN,C,Q=[],[],[]
     for i in range(16):
         z=1.6-3.15*i; u=np.linspace(0,1,13); y=3.72-.92*4*u*(1-u); p=np.c_[lerp(-4.05,4.05,u),y,z+.10*np.sin(u*9+i)]; C.append(np.c_[p[:-1],p[1:]]); p[:,1]+=fz(z); C[-1]=np.c_[p[:-1],p[1:]]; LN+=[p[j]-np.array([0,.20,0]) for j in (1,3,5,7,9,11)]; Q+=[(sx*4.05,z) for sx in (-1,1)]
-    m=merge([cyl(.035,.028,3.80,8,'#8a5f42'),sphere(.055,10,7,'#e8c08a').xf(T(0,3.82,0)),tube([(.05*math.cos(a),.35+a*.21,.05*math.sin(a)) for a in np.linspace(0,15.5,60)],.011,4,'#c8503f')]); return np.array(LN),np.concatenate(C),Q,m
+    m=merge([cyl(.036,.030,3.80,8,'#d8c4a4'),sphere(.055,10,7,'#e8c08a').xf(T(0,3.82,0)),tube([(.05*math.cos(a),.35+a*.21,.05*math.sin(a)) for a in np.linspace(0,15.5,60)],.011,4,'#c8503f')]); return np.array(LN),np.concatenate(C),Q,m
 @shot(179.38,186.50,8)
 def s19(t):
     k2=eio(lin(183.1,186.5,t)); k1=eio(lin(179.3,182.6,t)); eye=np.array([lerp(3.05,2.35,k1)+1.1*k2,lerp(1.42,1.58,k1)+2.0*k2,lerp(3.2,-1.3,k1)+5.2*k2]); tg=np.array([lerp(-.4,-.75,k1)+.45*k2,lerp(.92,1.05,k1)+1.75*k2,lerp(-1.6,-3.1,k1)-5.5*k2]); dk=sm(185.5,186.45,t); cam=Cam(eye,tg,40,focus=float(np.linalg.norm(eye-np.array([-1.,1.0,-3.0])))+2.5*k2,ap=.04*(1-.6*k2))
-    P_=FEAST(); L0,CO,PQ,pm=memo('strings',_strings); e=TN.night_env(P_,keydir=P_.dir((.50,.72,.42)),keycol=(.34,.38,.72),sky=(.085,.088,.185),gnd=(.10,.065,.055),rimcol=(.5,.38,.45),shc=(0,.8,-3),shr=7.5,fogd=.0016,fogcol=(.085,.080,.17)); s=Shot(cam,e,exposure=1.16*(1-.985*dk),bloom=.44,vig=.46,contrast=1.05)
+    P_=FEAST(); L0,CO,PQ,pm=memo('strings',_strings); e=TN.night_env(P_,keydir=P_.dir((.50,.72,.42)),keycol=(.34,.38,.72),sky=(.060,.066,.150),gnd=(.075,.05,.045),rimcol=(.42,.32,.40),shc=(0,.8,-3),shr=7.5,fogd=.0016,fogcol=(.085,.080,.17)); s=Shot(cam,e,exposure=1.0*(1-.985*dk),bloom=.38,vig=.46,contrast=1.07)
     TN.draw(s,P_,t,[(3,1.5,3),(2.4,1.6,-1.3),(3.4,3.6,3.9)],night=1.,lit=.22,tree='gold',lk=1.25,em=.07,hi=36.,mid=95.,lamplight=0); TN.treelight(s,P_,t,1.1); s.draw(memo('ltab',lambda:onfloor(_table())),I4,gmat(CL,namp=.3,nscale=7,nbump=.08,spec=.12),static=True); s.draw(memo('lfood',lambda:onfloor(_food())),I4,POL,static=True); s.draw(pm,insts(np.array([(x,fz(z),z) for x,z in PQ]),1.,0.,1.),CL,static=True)
     on=.93+.04*pulse(t,.4,2); dl=np.linalg.norm(L0-cam.eye,axis=1); nf=np.clip((dl-1.2)/1.2,0,1); s.draw(memo('lant',lantern),insts(L0,.95*np.maximum(nf,1e-3),L0[:,2],1.),mat(em=.40*on+.01,flags=NOSH,trans=.4)); s.parts.append(parts(L0,np.outer(on*nf,(1.7,.92,.32)),.30)); s.lines.append(np.c_[CO,np.tile([.16,.12,.10,.16,.12,.10,.008,.6],(len(CO),1))][np.minimum(((CO[:,:3]-cam.eye)@nrm(tg-eye)),((CO[:,3:6]-cam.eye)@nrm(tg-eye)))>1.0].astype(f4))
     for zc in np.arange(2,-34,-3.2): 

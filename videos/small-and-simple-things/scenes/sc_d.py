@@ -88,6 +88,7 @@ def s8(t):
     # --- the man: hurries past, slows, turns back
     mn=cast('man'); wM=Walk([(72.0,-4.1),(75.55,3.10),(76.45,3.10),(77.25,3.00),(99,3.00)]); mx,md,mf,mm=wM.at(t); turn=eio(lin(76.15,76.6,t)); look=sm(75.0,75.45,t)*(1-sm(76.2,76.5,t)); km=sm(77.15,77.6,t)*(1-sm(78.6,79.0,t)); yaw=lerp(math.pi/2,-math.pi/2+.35,turn); slow=1-sm(74.6,75.5,t)*.0
     rest=dict(IDLE,hip=-.34*km,lean=.48*km,head=(.18*km-.02,-.95*look*(1-turn),0),face='open' if t<75.6 else 'wow' if t<76.25 else 'smile',hL=(lerp(.27,.10,km),lerp(.62,.30+.1*math.sin(t*5),km),lerp(.06,.46,km)),hR=(lerp(-.27,-.12,km),lerp(.62,.34-.1*math.sin(t*5),km),lerp(.06,.42,km)),nolegs=km>.80); w=walkp(stride('man',md),.27,.10,.45,.028,.07,face=rest['face']); w['head']=(-.03,-1.0*look*(1-turn),0); p=mixp(rest,w,mm)
+    if km>0: p.update(fL=(.11,0,-.20*km),fR=(-.11,0,-.30*km))
     if t>79.0: wv=sm(80.30,80.70,t); p.update(hL=(lerp(.27,.24,wv),lerp(.62,1.27+.05*math.sin(t*8),wv),lerp(.06,.41,wv)),head=(-.05,.1*wv,0),face='happy')
     mn.draw(s,T(mx,0,lerp(Z+.82,Z+.30,turn))@RY(lerp(yaw,math.pi/2-.3,sm(79.0,79.35,t))),p); mh=chest(mn,.95,.30); ks=sm(75.3,76.1,t); glow(mh,ks*(1-.55*sm(79.0,79.6,t)))
     # the light that stops him
