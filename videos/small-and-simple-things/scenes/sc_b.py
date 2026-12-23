@@ -1,5 +1,6 @@
 from film import *
-from sc_a import _xfi,put_village,put_trees,eback_v,scaled,flowers5,sprout,night_sky
+from sc_a import _xfi,eback_v,scaled,flowers5,sprout,night_sky
+import town as TN
 # ================================================================ bedroom under the roof
 def quilt(w,d,nx,nz,seed=0):
     r=rnd(seed); cs=['#d8584a','#f2c25a','#3f8f94','#f3e4cc','#7a6ab8','#e8986a','#5fa87a']; P=[]
@@ -79,11 +80,15 @@ def put_room(s,t,lampk=1.,strings=1.):
     s.draw(memo('rod',lambda:merge([tube([(-1.2,0,0),(1.2,0,0)],.018,8,'#6a4634'),sphere(.04,10,8,'#6a4634').xf(T(-1.22,0,0)),sphere(.04,10,8,'#6a4634').xf(T(1.22,0,0))])),T(WX,2.50,-1.90),CL,static=True)
     if strings: stringlights(s,t,strings)
     s.parts.append(stars(t,700,4,60,eye=(0,0,0),s=1.3)); pot=memo('pot',lambda:merge([lathe([(0,0),(.055,0),(.075,.10),(.085,.10),(.085,.125),(.07,.125),(.065,.11),(0,.11)],20,'#c86a48'),sphere(.066,14,6,'#4a3030').xf(T(0,.10,0)@S(1,.15,1))])); s.draw(pot,T(WX-.40,.90,-1.80),CL,static=True)
+def BED(): return memo('bedplace',lambda:TN.Place(TN.HOME[0],TN.HOME[1],math.atan2(47.,41.)+.215,TN.h1(47.,41.)+2.75))
+def outside(s,t):
+    """what the bedroom window looks at: the hill with the young tree on it"""
+    P=BED(); e=s.env; e.fogd,e.fogstart,e.fogcol,e.fogsun=.010,4.,(.055,.075,.19),(.08,.10,.22); TN.draw(s,P,t,[(0,1,2)],night=1.,home=False,tree=None,lamplight=0,hi=30,mid=70); TN.put_tree(s,P,t,'green',1.2,1.5,.022,P.M@S(TN.YOUNG),TN.YOUNG,2.2); TN.put_ruin(s,P); s.env.light(P.loc((0,7.5,0)),np.array([1.,.62,.26])*30,2.,.002,40.); s.env.light(P.loc((8,3,9)),np.array([.5,.62,1.])*60,4.,.0,60.)
 def room_env(t,lampk=1.,**k):
     e=Env(keytype=1,keypos=(-1.28,1.62,-1.15),shc=(.35,.55,-1.1),keycol=np.array([1.,.64,.34])*2.7*lampk,cone0=.62,cone1=.12,keyfov=128,soft=.05,shn=1024,sky=(.050,.060,.125),gnd=(.045,.030,.035),rimcol=(.20,.26,.55),skyA=nightwin(),shr=3.2,aoc=(.3,.8,-.6),aor=3.4,aostr=.8); e.light((-1.35,1.12,-1.45),np.array([1.,.60,.28])*.55*lampk,.08,.004,5.); e.__dict__.update(k); return e
 @shot(28.12,32.12)
 def s5a(t):
-    u=(t-28.12)/4.; cam=Cam((-.42+.30*u,1.12-.02*u,2.30-.75*u),(.10+.08*u,1.10,-1.6),38,focus=3.75-.72*u,ap=.030); e=room_env(t); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.5); put_room(s,t)
+    u=(t-28.12)/4.; cam=Cam((-.42+.30*u,1.12-.02*u,2.30-.75*u),(.10+.08*u,1.10,-1.6),38,focus=3.75-.72*u,ap=.030); e=room_env(t); TN.nice(e,.45); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15); put_room(s,t); outside(s,t)
     br=.5+.5*math.sin(t*1.4); bp=T(WX-.10,.855,-1.345)@RX(-.80); rd=sm(28.3,29.6,t); e.light(xfp(bp,(0,.15,-.02)),GOLD*(.05+.075*rd),.10,.010,1.6); e.light((WX-.45,1.02,-.62),np.array([1.,.70,.42])*.16,.12,.0,1.5)
     g=cast('girl'); hd=.40+.02*br; g.draw(s,T(WX-.10,.52,-1.66),dict(hip=-.40,head=(hd-.10*sm(30.2,31.2,t),.10*math.sin(t*.7),.03*math.sin(t*.9)),lean=.05,face='smile' if t>30.0 else 'open',wL=xfp(bp,(.278,.004,-.092)),wR=xfp(bp,(-.278,.004,-.092)),fL=(.115,.0,.46),fR=(-.115,.0,.46),tL=-1.15+.06*math.sin(t*1.7),tR=-1.15-.06*math.sin(t*1.7),kL=(.1,1.,.2),kR=(-.1,1.,.2),hipy=.50))
     s.draw(memo('book',bookm),bp@RY(math.pi)@S(1.12),gmat(PAPER,em=.0)); s.draw(memo('bookcover',bookcover),bp@RY(math.pi)@S(1.12),mat(rim=.5,wrap=.45,spec=.5,gloss=26)); pk=lin(30.15,30.85,t); s.draw(_pg(pk),bp@RY(math.pi)@S(1.12),mat(flags=TWO,trans=.5)); tip=sprout(s,.62,t,T(WX-.40,1.0,-1.80)@S(.72)); orb(s,tip[:3]+np.array([0,.02,0]),.30+.10*pulse(t,.4,2),.011,.006,1.5)
@@ -95,7 +100,7 @@ def lift(u): return eio(u)
 @shot(32.12,36.50)
 def s5b(t):
     u=(t-32.12)/4.38; up=ein(lin(34.75,36.5,t),2.); eye=np.array([2.42-.10*u,1.10+.05*u,.86-.12*u]); tg=np.array([1.02-.32*up,.80+.72*up,-.78-.9*up]); cam=Cam(eye,tg,38,focus=lerp(1.80,3.4,up),ap=.022*(1-.5*up)); k=sm(32.7,34.3,t)
-    e=room_env(t,0.,keytype=0,keydir=nrm((-.42,.62,-.95)),keycol=(1.15,1.35,2.3),soft=.02,shc=(.8,.8,-.9),shr=3.4,sky=(.045,.058,.14),gnd=(.03,.03,.05)); s=Shot(cam,e,exposure=1.35,bloom=.5,vig=.5); put_room(s,t,.0,.35)
+    e=room_env(t,0.,keytype=0,keydir=nrm((-.42,.62,-.95)),keycol=(1.15,1.35,2.3),soft=.02,shc=(.8,.8,-.9),shr=3.4,sky=(.045,.058,.14),gnd=(.03,.03,.05)); TN.nice(e,.45); s=Shot(cam,e,exposure=1.35,bloom=.5,vig=.45,knee=1.15); put_room(s,t,.0,.35); outside(s,t)
     pos=np.array([1.12,0,-.42]); hp=np.array([1.475,.745,-.42]); br=.012*math.sin(t*1.5); g=cast('girl'); g.draw(s,T(pos)@RY(math.pi/2),dict(hip=-.12+br,lean=.16,head=(.24+.02*math.sin(t*.8),.10,0),face='closed',wL=hp+(0,0,-.040),wR=hp+(0,0,.040),pL=(-.4,-1.,0),pR=(-.4,-1.,0),nolegs=True))
     tip=sprout(s,.62,t,T(WX-.40,1.0,-1.80)@S(.72)); c=hp+np.array([.115,.115,.0]); pw=.10+.40*k; orb(s,c,pw,.015,.010,2.6,lit=.30-.12*k); e.light((1.78,1.02,.02),np.array([1.,.62,.30])*(.11+.05*k),.10,.0,1.7)
     # breath of light rises and leaves through the window
@@ -111,13 +116,13 @@ def _constel():
     br(np.array([0.,0.]),0.02,26.,0,0.); 
     for a,L in ((-1.9,15),(1.95,14),(-2.5,9),(2.6,9)): q=np.array([math.sin(a),math.cos(a)])*L; seg.append((np.zeros(2),q,0,.1,0)); pts.append((q,.1,1))
     return seg,pts
+def OVERHOME(): return memo('overhome',lambda:TN.Place(0.,0.,math.atan2(47.,41.),0.)) # over the girl's roof to the hill: -z looks from her home at the tree
 @shot(36.50,bar(23))
 def s5c(t):
-    land,H_,P_=None,None,None; from sc_a import _nightland; land,H_,P_=memo('nland',_nightland); seg,pts=memo('constel',_constel); w=np.array([36.54,36.95,37.55,37.78,38.8,39.34,39.71]); g=.04+.22*eout(lin(36.54,37.0,t))+.20*eout(lin(37.55,38.4,t))+.22*eout(lin(38.78,39.4,t))+.44*eout(lin(39.7,41.4,t),2); dn=ein(lin(41.75,43.46,t),2.4); ap=sm(41.63,42.2,t)
-    ty=sm(36.5,38.6,t); eye=np.array([0,6.5-1.0*dn,54-30*dn]); tg=np.array([0,lerp(14,42,ty)*(1-dn)+3.*dn,-60*(1-dn)]); cam=Cam(eye+shake(t,.10*dn),tg,lerp(50,44,ty)-6*dn,focus=100); e=Env(keydir=nrm((.35,.75,.25)),keycol=(.22,.28,.60),sky=(.050,.064,.145),gnd=(.02,.02,.04),rimcol=(.16,.2,.4),shc=(0,0,0),shr=60,fogd=.0020,fogcol=(.05,.065,.15),fogsun=(.08,.1,.2),skyA=night_sky(),aor=40,curvx=0,curvz=0); s=Shot(cam,e,exposure=1.15,bloom=.55,vig=.45)
-    from sc_a import CURV
-    s.draw(land,I4,gmat(GROUND,curv=CURV,nscale=.5),static=True); put_village(s,H_,1.1); hs=memo('houses',houses); hy=.0; s.draw(hs[1],T(-10,-.05,3)@RY(.35)@S(2.0),gmat(PAPER,em=1.1,curv=CURV),static=True); tip=sprout(s,.75,t,T(0,0,12)@S(1.6),em=.5); orb(s,tip[:3],.58+.05*pulse(t,.5,2),.05,.01,8.); put_trees(s,P_)
-    s.parts.append(stars(t,1500,5,420,eye=cam.eye,lo=0.,s=1.1)); Z=-230.; C0=np.array([0,32.,Z]); sc=1.18
+    P=OVERHOME(); seg,pts=memo('constel',_constel); g=.04+.22*eout(lin(36.54,37.0,t))+.20*eout(lin(37.55,38.4,t))+.22*eout(lin(38.78,39.4,t))+.44*eout(lin(39.7,41.4,t),2); dn=ein(lin(41.75,43.46,t),2.4); ap=sm(41.63,42.2,t)
+    ty=sm(36.5,38.6,t); eye=np.array([0,1.4+3.*math.sin(dn*math.pi)*.6+2.*dn,101-70.*dn]); el=lerp(.105,.262,ty); tg=eye+np.array([0,math.tan(el),-1.])*100*(1-dn)+(np.array([0,7.,0])-eye)*dn; cam=Cam(eye+shake(t,.10*dn),tg,lerp(48,44,ty)+4*dn,focus=100); e=TN.night_env(P,shc=(0,-4,40*(1-dn)),shr=75,fogd=.0016)
+    s=Shot(cam,e,exposure=1.12,bloom=.50,vig=.42,knee=1.15); TN.draw(s,P,t,[(0,1,101),(0,3,60),(0,4,31)],night=1.,tree=None,lamplight=0,hi=30,mid=85); TN.put_ruin(s,P); TN.put_tree(s,P,t,'green',1.2,1.1+1.6*dn,.02+.03*dn,P.M@S(TN.YOUNG),TN.YOUNG,1.7); e.light((0,7.5,0),np.array([1.,.62,.26])*(26+90*dn),2.,.003,60.); e.light(P.loc((TN.HOME[0],-4.6,TN.HOME[1])),GOLD*5,.6,.0012,16.)
+    s.parts.append(stars(t,1500,5,420,eye=cam.eye,lo=0.,s=1.1)); Z=-230.; C0=np.array([0,40.,Z]); sc=1.34
     pr=ap; L=[]; PT=[]
     for (p,q,b0,b1,d) in seg:
         k=clamp((g-b0)/(b1-b0)); 
@@ -128,9 +133,9 @@ def s5c(t):
     if L: s.lines.append(np.array(L,f4))
     s.parts.append(np.array(PT,f4))
     # the prayer still rising from the little house
-    n=170; r=memo('ris',lambda:rnd(18).uniform(0,1,(n,4))); a=((t-35.5)*.28*(1+.4*r[:,0])+r[:,1])%1; P=np.c_[-10*(1-a)**2+(r[:,2]-.5)*2.2*(1-a)+np.sin(a*6+r[:,3]*6)*1.2*a,5.5+a*40,3-a*70]; s.parts.append(parts(P,np.outer(np.sin(a*math.pi)*(1-ap),(5,3,1.1)),.11+.12*a))
+    n=170; r=memo('ris',lambda:rnd(18).uniform(0,1,(n,4))); a=((t-35.5)*.28*(1+.4*r[:,0])+r[:,1])%1; P=np.c_[(r[:,2]-.5)*2.6*(1-a)+np.sin(a*6+r[:,3]*6)*2.*a,-2.2+a*44,60-a*110]; s.parts.append(parts(P,np.outer(np.sin(a*math.pi)*(1-ap),(5,3,1.1)),.11+.12*a))
     # at the build everything pours down the trunk to the sprout
     if ap>0:
-        n=900; r=memo('pour',lambda:rnd(19).uniform(0,1,(n,5))); Q=memo('pourq',lambda:np.array([q for q,_,_ in pts])); i=(r[:,0]*len(Q)).astype(int); st=41.65+.85*r[:,1]; a=np.clip((t-st)/(.95*(1.1-.2*r[:,2])),0,1); a=a**2.0; A=np.c_[Q[i]*sc,np.zeros(n)]+C0; M_=np.array([0,30.,-190.])*1.; E_=np.array([0.,.6,12.]); P=(1-a)[:,None]**2*A+(2*a*(1-a))[:,None]*M_+(a*a)[:,None]*E_; s.parts.append(parts(P,np.outer(((a>0)&(a<1))*1.,(9,5.4,2.)),.16+.9*(1-a)))
-        orb(s,(0,.9,12),2.5*dn,.18,.02,40.)
-    s.ly=lambda L_,t:L_.line(11,t,960,900,74,out=41.4); s.post['fade']=0.; return s
+        n=900; r=memo('pour',lambda:rnd(19).uniform(0,1,(n,5))); Q=memo('pourq',lambda:np.array([q for q,_,_ in pts])); i=(r[:,0]*len(Q)).astype(int); st=41.65+.85*r[:,1]; a=np.clip((t-st)/(.95*(1.1-.2*r[:,2])),0,1); a=a**2.0; A=np.c_[Q[i]*sc,np.zeros(n)]+C0; M_=np.array([0,44.,-190.])*1.; E_=np.array([0.,7.,0.]); P=(1-a)[:,None]**2*A+(2*a*(1-a))[:,None]*M_+(a*a)[:,None]*E_; s.parts.append(parts(P,np.outer(((a>0)&(a<1))*1.,(9,5.4,2.)),.16+.9*(1-a)))
+        orb(s,(0,7.,0),3.6*dn,.26,.02,60.)
+    s.ly=lambda L_,t:L_.line(11,t,960,985,72,out=41.4); s.post['fade']=0.; return s

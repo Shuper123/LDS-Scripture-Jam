@@ -49,7 +49,7 @@ def face(sk,kind,skin,hairc):
             w,h=.104*z,.150*z*(1.06 if kind=='wow' else 1.); iris=col(L['eyec'])
             def cf(o,r,s=s,w=w,h=h):
                 u,v=o[:,0]/w,o[:,1]/h; q=np.clip(.5-v*.62,0,1)[:,None]**1.4; c=iris*.13*(1-q)+iris*1.05*q; pu=np.clip((.60-np.hypot(u,(v-.10)*1.05))/.16,0,1)[:,None]; c=c*(1-pu)+col('#0e0709')*pu; rm=np.clip((r-.84)/.10,0,1)[:,None]; return c*(1-rm)+col('#170b0b')*rm
-            G.append(patch(sk,s*ex,ey,oval(w,h,2.15,-s*.05),dome(.052),dk,13,44,.006,0.,cf)); G.append(patch(sk,s*ex+.036*z,ey+.058*z,oval(.030*z,.037*z),dome(.010),'#ffffff',4,16,.058,.55)); G.append(patch(sk,s*ex-.036*z,ey-.066*z,oval(.013*z,.016*z),dome(.006),'#ffe9d2',3,12,.050,.25))
+            G.append(patch(sk,s*ex,ey,oval(w,h,2.15,-s*.05),dome(.052),dk,13,44,.006,0.,cf)); G.append(patch(sk,s*ex+.036*z,ey+.058*z,oval(.030*z,.037*z),dome(.010),'#ffffff',4,16,.058,.11)); G.append(patch(sk,s*ex-.036*z,ey-.066*z,oval(.013*z,.016*z),dome(.006),'#ffe9d2',3,12,.050,.05))
             a=np.linspace(.10,math.pi-.10,7); P.append(strip(sk,[(s*ex+math.cos(q)*w*1.10,ey+math.sin(q)*h*1.06) for q in a],.021,.017,dk,.030,6,14))
             for k in range(L['lash']): q=.34+.30*k; x0,y0=s*(ex+math.cos(q)*w*1.06),ey+math.sin(q)*h*1.04; P.append(strip(sk,[(x0,y0),(x0+s*.040,y0+.020+.012*k),(x0+s*.066,y0+.052+.014*k)],.011,.010,dk,.030,5,6))
         else:

@@ -9,7 +9,7 @@ import village as VG, landmarks as LM
 from village import MATS,put,Kit,merge,many,rows,TWO,SOFTN,xfi as _xfi
 from scipy.spatial import cKDTree
 from scipy.interpolate import CubicSpline
-LOW=-8.; WATER=-10.2; GS=4.4      # height of the streets, of the lake; size of the great tree
+LOW=-8.; WATER=-10.2; GS=4.4; YOUNG=2.2      # height of the streets, of the lake; size of the great tree, and of the young one that broke the old tower
 HOME=(47.,41.,.80)                # the girl's house: where, and which way its door looks
 def _s(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def lake(x,z): """below 1 on the water, above 1 on land"""; a=np.arctan2((z-242.)/92.,x/190.); return np.hypot(x/190.,(z-242.)/92.)/(1+.045*np.sin(3*a+1)+.03*np.sin(5*a+2)+.02*np.sin(9*a))
@@ -103,7 +103,11 @@ def _trees():
     """{kind:(n,5) x,y,z,size,yaw}: garden trees, the orchard, Pine Wood, and the woods round the valley"""
     r=rnd(9); O={k:[] for k in ('green','lime','blossom','pine','far','farpine','orchard')}; taken=[]
     def ok(P,dmin,hd=1.6,rd=1.4,river_=True): 
-        x,z=P[:,0],P[:,1]; k=(housedist(x,z)>hd)&(roaddist(x,z)>rd)&(lake(x,z)>1.075)&(river(x,z)>34); d=_stT.query(P)[0]; return k&(d>4.6)&(np.hypot(x,z)>54)
+        x,z=P[:,0],P[:,1]; k=(housedist(x,z)>hd)&(roaddist(x,z)>rd)&(lake(x,z)>1.075)&(river(x,z)>34); d=_stT.query(P)[0]; return k&(d>4.6)&(np.hypot(x,z)>54)&~((x>-12)&(x<28.5)&(z>83)&(z<103.5))&~sight(x,z)
+    def sight(x,z): # nothing stands between the girl's garden and the tree
+        o=np.zeros(len(x),bool)
+        for a,b in ((43.7,45.8),(47.,41.)): L=math.hypot(a,b); u=(x*a+z*b)/L; o|=(np.abs(x*b-z*a)/L<4.2)&(u>0)&(u<L+2)
+        return o
     def keep(P,dmin):
         out=[]; T_=np.array(taken) if taken else np.zeros((0,2)); g={}; c=dmin
         for x,z in T_: g.setdefault((int(x//c),int(z//c)),[]).append((x,z))
@@ -151,7 +155,7 @@ def groundcol(x,z,h,snow=False,barren=False):
     return c
 def _grid(x0,x1,z0,z1,st,cut=None,drop=0.,snow=False,fine=True,barren=False):
     nx,nz=int((x1-x0)/st)+1,int((z1-z0)/st)+1; x=np.linspace(x0,x1,nx); z=np.linspace(z0,z1,nz); X,Z=np.meshgrid(x,z,indexing='ij'); Y=H(X,Z); e=st*.5; dx=(H(X+e,Z)-H(X-e,Z))/(2*e); dz=(H(X,Z+e)-H(X,Z-e))/(2*e); N=np.stack([-dx,np.ones_like(Y),-dz],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True)
-    if fine: w=np.clip(1.4-roaddist(X,Z).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>52); Y=Y-.07*w
+    if fine: w=np.clip(1.4-roaddist(X,Z).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>14); Y=Y-.07*w
     m=Mesh(vtx(np.stack([X,Y-drop,Z],-1).reshape(-1,3),N.reshape(-1,3),groundcol(X,Z,Y,snow,barren).reshape(-1,3)),grid_faces(nx,nz)[:,::-1]); m.V[:,9]=pools(X,Z).ravel() if fine else 0.; P=m.V[:,:3]; k=(P[m.F][:,:,1].max(1)>WATER-.45); c=P[m.F].mean(1)
     if cut is not None: k&=~((c[:,0]>cut[0])&(c[:,0]<cut[1])&(c[:,2]>cut[2])&(c[:,2]<cut[3]))
     m.F=np.ascontiguousarray(m.F[k]); return m
@@ -160,10 +164,13 @@ ROADC=dict(cobble=('#b0a294','#c0b2a2'),lane=('#c8a678','#b8946a'),path=('#d8bc8
 def _roadmesh(snow=False):
     K=Kit()
     for n,(P,w,k) in memo('town_roads',_roadpts).items():
-        d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; m=7; u=np.linspace(-1,1,m); r=rnd(len(P)); rag=0. if k=='cobble' else .22*w*.5
-        jl,jr=[rag*(fbm(np.arange(len(P))*.23+q*9,0*P[:,0]+q,0*P[:,0],3)-.5)*2 for q in (1,2)]; W=u*w/2+np.where(u<0,jl[:,None]*np.abs(u),jr[:,None]*np.abs(u)); e=np.arange(len(P))[::-1]*1.1; W=W*(np.clip(e/3.4,0,1)**.55)[:,None] if k!='cobble' else W; X=P[:,0:1]+s[:,0:1]*W; Z=P[:,1:2]+s[:,1:2]*W; Y=H(X,Z)+.045-.05*np.abs(u)**6+(.012 if n=='main' else .006 if n in ('ring','quay') else 0.)
+        cb=k=='cobble'; P=P if cb else _smooth(P,max(int(len(P)*2.6),20)); st=1.1 if cb else 1.1/2.6; d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; m=7 if cb else 15; u=np.linspace(-1,1,m) if cb else np.linspace(-1.55,1.55,m); r=rnd(len(P)); L_=np.arange(len(P))*st
+        W=np.tile(u*w/2,(len(P),1)); 
+        if not cb: W=W*(np.clip(L_[::-1]/4.2,0,1)**.55)[:,None]*(1+.30*(fbm(L_*.21,0*L_+w,0*L_,3)-.5))[:,None]
+        X=P[:,0:1]+s[:,0:1]*W; Z=P[:,1:2]+s[:,1:2]*W; Y=H(X,Z)+.045-.05*np.abs(u)**6*cb-.040*np.clip((np.abs(u)-.8)/.7,0,1)*(not cb)+(.012 if n=='main' else .006 if n in ('ring','quay') else 0.)
         if n=='west': br=SPECIAL['bridge']; f=np.exp(-((X-br[0])/6.2)**8); Y=Y*(1-f)+(LOW-.9)*f
-        c=col(ROADC[k][0])*(1-(q:=fbm(X*.3,Z*.3,0*X,4)[...,None]))+col(ROADC[k][1])*q; c=c*(.80+.32*fbm(X*1.1,Z*1.1,0*X+5,3)[...,None]); ed=(np.abs(u)>.93)[None,:,None]*(k=='cobble'); c=c*(1-.28*ed)
+        c=col(ROADC[k][0])*(1-(q:=fbm(X*.3,Z*.3,0*X,4)[...,None]))+col(ROADC[k][1])*q; c=c*(.80+.32*fbm(X*1.1,Z*1.1,0*X+5,3)[...,None]); ed=(np.abs(u)>.93)[None,:,None]*cb; c=c*(1-.28*ed)
+        if not cb: e_=_s(.66,1.18,np.abs(u)[None,:]+.75*(fbm(X*1.6,Z*1.6,0*X+9,3)-.5))[...,None]; c=c*(1-e_)+groundcol(X,Z,Y,False)*e_ # the edge crumbles into the grass
         if snow: c=c*.35+np.array([.72,.78,.90])*.65
         V=vtx(np.stack([X,Y,Z],-1).reshape(-1,3),(0,1,0),c.reshape(-1,3),pools(X,Z).ravel()); F=grid_faces(len(P),m); t=np.cross(V[F[0,1],:3]-V[F[0,0],:3],V[F[0,2],:3]-V[F[0,0],:3]); K.add(k,Mesh(V,F if t[1]>0 else F[:,::-1]))
     # the square, and the foot of the dock
@@ -198,11 +205,14 @@ def _lodrows(P,track,snow,hi,mid):
         d=nt.query([(h[1],h[2]) for h in q])[0]; Ms=[P.M@T(h[1],h1(h[1],h[2])-.06,h[2])@RY(h[3]) for h in q]; w=np.array([col(h[4]) if h[4] else (1,1,1) for h in q]); rf=np.array([col(h[5])*1.6 if h[5] else (1,1,1) for h in q])
         for l,(a,b) in enumerate(((0,hi),(hi,mid),(mid,1e9))):
             i=np.where((d>=a)&(d<b))[0]
-            if len(i): I=rows([Ms[j] for j in i]); O.append(('house',M3[kd][l],I,dict(wall=w[i],roof=rf[i])))
+            if len(i): I=rows([Ms[j] for j in i]); O.append(('house',M3[kd][l],I,dict(wall=w[i],roof=rf[i]),np.array([(q[j][1],q[j][2]) for j in i])))
     TM=treemodels(); TR=trees()
     for k,A in TR.items():
         d=nt.query(A[:,[0,2]])[0]; I=insts(A[:,:3],A[:,3],A[:,4]); I=_xfi(I,P.M); sn=snow and k in ('pine','farpine'); mk='pinesnow' if sn else k
-        if k in ('far','farpine'): O.append(('dot',TM['dots'][k if not snow else 'snow' if k=='farpine' else 'farsnow'],I,None)); continue
+        if k in ('far','farpine'):
+            nr=d<mid*.75; O.append(('dot',TM['dots'][k if not snow else 'snow' if k=='farpine' else 'farsnow'],I[~nr],None)); mk=('pinesnow' if sn else 'pine') if k=='farpine' else 'green'
+            for l in (0,1): ms=TM[mk][l]; i=np.where(nr&((d<hi*.8) if l==0 else (d>=hi*.8)))[0]; [O.append(('tree',ms[j],I[i][j::len(ms)],None)) for j in range(len(ms)) if len(i[j::len(ms)])]
+            continue
         for l,(a,b) in enumerate(((0,hi*.8),(hi*.8,mid*.75),(mid*.75,1e9))):
             i=np.where((d>=a)&(d<b))[0]
             if not len(i): continue
@@ -211,6 +221,7 @@ def _lodrows(P,track,snow,hi,mid):
     return O
 TR0=[(0,2,4)]
 def bigtree(): return memo('town_bigtree',lambda:VG.BigTree(seed=3))
+def blosstree(): return memo('town_blosstree',lambda:VG.BigTree(seed=3,pal=('#3f8f4a','#f07aa6','#ffd6c4'),gold=.42,goldc=('#58a850','#ffb060','#ffe6a8')))
 def goldtree(): return memo('town_goldtree',lambda:VG.BigTree(seed=3,gold=1.))
 def specials():
     def mk(): tw,sl,ax=LM.windmill(); return dict(chapel=LM.chapel(),school=LM.chapel('#c8584a','#5a5566','#f0e2c8',False,5.6,7.6,3.1,2.4,trim='#fff4e4'),mill=tw,sails=sl,axis=ax,fountain=LM.fountain(),bridge=LM.stonebridge(),dock=LM.dock3(DOCK[2],2.7,lamps=((5.5,-1),(12.,1),(18.4,-1),(31.6,1))),arm=LM.dock3(abs(ARM[0])-1.35,2.5,3.1,lamps=((4.2,1),),seed=3),lamp=VG.lamp(),bench=VG.bench_(),boat=LM.boat3(),boat2=LM.boat3('#c8604a','#fff2dc'),boat3=LM.boat3('#e0b04a','#4a6a8a'),sign=LM.signpost(),stall=LM.stall(),stall2=LM.stall('#c8604a',2),sheep=LM.sheep(),fence=VG.picket(),wall=LM.drywall(),bed=[VG.flowerbed(2.,i) for i in range(4)],barrel=VG.barrel(),crate=[VG.crate(seed=i) for i in range(4)],stream=_streammesh())
@@ -234,19 +245,22 @@ def _props():
     return dict(bench=B,wall=W,fence=F,bed=beds)
 def props(): return memo('town_props',_props)
 def _I(P,Ms): return rows([P.M@m for m in Ms])
-def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=(1,1,1),dock=True,town=True,gmatk={},treemat={},barren=False):
+def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.2,lk=0.,em=0.,hi=34.,mid=95.,mount=True,home=True,water=True,lamplight=8,skip=(),mtint=None,dock=True,town=True,gmatk={},treemat={},barren=False,litf=None,ruin=True):
     """the whole town round stage P. track: the points the camera passes on this shot (it decides what is drawn finely). night 0..1 lights the lamps"""
-    lit=lerp(.035,.26,night) if lit is None else lit; key=(P.key,snow,hi,mid,tuple(np.round(np.ravel(track),1))); one=lambda q:inst(q); sp=specials(); ys,yc=math.sin(P.yaw),math.cos(P.yaw); I0=one(P.M); pool=.13*night
-    s.draw(ground(snow,barren),I0,gmat(mat(flags=VG.MEADOW,namp=.85 if not snow else .30,nbump=.55 if not snow else .25,rim=.10,wrap=.35 if not snow else .5),em=pool,g=-ys,gw=yc,**gmatk),static=True)
+    lit=lerp(.035,.26,night) if lit is None else lit; key=(P.key,snow,hi,mid,tuple(np.round(np.ravel(track),1))); one=lambda q:inst(q); sp=specials(); nt_=np.array([1,1,1.])*(1-night)+np.array([.58,.70,.88])*night; gt=tuple(np.array(gmatk.get('tint',(1,1,1)),float)*nt_); gmatk={k:v for k,v in gmatk.items() if k!='tint'}; ys,yc=math.sin(P.yaw),math.cos(P.yaw); I0=one(P.M); pool=.13*night
+    s.draw(ground(snow,barren),I0,gmat(mat(flags=VG.MEADOW,namp=.85 if not snow else .30,nbump=.55 if not snow else .25,rim=.10,wrap=.35 if not snow else .5),em=pool,g=-ys,gw=yc,tint=gt,**gmatk),static=True)
     for k,m in roadsm(snow).items(): 
         if k=='kerb': s.draw(m,I0,MATS['block'],static=True)
-        elif k!='path' or arms: s.draw(m,I0,mat(flags=(VG.COBBLE if k=='cobble' else VG.MEADOW),namp=.85 if not snow else .4,nbump=.65,rim=.10,wrap=.3,em=pool,nscale=6. if k=='cobble' else 9.,g=-ys,gw=yc),static=True)
-    if mount and 'mount' not in skip: s.draw(memo('town_mount',lambda:LM.mountains()),I0,gmat(MATS['rock'],tint=mtint),static=True)
+        elif k!='path' or arms: s.draw(m,I0,mat(flags=(VG.COBBLE if k=='cobble' else VG.MEADOW),namp=.85 if not snow else .4,nbump=.65,rim=.10,wrap=.3,em=pool,nscale=6. if k=='cobble' else 9.,g=-ys,gw=yc,tint=tuple(nt_)),static=True)
+    if mount and 'mount' not in skip: s.draw(memo('town_mount',lambda:LM.mountains()),I0,gmat(MATS['rock'],tint=mtint if mtint is not None else tuple(np.array([1,1,1.])*(1-night)+np.array([.62,.68,.86])*night)),static=True)
     s.draw(sp['stream'],I0,gmat(MATS['water'],tint=mixc('#4f9fc0','#1c3f66',night)),static=True)
     if water: s.draw(memo('town_water',lambda:Mesh(vtx([(-900,0,-900),(900,0,-900),(900,0,900),(-900,0,900)],(0,1,0),(1,1,1)),[(0,2,1),(0,3,2)])),one(P.M@T(0,WATER,230.)),mat(flags=WATER_|NOSH,em=0.),static=True); s.env.watery=WATER-P.y
     if town:
-        for w,m,I,tn in memo(('town_lod',key),lambda:_lodrows(P,track,snow,hi,mid)):
+        for w,m,I,tn,*xz in memo(('town_lod',key),lambda:_lodrows(P,track,snow,hi,mid)):
             if w=='dot': s.draw(m,I,mat(namp=.25,nscale=3,nbump=.15,rim=.15,wrap=.45),static=True)
+            elif w=='house' and litf is not None:
+                v=np.round(litf(xz[0][:,0],xz[0][:,1])*40)/40
+                for q in np.unique(v): j=v==q; put(s,m,I[j],lit+float(q),False,tint={k:c[j] for k,c in tn.items()})
             else: put(s,m,I,lit,True,tint=tn)
     gh=lambda x,z:h1(x,z)
     for k in ('chapel','school','mill','fountain','bridge'):
@@ -264,7 +278,38 @@ def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.
         for j in i: s.env.light(q[j]+[0,-.05,0],GOLD*2.6*night*sm(far,far*.72,d[j]),.12,.0010,13.)
     if home and 'home' not in skip: put_home3(s,P,lit,open_=0.,t=t)
     if tree: put_tree(s,P,t,tree,grow,lk,em,**treemat)
+    if tree and ruin: put_ruin(s,P)
 WATER_=16
+# ------------------------------------------------------------------ skies and light: the sun rises over the eastern pass and sets in the west
+def cumulus(d,seed=1,n=20,lo=.05,hi=.55,size=1.,sun=(.45,.60,.62),lit=(1.22,1.16,1.06),shade=(.50,.62,.86),glow=(0,0,0),bias=1.7,avoid=None):
+    """cotton clouds painted on the sky, each one a heap of soft balls lit by the sun -> (colour, cover) for the map directions d"""
+    r=rnd(seed); sn=nrm(sun); C=np.zeros((len(d),3)); A=np.zeros(len(d)); ix=np.where(d[:,1]>-.03)[0]; D=d[ix]; kt=cKDTree(D); Z=np.full(len(D),-1.); c_=np.zeros((len(D),3)); a_=np.zeros(len(D)); n1=fbm(D[:,0]*9,D[:,1]*9,D[:,2]*9,4)-.5; n2=fbm(D[:,0]*31+5,D[:,1]*31,D[:,2]*31,3)-.5; el_=np.arcsin(np.clip(D[:,1],-1,1)); els=np.sort(lo+(hi-lo)*r.rand(n)**bias)
+    for i,e0 in enumerate(els):
+        az=r.uniform(0,TAU); w=size*r.uniform(.11,.25)*(1.1-.55*e0/hi)
+        if avoid is not None and abs((az-avoid[0]+math.pi)%TAU-math.pi)<avoid[1]+w: continue
+        for _ in range(r.randint(11,19)):
+            x=r.uniform(-1,1); rad=w*(.20+.34*(1-x*x))*r.uniform(.75,1.2); ey=e0+rad*.42+(1-x*x)*w*.34*r.rand(); ax=az+x*w*1.45/math.cos(e0); c=np.array([math.cos(ey)*math.sin(ax),math.sin(ey),math.cos(ey)*math.cos(ax)]); q=np.array(kt.query_ball_point(c,rad*1.25),int)
+            if not len(q): continue
+            X=np.array([math.cos(ax),0,-math.sin(ax)]); Y=np.cross(c,X); v=D[q]-c; u,t_=v@X/rad,v@Y/rad; rr=np.hypot(u,t_)*(1+.55*n1[q]+.34*n2[q]); h=np.sqrt(np.clip(1-rr*rr,0,1)); zz=i*9.+h*rad*20+.01; k=(h>0)&(zz>Z[q]); q=q[k]
+            if not len(q): continue
+            u,t_,h=u[k]+n1[q]*.9,t_[k]+n2[q]*.8,h[k]; N=X*u[:,None]+Y*t_[:,None]-c*h[:,None]; L=np.clip((N@sn)*.55+.42,0,1)[:,None]; L=L*L*(3-2*L); b=np.clip((el_[q]-e0+.02*n1[q])/(.30*w),0,1); back=max(float(c@sn),0)**6
+            Z[q]=zz[k]; c_[q]=(np.array(shade)*(1-L)+np.array(lit)*L)*(.70+.30*b)[:,None]+np.array(glow)*(back*(1-h)**1.5)[:,None]; a_[q]=np.maximum(a_[q],np.clip(h*2.6,0,1)*np.clip(b*3.,0,1))
+    C[ix]=c_; A[ix]=a_*np.clip((D[:,1]+.01)/.04,0,1); return C,A[:,None]
+def _sky(name,P,fn,N=1100): W=P.W[:3,:3].T; return sky(f'{name}{P.yaw:.3f}',lambda d:fn(np.asarray(d)@W),N)
+def over(c,ca): return c*(1-ca[1])+ca[0]*ca[1]
+DAY,MORN,EVE,MOON=(.45,.60,.62),(.93,.30,.22),(-.80,.34,.50),(-.40,.75,.45)      # where the light comes from, in map directions
+def sky_day(P): return _sky('sky_day',P,lambda d:over(grad(d,[(-.2,'#a8c4d8',.9),(0,'#dcecf4',.92),(.10,'#a6d2f0',.86),(.42,'#5a9ce4',.76),(1,'#2a62c4',.70)]),cumulus(d,3,24,.05,.62)))
+def sky_eve(P): return _sky('sky_eve',P,lambda d:over(grad(d,[(-.2,'#6a4a5a',.6),(0,'#ffb878',.88),(.09,'#f7907c',.72),(.24,'#b86aa8',.54),(.5,'#5a55a8',.48),(1,'#2a3484',.48)])+cosdir(d,(-.86,.10,.42))**7*hexc('#ffc070')*.6,cumulus(d,5,22,.06,.52,1.1,(-.86,.16,.42),(1.35,.72,.50),(.42,.26,.46),(1.2,.7,.35))))
+def sky_morn(P): return _sky('sky_morn',P,lambda d:over(grad(d,[(-.3,'#8a5a78',.5),(0,'#ffc890',.92),(.07,'#ffa87c',.80),(.2,'#ea8aa8',.62),(.42,'#8a86d6',.55),(1,'#3560b8',.52)])+cosdir(d,(1,.10,.16))**9*hexc('#ffe09a')*.9,cumulus(d,7,20,.06,.50,1.05,(1,.18,.16),(1.40,.86,.62),(.52,.36,.56),(1.3,.8,.4))))
+def sky_night(P): return _sky('sky_night',P,lambda d:grad(d,[(-.2,'#31406a',.9),(.0,'#4f6194',.95),(.12,'#35498a',.8),(.45,'#17265e',.66),(1,'#0a1030',.7)])+np.clip(fbm(d[:,0]*2.5,d[:,1]*5,d[:,2]*2.5,5)-.5,0,1)[:,None]*hexc('#8a7ac0')*.35,512)
+def _envk(P,kd,k,**b): b.update(keydir=P.dir(kd),shn=4096,shr=60,soft=.03); b.update(k); return nice(Env(**b),k.get('ssr',.8))
+def day_env(P,**k): return _envk(P,DAY,k,keycol=(1.75,1.46,1.10),sky=(.34,.42,.60),gnd=(.20,.20,.13),rimcol=(.36,.38,.46),skyA=sky_day(P),fogd=.0011,fogcol=(.46,.60,.80),fogsun=(.75,.70,.66),sund=P.dir(DAY),wdeep=(.03,.12,.20),wshal=(.08,.26,.32),wamp=.03)
+def morn_env(P,**k): return _envk(P,MORN,k,keycol=(2.10,1.25,.74),sky=(.26,.27,.42),gnd=(.15,.12,.11),rimcol=(.75,.50,.38),skyA=sky_morn(P),fogd=.0017,fogcol=(.52,.42,.50),fogsun=(1.10,.70,.44),sund=P.dir((1,.10,.16)),suncol=(3.,1.8,.95),sunhalo=.30,sunhp=50.,wdeep=(.03,.07,.12),wshal=(.08,.16,.20),wamp=.03)
+def eve_env(P,**k): return _envk(P,EVE,k,keycol=(1.95,1.00,.52),sky=(.20,.19,.34),gnd=(.12,.08,.09),rimcol=(.72,.42,.40),skyA=sky_eve(P),fogd=.0018,fogcol=(.36,.25,.36),fogsun=(.95,.52,.36),sund=P.dir((-.86,.10,.42)),suncol=(2.6,1.3,.6),sunhalo=.30,sunhp=30.,wdeep=(.03,.04,.09),wshal=(.07,.09,.14),wamp=.03)
+def night_env(P,**k): return _envk(P,MOON,k,keycol=(.36,.44,.90),sky=(.072,.092,.21),gnd=(.03,.03,.05),rimcol=(.20,.26,.50),skyA=sky_night(P),fogd=.0014,fogcol=(.065,.085,.20),fogsun=(.10,.13,.24),wdeep=(.006,.014,.045),wshal=(.012,.028,.07),wamp=.03)
+def treelight(s,P,t,k=1.):
+    """the glow of the great tree at night: warm light inside the crown and at its foot"""
+    c=P.loc((0,16.5,0)); f=P.loc((0,4.6,0)); s.env.light(c,np.array([1.,.60,.24])*80*k,4.2,.0065,95.); s.env.light(f+P.M[:3,2]*6.,np.array([1.,.58,.25])*12*k,1.8,.0015,42.)
 def nice(e,r=.8,ao=.92,**k):
     """the better light: soft shade where things meet, and light handed on from one surface to the next"""
     e.ssa,e.ssg,e.ssr=ao,1.,r; e.__dict__.update(k); return e
@@ -272,6 +317,16 @@ TOWER=lambda:memo('town_tower',LM.oldtower)
 def put_tower3(s,P,off=None,lit=.0):
     """the old tower that stood on the hill before the tree. off(i,foot,height,radius) -> matrix that shifts drum i"""
     for i,(m,y,h,r) in enumerate(TOWER()): M=P.M@T(0,y,0); M=M@off(i,y,h,r) if off else M; put(s,m,inst(M),lit,static=off is None)
+def _ruin():
+    """what is left of the old tower once the tree has outgrown it: a broken ring of its blocks, with gaps where the paths and roots come through"""
+    r=rnd(44); c='#a9a0b2'; B=[]
+    for i in range(7):
+        a=math.pi/2+(i+.5)*TAU/7+.40; w=r.uniform(.20,.29); n=int(2*w*8.6/.80)
+        for j in range((1,2,1,1,2,1,2)[i]):
+            for k in range(n-j): q=a-w+(k+.5+.5*j)*2*w/n; B.append(rbox(.77,.43,.60*(1-.1*j),.045,jit(c,r,.10),True).xf(T(math.cos(q)*8.6,-.05+.44*j,math.sin(q)*8.6)@RY(math.pi/2-q+r.uniform(-.03,.03))@RZ(r.normal(0,.012))))
+        for _ in range(3): q=a+r.choice([-1,1])*r.uniform(w+.04,w+.13); h=r.uniform(7.9,10.4); B.append(rbox(.70*r.uniform(.5,1.1),.40,.50,.06,jit(c,r,.12),True).xf(T(math.cos(q)*h,-.07,math.sin(q)*h)@RY(r.uniform(0,3))@RZ(r.uniform(-.2,.2))))
+    return {'block':merge(B)}
+def put_ruin(s,P,k=1.): put(s,memo('town_ruin',_ruin),inst(P.M),.0)
 def _tufts(P,c,R,n,seed,rd,hd,pw,lane):
     r=rnd(seed+500); a=r.uniform(0,TAU,n); q=R*r.rand(n)**pw; x,z=c[0]+q*np.cos(a),c[1]+q*np.sin(a); w=np.c_[x,0*x,z,0*x+1]@P.W.T; k=(roaddist(w[:,0],w[:,2])>rd)&(housedist(w[:,0],w[:,2])>hd)&(lake(w[:,0],w[:,2])>1.065)
     if lane is not None: k&=lane(x,z)
@@ -286,6 +341,10 @@ def grass(s,P,c=(0.,0.),R=16.,n=1500,seed=0,rd=.12,hd=.15,pw=.62,lane=None,h=1.,
         from sc_a import flowers5
         X,sc,yw,tn,ph,q=memo(kk+('fl',),lambda:_tufts(P,c,R*.95,flowers,seed+77,rd+.1,hd+.1,pw,lane)); k=np.ones(len(X)) if grow is None else grow(q)
         for j,m in enumerate(flowers5()): s.draw(m,insts(X[j::5],np.maximum(sc[j::5]*h*k[j::5],1e-5),yw[j::5],1.,ph[j::5]),gmat(GRASSM,wamp=.05,trans=.8))
+def roadline(P,name):
+    """the middle of a road as a function of the stage's z"""
+    def mk(): q=memo('town_roads',_roadpts)[name][0]; w=np.c_[q[:,0],0*q[:,0],q[:,1],0*q[:,0]+1]@P.M.T; i=np.argsort(w[:,2]); return w[i,2],w[i,0]
+    z_,x_=memo(('roadline',P.key,name),mk); return lambda z:np.interp(z,z_,x_)
 def put_home3(s,P,lit=.05,open_=0.,t=0.,M=None):
     """the girl's home, always the same house: cream walls, red roof, teal door"""
     M=P.M@T(HOME[0],h1(*HOME[:2])-.05,HOME[1])@RY(HOME[2]) if M is None else M; m=houses3()['home'][0]; put(s,m,inst(M),lit); d=memo('home_door',_homedoor); put(s,d,inst(M@T(-1.31-.48,0,2.46-.05)@RY(-1.95*open_)),lit,static=False)
@@ -294,6 +353,6 @@ def _homedoor():
     K=Kit(); VG.door(K,T(.48,0,-.03),.90,1.95,'#2f8f8a','#f3ead8',False,True,False,False,False); return K.done()
 def put_tree(s,P,t,kind='green',grow=1.2,lk=0.,em=0.,M=None,size=GS,lm=1.,light=0.):
     """the great tree on its hill. lk: how brightly its lights shine, em: how much the leaves glow by themselves"""
-    b=goldtree() if kind=='gold' else bigtree(); M=P.M@S(size) if M is None else M; ys,yc=0.,1.; s.draw(b.wood,M,gmat(MATS['bark'],g=grow,gw=.05,nscale=3.)); s.draw(b.leaf,M,gmat(MATS['leaf'],g=grow,gw=.05,wamp=.018,wfreq=1.1,em=em))
+    b=dict(gold=goldtree,blossom=blosstree).get(kind,bigtree)(); M=P.M@S(size) if M is None else M; ys,yc=0.,1.; s.draw(b.wood,M,gmat(MATS['bark'],g=grow,gw=.05,nscale=3.)); s.draw(b.leaf,M,gmat(MATS['leaf'],g=grow,gw=.05,wamp=.018,wfreq=1.1,em=em))
     if lk>0: q=b.gp@M[:3,:3].T+M[:3,3]; k=np.clip((grow-b.gb)/.05,0,1); s.parts.append(parts(q,np.outer(k*lk*(.30+.9*b.gr*(.75+.25*np.sin(t*2.3+b.gr*40))),(2.6,1.5,.52)),(.028+.05*b.gr)*size/2.75*lm))
     return M

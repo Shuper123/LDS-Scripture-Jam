@@ -202,8 +202,7 @@ def s4(t):
     u=t-25.07; rad=20.; amp=sum(hitd(t,b,.16) for b in CRK)*.05; cam=Cam(np.array([-3.4+.25*u,1.05+.1*u,3.2-.2*u])+shake(t,amp),(-.2,3.9+.1*u,-9.5),50,focus=10,ap=.03); e=alive_env(1.,shc=(0,4,-12),shr=10.5,shn=2048); s=Shot(cam,e,exposure=.80,bloom=.34,vig=.42,contrast=1.08); hilltop(s,t,1.,True); put_bloom(s,t,rad)
     g=.15*elast(t-CRK[0],1.6,5)+.35*elast(t-CRK[1],1.6,5)+.62*elast(t-CRK[2],1.5,4.5); r=memo('twr',lambda:rnd(5).uniform(-1,1,(9,5)))
     def off(i,y,h,rr): q=r[i]; return T(q[0]*.62*g*(i>0),(.42*i+.15)*g*(i>0),q[1]*.5*g*(i>0))@RZ(q[2]*.16*g*(i>0))@RX(q[3]*.12*g*(i>0))@RY(q[4]*.4*g)
-    put_tower(s,off); tr=memo('vine',lambda:TN.VG.BigTree(seed=9,n=60000,size=.105,H=13.5,R0=.62,levels=5,lights=300,spread=.55,up=.25,first=4,pal=('#2f7a45','#6cbf62','#c8ee90'))); gg=clamp(.18+.22*eout(lin(25.1,25.9,t))+.25*eout(lin(26.0,26.8,t))+.40*eout(lin(26.9,27.8,t)),0,1.); s.draw(tr.wood,T(0,-.1,-14),gmat(TN.MATS['bark'],g=gg,gw=.05,nscale=6.)); s.draw(tr.leaf,T(0,-.1,-14),gmat(TN.MATS['leaf'],g=gg,gw=.05,wamp=.05))
-    q=tr.gp+np.array([0,-.1,-14]); kk=np.clip((gg-tr.gb)/.05,0,1); s.parts.append(parts(q,np.outer(kk,(4,2.4,.8)),.06))
+    put_tower(s,off); gg=clamp(.18+.22*eout(lin(25.1,25.9,t))+.25*eout(lin(26.0,26.8,t))+.40*eout(lin(26.9,27.8,t)),0,1.)*1.06; YT=T(0,-.1,-14)@S(TN.YOUNG); TN.put_tree(s,TN.place('hill'),t,'green',gg,1.1,0.,YT,TN.YOUNG)
     n=150; rr=memo('deb',lambda:rnd(7).normal(0,1,(n,6))); P=[];C_=[]
     for b in CRK:
         a=t-b

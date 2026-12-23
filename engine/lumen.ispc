@@ -162,6 +162,7 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
         float e1x=ox[i1]-oa,e1y=oy[i1]-ob,e1z=oz[i1]-oc,e2x=ox[i2]-oa,e2y=oy[i2]-ob,e2z=oz[i2]-oc; float fx=e1y*e2z-e1z*e2y,fz=e1x*e2y-e1y*e2x; // which way this face points on the object itself
         float k,kr,kb,gx,gy,gz; pattern(pt,o0,o1,o2,fx,ny,fz,L*iv*s,k,kr,kb,gx,gy,gz); k=max(1+(k-1)*namp,.05f); kr=1+(kr-1)*namp; kb=1+(kb-1)*namp; ar_*=k*kr;ag*=k;ab*=k*kb;
         float ys=mats[mi].g,yc=mats[mi].gw; if(ys==0 && yc==0) yc=1; float bk=mats[mi].nbump; float wx_=(gx*yc+gz*ys)*bk,wz_=(gz*yc-gx*ys)*bk; nx-=wx_;ny-=gy*bk;nz-=wz_; nl=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f); nx*=nl;ny*=nl;nz*=nl; }
+      float wvk=0; cif(e.wave[3]>0){ float wx0=Px-e.wave[0],wz0=Pz-e.wave[1]; float dw=sqrt(wx0*wx0+wz0*wz0+1e-6f)-e.wave[2]; float gk=smooth(0.f,1.f,dw/e.wave[3]); float lu=(.30f*ar_+.55f*ag+.15f*ab)*.80f+.025f; ar_=lerpf(ar_,lu*.93f,gk); ag=lerpf(ag,lu*.95f,gk); ab=lerpf(ab,lu*1.08f,gk); em*=1-.92f*gk; float ew=(dw-.5f*e.wave[3])/(e.wave[3]*.9f); wvk=fexp(-ew*ew); } // the colour wave
       fk=mats[mi].fogk;
       cif((fl&16)!=0){ // water
         float wt=e.time*e.wspeed; float ddx,ddy,ddz,ex,ey,ez; uniform float ws=e.wscale; float n1=vnoised(Px*ws+wt*.6f,Pz*ws*1.6f-wt*.4f,wt*.35f,ddx,ddy,ddz); float n2=vnoised(Px*ws*2.7f-wt*.5f,Pz*ws*3.9f+wt*.7f,wt*.5f+9,ex,ey,ez);
@@ -202,6 +203,7 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
           sr+=fr*lerpf(e.gnd[0],e.sky[0],rk)*1.5f*ao; sg+=fr*lerpf(e.gnd[1],e.sky[1],rk)*1.5f*ao; sb+=fr*lerpf(e.gnd[2],e.sky[2],rk)*1.5f*ao; }
         for(uniform int j=0;j<e.nl;j++){ float qx=e.lp[j*3]-Px,qy=e.lp[j*3+1]-Py,qz=e.lp[j*3+2]-Pz; float d2=qx*qx+qy*qy+qz*qz; float q=rsqrt(d2+1e-5f); qx*=q;qy*=q;qz*=q; uniform float rg=1.f/(e.lrange[j]*e.lrange[j]); float w=sat(1-d2*rg); w*=w; float n2=nx*qx+ny*qy+nz*qz; float k2=sat((n2+.35f)/1.35f)+mats[mi].trans*sat(-n2)*.8f; float a=w*k2/(d2+e.lr[j]*e.lr[j]+.02f)*lerpf(.55f,1.f,ao);
           cr+=e.lc[j*3]*a;cg+=e.lc[j*3+1]*a;cb+=e.lc[j*3+2]*a; if(spk>0){ float hx=qx-ux,hy=qy-uy,hz=qz-uz; float hl=rsqrt(hx*hx+hy*hy+hz*hz+1e-9f); float s=fpow(sat((hx*nx+hy*ny+hz*nz)*hl),gl)*(gl+8)*.04f*spk*w/(d2+e.lr[j]*e.lr[j]+.02f)*sat(n2*4); sr+=s*e.lc[j*3];sg+=s*e.lc[j*3+1];sb+=s*e.lc[j*3+2]; } }
+        cr+=wvk*e.wavecol[0];cg+=wvk*e.wavecol[1];cb+=wvk*e.wavecol[2];
         float rm=fpow(1-ndv,e.rimp)*mats[mi].rim*(ny*.35f+.65f)*lerpf(.5f,1.f,ao);
         r=ar_*(cr+em*8.f)+sr+rm*e.rimcol[0]; g=ag*(cg+em*8.f)+sg+rm*e.rimcol[1]; b=ab*(cb+em*8.f)+sb+rm*e.rimcol[2]; }
     } else { float qr,qg,qb; skytex(skA,skN,ux,uy,uz,r,g,b); if(e.skymix>0){ skytex(skB,skN,ux,uy,uz,qr,qg,qb); r=lerpf(r,qr,e.skymix);g=lerpf(g,qg,e.skymix);b=lerpf(b,qb,e.skymix); } r*=e.skygain;g*=e.skygain;b*=e.skygain;

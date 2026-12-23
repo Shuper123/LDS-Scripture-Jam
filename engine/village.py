@@ -3,7 +3,7 @@ A builder returns {material name: Mesh}. Sizes are in metres: a grown-up is 1.6 
 from sculpt import *
 from world import *
 from world import _renorm
-MATS=dict(wall=mat(flags=PLASTER,namp=.9,nbump=1.,rim=.26,wrap=.32),roof=mat(namp=.32,nscale=9,nbump=.10,rim=.28,wrap=.25,spec=.05,gloss=14),wood=mat(flags=GRAIN,namp=.9,nbump=.8,rim=.28,wrap=.28),beam=mat(flags=GRAINX,namp=.9,nbump=.8,rim=.28,wrap=.28),
+MATS=dict(wall=mat(flags=PLASTER,namp=.75,nbump=.45,rim=.26,wrap=.32),roof=mat(namp=.32,nscale=9,nbump=.10,rim=.28,wrap=.25,spec=.05,gloss=14),wood=mat(flags=GRAIN,namp=.9,nbump=.8,rim=.28,wrap=.28),beam=mat(flags=GRAINX,namp=.9,nbump=.8,rim=.28,wrap=.28),
  stone=mat(namp=.45,nscale=5.5,nbump=.18,rim=.26,wrap=.22),brick=mat(flags=BRICK,namp=.75,nbump=.8,rim=.26,wrap=.25),glass=mat(flags=GLASS,em=.2,spec=.85,gloss=90,rim=.1,wrap=.3),goods=mat(em=.02,wrap=.45,rim=.25,spec=.05,namp=.10,nscale=20),
  cloth=mat(flags=WEAVE|TWO,namp=.5,nscale=4,nbump=.5,wrap=.45,rim=.3,trans=.45),leaf=mat(flags=TWO|SOFTN,trans=.45,wrap=.5,rim=.18,wamp=.012,wfreq=1.6),iron=mat(spec=.35,gloss=26,rim=.4,wrap=.2),glow=mat(flags=UNLIT|NOSH,em=1.))
 _LOD=[0]; _rb=rbox   # 0 full detail, 1 middle distance (plain boxes, fewer tiles), 2 far away
@@ -185,7 +185,13 @@ def goods(kind,w,d,seed=0):
     r=rnd(1100+seed+hash(kind)%97 if False else 1100+seed+sum(map(ord,kind))); P=[]; x=-w/2+.06
     while x<w/2-.05:
         z=r.uniform(-d*.2,d*.2)
-        if kind=='bakery': q=r.uniform(.13,.20); P.append((sphere(1,14,9,jit('#d88a3f',r)).xf(S(q*.55,.075,.075)) if r.rand()<.6 else lathe([(0,0),(q*.45,0),(q*.5,.05),(q*.42,.10),(0,.12)],14,jit('#c8783a',r))).xf(T(x+q/2,.075 if r.rand()<2 else 0,z)))
+        if kind=='bakery':
+            q=r.uniform(.15,.21); c=jit(r.choice(['#c98d52','#b87a42','#dba868']),r,.07); lt=col('#f2dcb0'); j=r.randint(0,4)
+            if j==0: B=[sphere(1,16,10,c).xf(T(0,.06,0)@S(q*.55,.075,.080))]+[rbox(.016,.012,.10,.005,lt).xf(T(e*q*.26,.128-.018*abs(e),0)@RY(.55)) for e in (-1,0,1)]   # a loaf with three cuts
+            elif j==1: B=[sphere(1,14,9,c).xf(T(e,.040+h,g)@S(.052,.040,.052)) for e,g,h in ((-.05,.03,0),(.05,.03,0),(0,-.04,0),(0,.005,.055))]                              # a heap of rolls
+            elif j==2: B=[sphere(1,12,8,c).xf(T((k-2)*.036,.036+.010*(2-abs(k-2)),.022*abs(k-2)**1.5)@S(.030,.030+.008*(2-abs(k-2)),.040)) for k in range(5)]                   # a croissant
+            else: B=[lathe([(0,0),(q*.46,0),(q*.52,.04),(q*.44,.095),(q*.2,.125),(0,.13)],18,cols=[c,c,c,c*1.05,lt*.95,lt])]                                                  # a round loaf dusted with flour
+            P.append(merge(B).xf(T(x+q/2,0,z)))
         elif kind=='books': q=r.uniform(.035,.06); h=r.uniform(.22,.31); P.append(rbox(q*.94,h,.18,.006,jit(r.choice(['#b8463a','#2f6f8a','#d8a03a','#4f7f4a','#6a4a8a','#c86a4a']),r),True,n=1).xf(T(x+q/2,0,z*.2)))
         elif kind=='toys': q=r.uniform(.13,.19); cc=jit(r.choice(['#e8584a','#4a90d8','#f2b83a','#5fae6a','#b070c8']),r,.05); P.append([sphere(q*.45,14,9,cc).xf(T(x+q/2,q*.45,z)),rbox(q*.8,q*.8,q*.8,.015,cc,True,n=1).xf(T(x+q/2,0,z)@RY(r.uniform(-.4,.4))),lathe([(0,0),(q*.4,0),(q*.4,.03),(q*.28,.05),(q*.30,.10),(q*.18,.12),(q*.2,.17),(0,.2)],14,cc).xf(T(x+q/2,0,z))][r.randint(0,3)])
         elif kind=='flowers': q=r.uniform(.17,.22); P.append(lathe([(0,0),(.055,0),(.075,.12),(.08,.13),(0,.12)],14,jit('#c8704a',r)).xf(T(x+q/2,0,z))); cc=jit(r.choice(['#ff8aa8','#ffd25e','#fff0f4','#b9a6f2','#ff7a4a']),r,.05); P+=[sphere(.036,8,6,cc).xf(T(x+q/2+r.normal(0,.045),.20+r.uniform(0,.12),z+r.normal(0,.03))) for _ in range(8)]+[sphere(.05,8,6,'#5f9a55').xf(T(x+q/2+r.normal(0,.03),.16,z)) for _ in range(3)]

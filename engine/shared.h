@@ -14,5 +14,5 @@ struct GEnv {
   int nl; float lp[96]; float lc[96]; float lr[32]; float lf[32]; float lrange[32];
   float watery; float wdeep[3]; float wshal[3]; float wamp; float wscale; float wspeed; float wrefl; int nring; float ring[96];
   float curvx; float curvz; int hasrefl; float farz;
-  float ssr; float ssa; float ssg; float filldir[3]; float fillcol[3]; // near occlusion: radius, strength, bounced light; a soft fill light from one side
+  float ssr; float ssa; float ssg; float filldir[3]; float fillcol[3]; float wave[4]; float wavecol[3]; // near occlusion: radius, strength, bounced light; a soft fill light from one side; the colour wave (x, z, radius, edge): everything outside it is grey
 };
