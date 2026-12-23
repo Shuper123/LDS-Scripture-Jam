@@ -6,6 +6,15 @@ from world import _renorm
 MATS=dict(wall=mat(flags=PLASTER,namp=.9,nbump=1.,rim=.26,wrap=.32),roof=mat(namp=.32,nscale=9,nbump=.10,rim=.28,wrap=.25,spec=.05,gloss=14),wood=mat(flags=GRAIN,namp=.9,nbump=.8,rim=.28,wrap=.28),beam=mat(flags=GRAINX,namp=.9,nbump=.8,rim=.28,wrap=.28),
  stone=mat(namp=.45,nscale=5.5,nbump=.18,rim=.26,wrap=.22),brick=mat(flags=BRICK,namp=.75,nbump=.8,rim=.26,wrap=.25),glass=mat(flags=GLASS,em=.2,spec=.85,gloss=90,rim=.1,wrap=.3),goods=mat(em=.02,wrap=.45,rim=.25,spec=.05,namp=.10,nscale=20),
  cloth=mat(flags=WEAVE|TWO,namp=.5,nscale=4,nbump=.5,wrap=.45,rim=.3,trans=.45),leaf=mat(flags=TWO|SOFTN,trans=.45,wrap=.5,rim=.18,wamp=.012,wfreq=1.6),iron=mat(spec=.35,gloss=26,rim=.4,wrap=.2),glow=mat(flags=UNLIT|NOSH,em=1.))
+_LOD=[0]; _rb=rbox   # 0 full detail, 1 middle distance (plain boxes, fewer tiles), 2 far away
+def box0(sx,sy,sz,c=(1,1,1),base=False,em=0.):
+    """a plain box: 12 triangles"""
+    h=np.array([sx,sy,sz])/2; V=[]; F=[]
+    for k in range(3):
+        u,v=(k+1)%3,(k+2)%3
+        for s in (-1,1): P=np.zeros((4,3)); P[:,k]=s*h[k]; P[:,u]=np.array([-1,1,1,-1])*h[u]; P[:,v]=np.array([-1,-1,1,1])*h[v]; n=np.zeros(3); n[k]=s; o=len(V)*4; V.append(vtx(P,n,c,em)); F+=[(o,o+1,o+2),(o,o+2,o+3)] if s>0 else [(o,o+2,o+1),(o,o+3,o+2)]
+    V=np.concatenate(V); V[:,1]+=sy/2 if base else 0.; return Mesh(V,F)
+def rbox(sx,sy,sz,r=.05,c=(1,1,1),base=False,em=0.,n=2): return box0(sx,sy,sz,c,base,em) if _LOD[0] else _rb(sx,sy,sz,r,c,base,em,n)
 NIGHTLY=('glass','goods')   # these shine from inside: put(lit=) sets how strongly
 def many(m,I):
     """one mesh out of many copies of m; I = rows made by insts()"""
@@ -32,7 +41,8 @@ def _tile(round_=True,nt=5):
     return Mesh(np.concatenate(V),F)
 def tiles(Lu,Lv,c,seed=0,tw=.34,ex=.27,flare=.0,round_=True,moss=.0):
     """a tiled slope: u (x) along the ridge, v (y) down, z outwards"""
-    r=rnd(seed); c=col(c); I=[]; n=int(math.ceil(Lv/ex)); t=_tile(round_)
+    if _LOD[0]: tw,ex,moss=tw*1.75,ex*1.75,moss*.6
+    r=rnd(seed); c=col(c); I=[]; n=int(math.ceil(Lv/ex)); t=_tile(round_,2 if _LOD[0] else 5)
     for j in range(n):
         v=j*ex-.05; k=int(math.ceil(Lu/tw))+1; x0=-Lu/2+(tw*.5 if j%2 else 0.)
         for i in range(k):
@@ -53,17 +63,17 @@ def slopeM(a,side,top):
     s=side; V=np.array([s*math.cos(a),-math.sin(a),0]); N=np.array([s*math.sin(a),math.cos(a),0]); U=np.cross(V,N); M=np.eye(4); M[:3,0]=U; M[:3,1]=V; M[:3,2]=N; M[:3,3]=(0,top,0); return M
 def roof2(K,w,L,rh,y,c,seed=0,over=.42,flare=.22,sag=.09,lo=False,trim='#6a4238',moss=.25,tw=.34,ex=.27):
     """a two-sided roof, ridge along z, over walls w wide and L long whose top is at height y"""
-    a=math.atan2(rh,w/2); Lv=math.hypot(rh,w/2)+over; Lu=L+.62; top=y+rh+.10; vv=np.linspace(0,Lv,7); fl=flare*(vv/Lv)**3; R=[]; W=[]
+    sag=0. if lo else sag; a=math.atan2(rh,w/2); Lv=math.hypot(rh,w/2)+over; Lu=L+.62; top=y+rh+.10; vv=np.linspace(0,Lv,7); fl=flare*(vv/Lv)**3; R=[]; W=[]
     for s in (1,-1):
         M=slopeM(a,s,top); Q=np.eye(4); Q[:3,0]=M[:3,1]; Q[:3,1]=M[:3,2]; Q[:3,2]=M[:3,0]; Q[:3,3]=M[:3,3]
-        W.append(prism(np.r_[np.c_[vv,fl-.010],np.c_[vv,fl-.12][::-1]],-Lu/2+.02,Lu/2-.02,1 if lo else 10,trim).xf(Q))
+        W.append(prism(np.r_[np.c_[vv,fl-.010],np.c_[vv,fl-.12][::-1]],-Lu/2+.02,Lu/2-.02,1 if lo else 5 if _LOD[0] else 10,trim).xf(Q))
         if lo:
             for j in range(8): v0,v1=Lv*j/8,Lv*(j+1)/8; f0,f1=[flare*(q/Lv)**3 for q in (v0,v1)]; R.append(prism(np.array([(v0-.02,f0+.0),(v1+.04,f1+.0),(v1+.04,f1+.09),(v0-.02,f0+.03)]),-Lu/2,Lu/2,3,col(c)*(1+.10*(-1)**j*.6)).xf(Q))
         else: R.append(tiles(Lu,Lv,c,seed*2+(s>0),tw,ex,flare,True,moss).xf(M))
         for e in (-1,1): W.append(extrude([np.r_[np.c_[vv,fl+.075],np.c_[vv,fl-.20][::-1]]],.07,col(trim)*.92,col(trim)*.92).xf(Q@T(0,0,e*(Lu/2+.015))))
-    n=max(int(Lu/.36),4)
+    n=max(int(Lu/(.8 if _LOD[0] else .36)),3)
     if lo: R.append(rbox(.24,.12,Lu,.05,col(c)*.85,n=1).xf(T(0,top+.05,0)))
-    else: r=rnd(seed+5); cp=lathe([(.125,0),(.150,.02),(.150,.36),(.125,.40)],12); R+= [cp.xf(T(0,top+.0,-Lu/2+(i+.5)*Lu/n-.19)@RX(math.pi/2)@S(1,Lu/n/.36,1.),col(c)*r.uniform(.74,.98)) for i in range(n)]
+    else: r=rnd(seed+5); cp=lathe([(0,0),(.135,0),(.150,.02),(.150,.36),(.135,.40),(0,.40)],5 if _LOD[0] else 12); R+= [cp.xf(T(0,top+.0,-Lu/2+(i+.5)*Lu/n-.5*Lu/n)@RX(math.pi/2)@S(1,Lu/n/.36,1.),col(c)*r.uniform(.74,.98)) for i in range(n)]
     for m in R+W: z=m.V[:,2]; k=1-np.clip(np.abs(z)/(Lu/2),0,1)**2; m.V[:,1]-=sag*k*(L/5.)
     K.add('roof',*R); K.add('beam' if False else 'wood',*W); return a
 def glassm(ww,hh,seed=0,n=11,arch=0.):
@@ -76,12 +86,12 @@ def glassm(ww,hh,seed=0,n=11,arch=0.):
 def blooms(w,seed=0,h=.16,c=None,n=None):
     """a box of flowers along x"""
     r=rnd(700+seed); k=Kit(); n=n or int(w*26); cs=c or [['#e8485a','#ff8a94'],['#ff9ac0','#fff0f4'],['#f2b233','#fff0b8'],['#8a6ad8','#d8c8ff'],['#ff7a4a','#ffd0a8']][seed%5]; G=[]
-    lf=leafm(.17,.55,.7,'#3f7f4a','#8fc870',3,3)
+    lf=leafm(.17,.55,.7,'#3f7f4a','#8fc870',3,3); mid=_LOD[0]>0; n=max(int(n*(.4 if mid else 1)),3)
     for i in range(int(n*1.5)): G.append((T(r.uniform(-w/2,w/2),.0,r.uniform(-.06,.08))@RY(r.uniform(0,TAU))@RX(r.uniform(.2,1.3))@S(r.uniform(.7,1.3)),r.uniform(.75,1.2)))
-    m=many(lf,rows([g for g,_ in G],np.array([[q]*3 for _,q in G]))); k.add('leaf',m); b=lathe([(0,-.030),(.030,-.022),(.046,.006),(.034,.030),(0,.040)],8); I=[(T(r.uniform(-w/2,w/2),r.uniform(.05,h),r.uniform(-.05,.12))@RX(r.uniform(-.2,.9))@S(r.uniform(.75,1.25)),col(cs[int(r.rand()<.4)])*r.uniform(.85,1.1)) for _ in range(n)]; k.add('goods0',many(b,rows([a for a,_ in I],np.array([q for _,q in I])))); return k.done()
+    m=many(lf,rows([g for g,_ in G],np.array([[q]*3 for _,q in G]))); k.add('leaf',m); b=lathe([(0,-.030),(.030,-.022),(.046,.006),(.034,.030),(0,.040)],8) if not mid else lathe([(0,-.05),(.07,.0),(0,.06)],4); I=[(T(r.uniform(-w/2,w/2),r.uniform(.05,h),r.uniform(-.05,.12))@RX(r.uniform(-.2,.9))@S(r.uniform(.75,1.25)),col(cs[int(r.rand()<.4)])*r.uniform(.85,1.1)) for _ in range(n)]; k.add('goods0',many(b,rows([a for a,_ in I],np.array([q for _,q in I])))); return k.done()
 def window(K,M,ww=.86,hh=1.05,trim='#f3ead8',shut=None,box=None,seed=0,lo=False,cross=(1,1),head=True):
     """a window standing on a wall: M puts its centre on the wall, +z outwards"""
-    K.add('glass',glassm(ww,hh,seed,3 if lo else 11).xf(M@T(0,0,.012))); t=.075; fr=[rbox(ww+2*t,t,.13,.015,trim,n=1).xf(T(0,s*(hh/2+t/2),.045)) for s in (-1,1)]+[rbox(t,hh+.01,.13,.015,trim,n=1).xf(T(s*(ww/2+t/2),0,.045)) for s in (-1,1)]
+    K.add('glass',glassm(ww,hh,seed,3 if lo else 5 if _LOD[0] else 11).xf(M@T(0,0,.012))); t=.075; fr=[rbox(ww+2*t,t,.13,.015,trim,n=1).xf(T(0,s*(hh/2+t/2),.045)) for s in (-1,1)]+[rbox(t,hh+.01,.13,.015,trim,n=1).xf(T(s*(ww/2+t/2),0,.045)) for s in (-1,1)]
     if lo: K.add('wood',*[m.xf(M) for m in fr[:0]],rbox(ww+.2,.09,.16,.02,trim,n=1).xf(M@T(0,-hh/2-.05,.06)),rbox(ww+.2,.09,.12,.02,trim,n=1).xf(M@T(0,hh/2+.05,.04)),rbox(.05,hh,.05,.01,trim,n=1).xf(M@T(0,0,.03)))
     else:
         fr+=[rbox(.036,hh,.050,.010,trim,n=1).xf(T((i+1)*ww/(cross[0]+1)-ww/2,0,.040)) for i in range(cross[0])]+[rbox(ww,.036,.046,.010,trim,n=1).xf(T(0,(i+1)*hh/(cross[1]+1)-hh/2,.040)) for i in range(cross[1])]+[rbox(ww+.30,.065,.22,.02,col(trim)*.96,n=1).xf(T(0,-hh/2-.095,.085))]
@@ -91,7 +101,7 @@ def window(K,M,ww=.86,hh=1.05,trim='#f3ead8',shut=None,box=None,seed=0,lo=False,
         sw=min(ww*.46,.44)
         for s in (-1,1):
             Q=M@T(s*(ww/2+t+sw/2+.02),0,.045)@RY(-s*.10); K.add('wood',rbox(sw,hh+.10,.045,.012,shut,n=1).xf(Q))
-            if not lo:
+            if not lo and not _LOD[0]:
                 for j in range(7): K.add('wood',rbox(sw-.11,.075,.03,.008,col(shut)*1.22,n=1).xf(Q@T(0,(j-3)*(hh-.06)/7,.028)@RX(.45)))
     if box is not None and not lo: K.add('wood',rbox(ww+.10,.17,.20,.02,'#8a5a3c',n=1).xf(M@T(0,-hh/2-.235,.155))); [K.add(k,m.xf(M@T(0,-hh/2-.145,.155))) for k,m in blooms(ww+.02,box).items()]
 def door(K,M,dw=.92,dh=2.0,c='#2f7f8a',trim='#6a4238',lo=False,leaf=True,stones=True,lamp=True,step=True,seed=0):
@@ -123,7 +133,7 @@ def pebs():
 def stonebase(K,w,d,h=.42,seed=0,lo=False,skip=None):
     """a course of field stones round the foot of the walls. skip: (x0,x1) left free at the front"""
     r=rnd(500+seed); 
-    if lo: K.add('stone',rbox(w+.12,h,d+.12,.04,'#a3968c',True,n=1)); return
+    if lo or _LOD[0]: K.add('stone',rbox(w+.12,h,d+.12,.04,'#a3968c',True,n=1)); return
     st=pebs(); I=[[],[],[],[]]
     def run(L,put,free=None):
         for j,(y,hh) in enumerate(((h*.24,h*.62),(h*.72,h*.60))):
@@ -137,11 +147,10 @@ def stonebase(K,w,d,h=.42,seed=0,lo=False,skip=None):
         if I[k]: K.add('stone',many(st[k],rows([a for a,_ in I[k]],np.array([c for _,c in I[k]]))))
 def chimney(K,x,z,y0,y1,s=.62,c='#b8705a',lo=False):
     K.add('brick',rbox(s,y1-y0,s,.02,c,True,n=1).xf(T(x,y0,z)),rbox(s+.12,.12,s+.12,.02,col(c)*.8,True,n=1).xf(T(x,y1-.24,z)),rbox(s+.16,.11,s+.16,.025,'#9a8f88',True,n=1).xf(T(x,y1,z)))
-    if not lo: K.add('brick',*[lathe([(.10,0),(.12,.02),(.105,.10),(.10,.34),(.125,.36),(.12,.40),(.085,.40),(.08,.1)],14,'#c87a56').xf(T(x+dx,y1+.09,z)) for dx in (-.14,.15)])
+    if not lo and not _LOD[0]: K.add('brick',*[lathe([(.10,0),(.12,.02),(.105,.10),(.10,.34),(.125,.36),(.12,.40),(.085,.40),(.08,.1)],14,'#c87a56').xf(T(x+dx,y1+.09,z)) for dx in (-.14,.15)])
 def gable(K,w,d,h,rh,c): K.add('wall',extrude([np.array([(-w/2,h-.05),(w/2,h-.05),(0,h+rh)])],d,c,c))
 def timbers(K,w,y0,y1,rh,z,c,seed=0,lo=False,wx=(),ww=.80,gw=0.):
     """beams on a gable front, in the plane z. wx: window centres on the upper floor, ww their width; gw: width of the window in the gable. Beams go round the windows"""
-    if lo: return
     t=.055; n=np.array([0,0,1.]); f=lambda a,b,k=.15:K.add('wood',slab_box((a[0],a[1],z),(b[0],b[1],z),k,t*2,n,jit(c,rnd(seed),.05))); H=y1-y0
     if H>0:
         e=ww/2+.17; xs=sorted([-w/2+.075,w/2-.075]+[x+s*e for x in wx for s in (-1,1)]); [f((x,y0),(x,y1)) for x in xs]; f((-w/2,y1),(w/2,y1),.19); f((-w/2,y0+.06),(w/2,y0+.06),.17)
@@ -153,10 +162,11 @@ def timbers(K,w,y0,y1,rh,z,c,seed=0,lo=False,wx=(),ww=.80,gw=0.):
         g=lambda x:y1+rh*(1-abs(x)/(w/2)); q=y1+rh*.56; a=w/2*(1-.56); e=gw/2+.17; f((-w/2,y1),(w/2,y1),.19); f((-a,q),(a,q),.14); f((0,q),(0,g(0)-.1),.13)
         for s in (-1,1): f((s*e,y1),(s*e,q),.13); f((s*(e+.10),y1+.08),(s*min(w*.40,a+w*.06),g(min(w*.40,a+w*.06))-.12),.11)
 def awning(w=2.4,out=1.05,drop=.55,c='#d8584a',c2='#fff2dc',n=10,val=.20):
+    g=(3,4,5,2) if _LOD[0] else (5,7,9,4)
     """striped shop awning: hangs from its back edge at the origin, +z out, with a scalloped edge"""
     P=[]; 
     for i in range(n):
-        x0,x1=-w/2+w*i/n,-w/2+w*(i+1)/n; u=np.linspace(0,1,5); v=np.linspace(0,1,7); U,V=np.meshgrid(u,v,indexing='ij'); X=x0+(x1-x0)*U; Y=-drop*(V**1.25)-.02*np.sin(U*math.pi)*V; Z=out*V; q=np.stack([X,Y,Z],-1).reshape(-1,3); F=grid_faces(5,7); N=normals(q,F); s=1 if N[:,1].mean()>0 else -1; cc=col(c if i%2 else c2); P.append(Mesh(vtx(q,N*s,cc),F if s>0 else F[:,::-1])); w2=np.linspace(0,1,4); U,V=np.meshgrid(np.linspace(0,1,9),w2,indexing='ij'); q=np.stack([x0+(x1-x0)*U,-drop-.02*np.sin(U*math.pi)-val*V*(.55+.45*np.sin(U*math.pi)**.6),out+.012+0*U],-1).reshape(-1,3); F=grid_faces(9,4); P.append(Mesh(vtx(q,(0,0,1),cc*.96),F))
+        x0,x1=-w/2+w*i/n,-w/2+w*(i+1)/n; u=np.linspace(0,1,g[0]); v=np.linspace(0,1,g[1]); U,V=np.meshgrid(u,v,indexing='ij'); X=x0+(x1-x0)*U; Y=-drop*(V**1.25)-.02*np.sin(U*math.pi)*V; Z=out*V; q=np.stack([X,Y,Z],-1).reshape(-1,3); F=grid_faces(g[0],g[1]); N=normals(q,F); s=1 if N[:,1].mean()>0 else -1; cc=col(c if i%2 else c2); P.append(Mesh(vtx(q,N*s,cc),F if s>0 else F[:,::-1])); w2=np.linspace(0,1,g[3]); U,V=np.meshgrid(np.linspace(0,1,g[2]),w2,indexing='ij'); q=np.stack([x0+(x1-x0)*U,-drop-.02*np.sin(U*math.pi)-val*V*(.55+.45*np.sin(U*math.pi)**.6),out+.012+0*U],-1).reshape(-1,3); F=grid_faces(g[2],g[3]); P.append(Mesh(vtx(q,(0,0,1),cc*.96),F))
     return merge(P)
 def emblem(kind):
     """a small painted sign picture, about .3 across, facing +z"""
@@ -189,12 +199,17 @@ def _backwall(w,h):
 def shopfront(K,w,z,kind,h=2.5,trim='#4a6a5a',seed=0,lo=False,x0=0.,ww=None):
     """a display window with goods on two shelves behind it, an awning and a hanging sign"""
     ww=ww or w*.52; hh=1.40; y=.62+hh/2; M=T(x0,y,z)
-    if lo: K.add('glass',glassm(ww,hh,seed,3).xf(M@T(0,0,.02))); K.add('wood',rbox(ww+.2,.5,.14,.02,trim,True,n=1).xf(T(x0,.12,z+.03)))
+    if lo or _LOD[0]: K.add('glass',glassm(ww,hh,seed,3 if lo else 6).xf(M@T(0,0,.02))); K.add('wood',*[rbox(.06,hh+.04,.06,.012,trim).xf(M@T(q*ww/6,0,.05)) for q in (-3,-1,1,3)],rbox(ww+.2,.12,.16,.02,trim).xf(M@T(0,hh/2+.03,.05)))
+    if lo or _LOD[0]: K.add('wood',rbox(ww+.2,.5,.14,.02,trim,True,n=1).xf(T(x0,.12,z+.03)))
     else:
         dp=.46; K.add('goods',_backwall(ww,hh).xf(M@T(0,0,.012)),*[goods(kind,ww-.08,.24,seed*3+j).xf(M@T(0,yy,.20)) for j,yy in enumerate((-hh/2+.035,.02))]); K.V=None; g=K.P['goods']; [m.V.__setitem__((slice(None),9),np.maximum(m.V[:,9],.55)) for m in g]
         K.add('wood',rbox(ww+.10,.05,dp,.012,'#c89a68',n=1).xf(M@T(0,-hh/2,dp/2)),rbox(ww-.04,.03,.26,.008,'#c89a68',n=1).xf(M@T(0,0.,.20)),rbox(ww+.18,.10,dp+.10,.02,trim,n=1).xf(M@T(0,hh/2+.05,dp/2)),*[rbox(.075,hh+.06,.075,.015,trim,n=1).xf(M@T(s*(ww/2+.02),0,dp)) for s in (-1,1)],*[rbox(.05,hh+.04,.05,.012,trim,n=1).xf(M@T(q*ww/6,0,dp)) for q in (-1,1)],*[rbox(.05,hh+.04,dp,.012,trim,n=1).xf(M@T(s*(ww/2+.03),0,dp/2)) for s in ()],rbox(ww+.22,.07,.09,.015,trim,n=1).xf(M@T(0,hh/2-.02,dp)),rbox(ww+.16,.54,dp+.04,.03,trim,True,n=1).xf(T(x0,.09,z+dp/2)),*[rbox(ww/3-.09,.30,.03,.015,col(trim)*1.35,n=1).xf(T(x0+(j-1)*ww/3,.36,z+dp+.02)) for j in range(3)])
-def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523f',trim='#6a4238',frame='#f3ead8',dc='#2f7f8a',shut=None,seed=0,timber=False,shop=None,awn=('#d8584a','#fff2dc'),chim=1,boxes=True,hole=False,dx=None,lo=False,dw=.92,dh=2.02,jut=.22,ivy=False):
+def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523f',trim='#6a4238',frame='#f3ead8',dc='#2f7f8a',shut=None,seed=0,timber=False,shop=None,awn=('#d8584a','#fff2dc'),chim=1,boxes=True,hole=False,dx=None,lo=False,dw=.92,dh=2.02,jut=.22,ivy=False,lod=None):
     """a small house, front towards +z, feet at y=0. up: height of a second storey; shop: what it sells; hole: a real open doorway with a room behind it"""
+    if lod is not None:
+        k={a:b for a,b in locals().items() if a not in ('lod','lo')}; _LOD[0]=lod
+        try: return cottage(**k,lo=lod==2)
+        finally: _LOD[0]=0
     K=Kit(); r=rnd(seed); z=d/2; dx=(w*.30 if shop else -w*.22) if dx is None else dx; W1=wall if not timber or up else wall
     if hole:
         ho=dw/2; tk=.16; L_=w/2+dx-ho; R_=w/2-dx-ho; hs=dh-ho*.62; n=12; a=np.linspace(0,math.pi,n); arc=np.c_[dx+np.cos(a)*ho,hs+np.sin(a)*ho*.62]; o=np.r_[[(-w/2,0),(dx-ho,0)],arc[::-1],[(dx+ho,0),(w/2,0),(w/2,h),(-w/2,h)]]
@@ -225,9 +240,10 @@ def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523
         wn(T(s*(w/2),1.5,-.15*d)@RY(s*math.pi/2),.74,1.0,10+s,bx=False,sh=not lo and shut is not None); 
         if up: wn(T(s*(W2/2),h+up*.52,.0)@RY(s*math.pi/2),.74,.95,14+s,bx=False,sh=False)
     if chim: cx,cz=(w*.26,-d*.22) if ridge=='z' else (-w*.32,-d*.12); chimney(K,cx,cz,top+(.0 if lo else .2),top+rh+.85,lo=lo)
-    if shop and not lo: K.add('cloth',awning(w*.60,1.05,.50,*awn).xf(T(-w*.17,2.46,z+.04))); sign(K,T(w/2-.18,2.42,z+ov*.0),shop)
+    if shop: K.add('cloth',awning(w*.60,1.05,.50,*awn).xf(T(-w*.17,2.46,z+.04)))
+    if shop and not _LOD[0]: sign(K,T(w/2-.18,2.42,z+ov*.0),shop)
     if ivy and not lo:
-        q=rnd(seed+60); n=900; x=np.clip(-w/2+np.abs(q.normal(0,.55,n)),-w/2,w*.1); y=q.uniform(.1,h-.15,n)*(1-.30*(x+w/2)/w*2); M=[T(a,b,z+.03+q.uniform(0,.07))@RZ(math.pi+q.normal(0,.7))@RX(q.uniform(-.5,.1))@S(q.uniform(.12,.20)) for a,b in zip(x,np.maximum(y,.1))]; K.add('leaf',many(LEAFQ,rows(M,np.array([col(q.choice(['#4f8f4a','#3f7a48','#6fae5a','#7fb868']))*q.uniform(.7,1.15) for _ in M]))))
+        q=rnd(seed+60); n=900 if not _LOD[0] else 220; x=np.clip(-w/2+np.abs(q.normal(0,.55,n)),-w/2,w*.1); y=q.uniform(.1,h-.15,n)*(1-.30*(x+w/2)/w*2); M=[T(a,b,z+.03+q.uniform(0,.07))@RZ(math.pi+q.normal(0,.7))@RX(q.uniform(-.5,.1))@S(q.uniform(.12,.20)*(1.8 if _LOD[0] else 1.)) for a,b in zip(x,np.maximum(y,.1))]; K.add('leaf',many(LEAFQ,rows(M,np.array([col(q.choice(['#4f8f4a','#3f7a48','#6fae5a','#7fb868']))*q.uniform(.7,1.15) for _ in M]))))
     o=K.done()
     if 'goods0' in o: g=o.pop('goods0'); o['misc']=g
     return o
@@ -258,36 +274,51 @@ def crown(lumps,n,size,c1,c2,seed=0,dark=.42):
     for a,b in L: ok&=((((P-a)/b)**2).sum(1)>.80)
     ok&=~((u[:,1]<-.55)&(r.rand(len(u))<.6)); P,u,i=P[ok][:n],u[ok][:n],i[ok][:n]; ctr=(A*w[:,None]).sum(0); q=P-ctr; R=np.linalg.norm(q,axis=1).max(); N=u/B[i]*B[i].mean(1,keepdims=True)*.75+q/R*.8+np.array([0,.18,0]); y=(P[:,1]-(A[:,1]-B[:,1]).min())/((A[:,1]+B[:,1]).max()-(A[:,1]-B[:,1]).min()); k=np.clip(.15+.60*y+.28*u[:,1]+r.normal(0,.10,len(P)),0,1)[:,None]; c=(col(c1)*(1-k)+col(c2)*k)*(1+r.normal(0,.10,(len(P),1)))*(1+r.normal(0,.04,(len(P),3)))
     inner=merge([sphere(1,14,9,col(c1)*dark).xf(T(a)@S(*(b*.86))) for a,b in L]); return leaves(P,N,size,np.maximum(c,.002),seed),inner
-def roundtree(seed=0,c1='#2f6a3f',c2='#9ad06a',H=4.6,R=1.55,n=2600,size=.27,lo=False):
+def roundtree(seed=0,c1='#2f6a3f',c2='#9ad06a',H=4.6,R=1.55,n=4600,size=.205,lo=False):
     """a garden tree"""
     r=rnd(1500+seed); y=H-R*1.02; L=[((0,y,0),(R*.72,R*.70,R*.72))]+[((math.cos(a)*R*q,y+R*h,math.sin(a)*R*q),(R*e,R*e*.86,R*e)) for a,q,h,e in zip(np.arange(8)/8*TAU+r.uniform(-.3,.3,8),r.uniform(.42,.60,8),r.uniform(-.34,.36,8),r.uniform(.40,.54,8))]+[((r.uniform(-.2,.2),y+R*.55,r.uniform(-.2,.2)),(R*.50,R*.46,R*.50))]
-    if lo: n,size=int(n*.22),size*1.9
+    if lo: n,size=int(n*.13),size*2.4
     a,b=crown(L,n,size,c1,c2,seed); K=Kit(); K.add('leaf',a,b); t=np.linspace(0,1,7); P=np.c_[.05*np.sin(t*4+seed),t*(y-R*.1),.04*np.cos(t*3+seed)]; K.add('bark',tube(P,np.array([.24,.17,.14,.125,.115,.105,.09])*(H/4.6)**.6,8 if not lo else 5,'#7a5442'))
     if not lo: K.add('bark',*[tube(bez([P[4],P[4]+(np.array(c)-P[4])*.5+np.array([0,.1,0]),np.array(c)],6),np.linspace(.07,.03,6),6,'#7a5442') for c,_ in L[1:9:2]])
     return K.done()
-def pinetree(seed=0,c1='#1f4f48',c2='#5fa07a',H=6.4,R=1.75,tiers=11,snow=0.,lo=False):
-    """a fir with drooping boughs, sprays of needles, and snow on them if asked"""
-    r=rnd(1700+seed); K=Kit(); K.add('bark',lathe([(.20,0),(.15,.25),(.12,H*.5),(.03,H*.96),(0,H*.97)],8,'#5f4236')); P=[];N=[];C_=[];Sz=[];D=[]; SP=[];SN=[];SZ=[]
-    if lo: tiers=7
-    for j in range(tiers):
-        q=j/(tiers-1); y=.75+(H-1.0)*q**.92; Rj=R*(1-q)**.85+.12; n=max(int((16 if not lo else 9)*(1-q*.62)),4); ph=r.uniform(0,TAU)
+def pinetree(seed=0,c1='#1b4a42',c2='#6fae7c',H=6.4,R=1.75,tiers=9,snow=0.,lo=False):
+    """a fir: full drooping boughs in loose tiers, each one a fan of needle sprays, and a cap of snow along every bough if asked"""
+    r=rnd(1700+seed); K=Kit(); P=[];N=[];C_=[];Sz=[];D=[];SV=[];SF=[]; k0=0; y0=.55; m_=11 if not lo else 6; tiers=tiers if not lo else 7
+    for j in range(tiers*2):
+        q=(j+.5)/(tiers*2); q=clamp(q+(.030 if j%2 else -.012)+r.uniform(-.008,.008)); y=y0+(H-y0-.35)*q**.94; Rj=(R*(1-q)**.88+.16)*(1. if j%2==0 else .86); n=max(int(m_*(1-q*.55)),4); ph=r.uniform(0,TAU)
         for i in range(n):
-            a=ph+i/n*TAU+r.uniform(-.12,.12); L=Rj*r.uniform(.86,1.10); m=max(int(L/(.20 if not lo else .42)),2); d=np.array([math.cos(a),0,math.sin(a)]); x=np.array([-d[2],0,d[0]])
-            for k in range(m): 
-                f=(k+.55)/m; p=d*L*f+np.array([0,y-.34*L*f**1.6+.10*L*f**3,0])
-                for sd in ((-1,1) if not lo else (0,)): P.append(p+x*sd*.07*(1-f*.4)); D.append(nrm(d*(.80 if not lo else 1.)+x*sd*.62+np.array([0,-.30,0]))); N.append(nrm(d*.55+np.array([0,.75,0])+x*sd*.25)); C_.append((col(c1)*(1-f)+col(c2)*f)*(.62+.55*f)*(.80+.34*q)*r.uniform(.86,1.14)); Sz.append((.42 if not lo else .80)*(1.05-.25*q))
-                if snow>0 and f>.25 and r.rand()<snow: SP.append(p+np.array([0,.045,0])); SN.append(nrm(d*.3+np.array([0,1.,0]))); SZ.append(.30*(1.1-.35*q)*(1.7 if lo else 1.))
-    P,N,C_,Sz,D=[np.array(q) for q in (P,N,C_,Sz,D)]; x=np.cross(D,N); x/=np.linalg.norm(x,axis=1,keepdims=True); o=((0,0,0),(.24,.40,.03),(0,1.,-.10),(-.24,.40,.03)); V=np.zeros((len(P),4,12),f4)
-    for k,(a,b,h) in enumerate(o): V[:,k,:3]=P+(x*a+D*(b-.25)+N*h)*Sz[:,None]; V[:,k,6:9]=C_*(.72+.42*b); V[:,k,10]=.5*b
-    V[:,:,3:6]=N[:,None]; i=np.arange(len(P))[:,None]*4; K.add('needle',Mesh(V.reshape(-1,12),np.concatenate([i+np.array([[0,1,2]]),i+np.array([[0,2,3]])])),lathe([(R*.62,.8),(R*.40,H*.38),(R*.20,H*.66),(0,H*.93)],10,col(c1)*.40))
-    if SP: sp=lathe([(0,-.12),(.42,-.06),(.50,.02),(.34,.13),(0,.17)],7,'#eef4ff'); K.add('snow',many(sp,insts(np.array(SP),np.array(SZ),r.uniform(0,6,len(SP)),1.,up=np.array(SN))))
+            a=ph+i/n*TAU+r.uniform(-.16,.16); L=Rj*r.uniform(.88,1.12); m=max(int(L/(.21 if not lo else .46))+1,2); d=np.array([math.cos(a),0,math.sin(a)]); x=np.array([-d[2],0,d[0]]); dr=.42+.25*(1-q); at=lambda f:d*L*f+np.array([0,y+.16*L*f-dr*L*f**1.7,0])
+            for k in range(m):
+                f=.16+.84*(k+.5)/m; p=at(f); tn=nrm(at(f+.05)-at(f-.05))
+                for sd in ((-1,0,1) if not lo else (-1,1)): P.append(p+x*sd*.06); D.append(nrm(tn*(1.-.25*abs(sd))+x*sd*.95*(1.1-f*.45)+np.array([0,-.10,0]))); N.append(nrm(d*.65+np.array([0,.62,0])+x*sd*.30)); g=clamp(.25*f+.75*f*f); C_.append((col(c1)*(1-g)+col(c2)*g)*(.50+.62*f)*(.82+.30*q)*r.uniform(.84,1.14)); Sz.append((.50 if not lo else .92)*(1.08-.42*q)*(.78+.34*(1-f)))
+            if snow>0 and r.rand()<snow: # a soft ridge of snow lying along the bough
+                f=np.linspace(.22,1.02,6 if not lo else 3); w=.20*(1.1-.45*q)*np.sin(np.clip((f-.10)/.98,0,1)*math.pi)**.45*r.uniform(.8,1.2); c=np.array([at(u) for u in f])+np.array([0,.035,0]); pr=((-1.,0),(-.62,.55),(0,.80),(.62,.55),(1.,0)) if not lo else ((-1.,0),(0,.75),(1.,0)); h=len(pr)
+                G=np.array([[c[u]+x*w[u]*e[0]+np.array([0,w[u]*e[1],0]) for e in pr] for u in range(len(f))]); Nn=np.array([[nrm(x*e[0]*.8+np.array([0,.35+e[1],0])+d*.15) for e in pr] for u in range(len(f))]); SV.append(vtx(G.reshape(-1,3),Nn.reshape(-1,3),(.86,.92,1.))); fc=grid_faces(len(f),h); t_=np.cross(G[1,1]-G[0,1],G[0,2]-G[0,1]); fc=fc if t_[1]<0 else fc[:,::-1]; SF.append(fc+k0); k0+=len(f)*h
+    P,N,C_,Sz,D=[np.array(q) for q in (P,N,C_,Sz,D)]; x=np.cross(D,N); x/=np.linalg.norm(x,axis=1,keepdims=True); o=((0,0,0),(.23,.42,.02),(0,1.,-.12),(-.23,.42,.02)); V=np.zeros((len(P),4,12),f4)
+    for k,(a,b,h) in enumerate(o): V[:,k,:3]=P+(x*a+D*(b-.22)+N*h)*Sz[:,None]; V[:,k,6:9]=C_*(.70+.46*b); V[:,k,10]=.5*b
+    V[:,:,3:6]=N[:,None]; i=np.arange(len(P))[:,None]*4; K.add('needle',Mesh(V.reshape(-1,12),np.concatenate([i+np.array([[0,1,2]]),i+np.array([[0,2,3]])])),lathe([(0,.50),(R*.50,.62),(R*.46,H*.16),(R*.26,H*.48),(R*.10,H*.78),(0,H*.95)],10 if not lo else 6,col(c1)*.42)); K.add('bark',lathe([(.24,0),(.17,.2),(.15,.9)],9 if not lo else 5,'#6a4a3a'))
+    if SV: K.add('snow',Mesh(np.concatenate(SV),np.concatenate(SF)))
     return K.done()
-MATS['snow']=mat(wrap=.6,rim=.35,namp=.06,nscale=8)
+MATS['snow']=mat(flags=TWO,wrap=.6,rim=.35,namp=.06,nscale=8)
+def barktube(P,rad,birth,seg=40,seed=0,c1='#5a3a2c',c2='#a87a58',depth=.10,flare=0.):
+    """a trunk or a heavy limb with deep, twisting ridges of bark"""
+    P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; n=max(int(L[-1]/.055),12); s=np.linspace(0,L[-1],n); from scipy.interpolate import CubicSpline
+    C=np.c_[[CubicSpline(L,P[:,k])(s) for k in range(3)]].T; R=np.interp(s,L,rad); R=R*(1-.55*np.clip((s/L[-1]-.86)/.14,0,1)**2) if flare>0 else R; B=np.interp(s,L,birth); m=tube(C,R,seg,(1,1,1),B); th=np.repeat(np.arange(seg)/seg*TAU,n); y=np.tile(s,seg); ct=m.cen.copy(); N=(m.V[:,:3]-ct)/np.maximum(np.tile(R,seg),1e-6)[:,None]; k=max(int(round(R[0]*TAU/.085)),5)/TAU
+    q=th+.35*np.sin(y*.9+seed)+.16*y; a=np.cos(q)*k,np.sin(q)*k; f=fbm(a[0]*1.0+seed*3.1,a[1]*1.0,y*.55+seed,4); f2=fbm(a[0]*2.6+seed,a[1]*2.6,y*1.5+seed*2,3); rg=1-np.abs(2*f-1)*2.2; rg=np.clip(rg,0,1)**.8; h=rg*.75+f2*.45; d=(h-.55)*depth*2
+    if flare>0: e=np.exp(-y/(.62*R[0]/.62+.2)); d=d+flare*e*(np.maximum(np.cos(th*3.5+seed*1.3+.6*np.sin(th)),0)**1.6+.10)
+    rr=np.tile(R,seg)*(1+d); m.V[:,:3]=ct+N*rr[:,None]; _renorm2(m,seg,n); g=np.clip(h*.95,0,1)[:,None]; m.V[:,6:9]=col(c1)*(.42+.40*g)*(1-g)+col(c2)*(.55+.55*g)*g; return m
+def _renorm2(m,seg,n):
+    P=m.V[:,:3].reshape(seg,n,3).astype(float); a=np.roll(P,-1,0)-np.roll(P,1,0); b=np.gradient(P,axis=1); N=np.cross(a,b); N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1e-9); o=(N*(P-m.cen.reshape(seg,n,3))).sum(-1).mean(); m.V[:,3:6]=(N*(1 if o>0 else -1)).reshape(-1,3)
 class BigTree:
     """the great tree: old bark, heavy roots, and a crown of small leaves in clouds round every twig. Grows through g (0..1) like Tree"""
     def __init__(s,seed=3,n=120000,size=.115,H=5.2,R0=.62,pal=('#1f5f3a','#3f9150','#a8d86a'),gold=0.,goldc=('#b8621c','#f0a030','#ffe08a'),lights=2600,**k):
-        t=Tree(seed=seed,H=H,R0=R0,leaves=10,lights=lights,**k); s.t=t; s.wood=t.mesh; r=rnd(seed+70); Q=t.nodes; m=len(Q); ctr=np.array([0,np.percentile(Q[:,1],45),0]); R=np.percentile(np.linalg.norm((Q-ctr)*[1,1.15,1],axis=1),92); b0=np.zeros(m); i=r.randint(0,m,n); u=r.normal(0,1,(n,3)); u/=np.linalg.norm(u,axis=1,keepdims=True); q=.25*H/5.2*r.uniform(.35,1.15,(n,1))**.6; P=Q[i]+u*q*np.array([1.15,.80,1.15]); out=(P-ctr)/R; N=u*.62+out*.95+np.array([0,.20,0]); y=np.clip((P[:,1]-Q[:,1].min())/(Q[:,1].max()-Q[:,1].min()),0,1); d=np.clip(np.linalg.norm(out,axis=1),0,1.2); cl=r.normal(0,.13,m)[i]
-        k=np.clip(.05+.42*y+.30*u[:,1]*.8+.34*d**2-.05+cl+r.normal(0,.08,n),0,1)[:,None]; mix=lambda p:np.where(k<.5,col(p[0])*(1-2*k)+col(p[1])*2*k,col(p[1])*(2-2*k)+col(p[2])*(2*k-1)); c=mix(pal); cg=mix(goldc); w=np.clip(gold*1.5-(.30*(1-y)+.35*r.rand(n)),0,1)[:,None]*(gold>0); c=c*(1-w)+cg*w; c=c*(1+r.normal(0,.08,(n,1)))*(1+r.normal(0,.03,(n,3)))
+        t=Tree(seed=seed,H=H,R0=R0,leaves=10,lights=lights,**k); s.t=t; r=rnd(seed+70); Q=t.nodes; m=len(Q); ctr=np.array([0,np.percentile(Q[:,1],45),0]); R=np.percentile(np.linalg.norm((Q-ctr)*[1,1.15,1],axis=1),92); b0=np.zeros(m); i=r.randint(0,m,n); u=r.normal(0,1,(n,3)); u/=np.linalg.norm(u,axis=1,keepdims=True); q=.25*H/5.2*r.uniform(.35,1.15,(n,1))**.6; P=Q[i]+u*q*np.array([1.15,.80,1.15]); out=(P-ctr)/R; N=u*.62+out*.95+np.array([0,.20,0]); y=np.clip((P[:,1]-Q[:,1].min())/(Q[:,1].max()-Q[:,1].min()),0,1); d=np.clip(np.linalg.norm(out,axis=1),0,1.2); cl=r.normal(0,.13,m)[i]
+        W=[]
+        for j,(P_,R_,dep,b_) in enumerate(t.tubes):
+            if dep<=2: W.append(barktube(P_,R_,b_/t.maxl,[52,30,20][dep],j+seed,depth=[.105,.095,.08][dep],flare=.50 if dep==0 else 0.))
+            else: W.append(tube(P_,R_,max(5,10-dep),birth=b_/t.maxl,cols=['#7a5642']*len(P_)))
+        for j,(P_,R_,b_) in enumerate(t.rootl): W.append(barktube(P_,R_,b_,20,j+40+seed,depth=.09))
+        s.wood=merge(W); k=np.clip(.05+.42*y+.30*u[:,1]*.8+.34*d**2-.05+cl+r.normal(0,.08,n),0,1)[:,None]; mix=lambda p:np.where(k<.5,col(p[0])*(1-2*k)+col(p[1])*2*k,col(p[1])*(2-2*k)+col(p[2])*(2*k-1)); c=mix(pal); cg=mix(goldc); w=np.clip(gold*1.5-(.30*(1-y)+.35*r.rand(n)),0,1)[:,None]*(gold>0); c=c*(1-w)+cg*w; c=c*(1+r.normal(0,.08,(n,1)))*(1+r.normal(0,.03,(n,3)))
         tb=memo_birth(t,Q); s.leaf=leaves(P,N,size*H/5.2,np.maximum(c,.002),seed,np.clip(tb[i]+r.uniform(0,.05,n),0,1),Q[i],.40); s.gp,s.gb,s.gr=t.gp,t.gb,t.gr; s.top,s.rad,s.ctr=t.top,t.rad,ctr
 def memo_birth(t,Q):
     """when each twig appears: read back from the wood nearest to it"""

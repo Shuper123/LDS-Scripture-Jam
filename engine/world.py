@@ -22,9 +22,10 @@ class Tree:
                 i=r.randint(1,n-1); a=r.uniform(0,TAU); x,y,f=_b3(dd); q=dd*.55+(x*math.cos(a)+y*math.sin(a))*.83; br(P[i].copy(),q/np.linalg.norm(q),L*.55,rad[i]*.45,dep+2,b0+L*i/(n-1))
         br(np.zeros(3),np.array([.02,1,0.]),H*.42,R0,0,0.); m=maxl[0]; s.maxl=m
         ms=[tube(P,R,max(4,11-2*d) if d else 18,birth=b/m,cols=[mixc(wood,wood2,.25+.5*(i%2)*.5+.1*d) for i in range(len(P))]) for P,R,d,b in tubes]
+        s.tubes=tubes; s.rootl=[]
         if roots:
             for i in range(9):
-                a=i/9*TAU+r.uniform(-.2,.2); L=r.uniform(1.4,2.6)*R0/.62; t=np.linspace(0,1,8); P=np.c_[np.cos(a+t*r.uniform(-.5,.5))*(R0*.55+t*L),.34*R0/.62*(1-t)**2.2-.05-.06*t,np.sin(a+t*r.uniform(-.5,.5))*(R0*.55+t*L)]; ms.append(tube(P,R0*.42*(1-t*.86),8,birth=.02+t*.16,cols=[wood]*8))
+                a=i/9*TAU+r.uniform(-.2,.2); L=r.uniform(1.4,2.6)*R0/.62; t=np.linspace(0,1,8); P=np.c_[np.cos(a+t*r.uniform(-.5,.5))*(R0*.55+t*L),.34*R0/.62*(1-t)**2.2-.05-.06*t,np.sin(a+t*r.uniform(-.5,.5))*(R0*.55+t*L)]; s.rootl.append((P,R0*.42*(1-t*.86),.02+t*.16)); ms.append(tube(P,R0*.42*(1-t*.86),8,birth=.02+t*.16,cols=[wood]*8))
         s.mesh=merge(ms); N=len(nodes); Q=np.array([q for q,_,_ in nodes]); D=np.array([d for _,d,_ in nodes]); Bt=np.array([b for _,_,b in nodes])/m
         i=r.randint(0,N,leaves); off=r.normal(0,.24*H/5.2,(leaves,3)); s.lp=Q[i]+off; u=D[i]*.5+r.normal(0,.6,(leaves,3))+np.array([0,.25,0]); s.lu=u/np.linalg.norm(u,axis=1,keepdims=True); s.lb=np.clip(Bt[i]+r.uniform(0,.06,leaves),0,1); s.ls=r.uniform(.6,1.25,leaves); s.ly=r.uniform(0,TAU,leaves); s.lr=r.rand(leaves); s.r=r
         i=r.randint(0,N,lights); s.gp=Q[i]+r.normal(0,.22*H/5.2,(lights,3)); s.gb=np.clip(Bt[i]+.02,0,1); s.gr=r.rand(lights); s.top=Q[:,1].max(); s.rad=np.percentile(np.hypot(Q[:,0],Q[:,2]),95); s.ctr=Q.mean(0)
