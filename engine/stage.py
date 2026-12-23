@@ -38,8 +38,13 @@ def clear(SA,SB,m=.012):
         a=xfp(SA.B,(0,y,0)); q=xfp(SB.Bi,a); ra=_prof(SA.ys,SA.rs,y)*SA.bs/SB.bs; rb=_prof(SB.ys,SB.rs,q[1])
         if ra>0 and rb>0 and (q[0]/(ra+rb+m))**2+(q[2]/(.86*(ra+rb)+m))**2<1: return False
     return True
-def hug(s,A,B,x,z,th,k,D0=1.5,o=.15,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,part=.5,zA=0.,draw=True):
-    """A at the tail of direction th, B at its head. k 0 = D0 apart, 1 = in each other's arms. ha/hb: height of the arms (share of own height)"""
+def hug(s,A,B,x,z,th,k,D0=1.5,o=.15,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,part=.5,zA=0.,draw=True,soft=()):
+    """A at the tail of direction th, B at its head. k 0 = D0 apart, 1 = in each other's arms. ha/hb: height of the arms (share of own height).
+    soft: k a few frames before and after this one. The arms are then the mean of all of them, so a hand that has to slip past an arm takes a few frames, not one"""
+    near={}
+    for q in soft:
+        hug(None,A,B,x,z,th,q,D0,o,y,pa,pb,ha,hb,reach,part,zA,None)
+        for P in (A,B): [near.setdefault((P is A,sd),[]).append((P.arms[sd][1].a-P.arms[sd][0].a,P.arms[sd][1].a+P.arms[sd][1].d)) for sd in 'LR']
     pa=dict(pa or {}); pb=dict(pb or {}); u=np.array([math.sin(th),0,math.cos(th)]); v=np.array([u[2],0,-u[0]]); c=np.array([x,y,z],float)
     def place(d): PA=c-u*d*part+v*o; PB=c+u*d*(1-part)-v*o; return PA,PB,T(PA)@RY(th),T(PB)@RY(th+math.pi)
     lo=gd(A,B,o)-.06; hi=lo+.5
@@ -52,8 +57,10 @@ def hug(s,A,B,x,z,th,k,D0=1.5,o=.15,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,
         yy=h*P.k; R=max(Rt(Q,yy),.15*Q.k); p['avoid']=(SQ,)+tuple(extra); kk=reach*sm(.25,.95,k)
         for sd,sx in (('L',-1),('R',1)): # my left hand goes to the side of them that is on my left
             w=xfp(MQ,(sx*(R+.070),0,-.06)); w[1]=y+yy; mine=xfp(MP,(-sx*.32,yy,.40*P.k)); p['w'+sd]=mine*(1-kk)+w*kk; p['p'+sd]=(-sx*1.,.55 if up else -.75,-.15)
-    wrap(B,A,MB,MA,SA,pb,hb,False); B.parts(MB,pb); B.draw(s,MB,pb) if draw else None; arms=[c_ for sd in 'LR' for c_ in B.arms[sd]]
-    wrap(A,B,MA,MB,SB,pa,ha,True,arms); A.draw(s,MA,pa) if draw else None; return PA,PB
+    def settle(P,M,p):
+        for sd in 'LR' if near else '': e,w=np.mean(near[(P is A,sd)],0); p['w'+sd]=w; p['p'+sd]=tuple(np.linalg.inv(M[:3,:3])@e); p['free']=True
+    wrap(B,A,MB,MA,SA,pb,hb,False); settle(B,MB,pb); B.parts(MB,pb); B.draw(s,MB,pb) if draw else None; arms=[c_ for sd in 'LR' for c_ in B.arms[sd]]
+    wrap(A,B,MA,MB,SB,pa,ha,True,arms); settle(A,MA,pa); A.draw(s,MA,pa) if draw else A.parts(MA,pa) if draw is None else None; return PA,PB
 
 from scipy.spatial import cKDTree
 def apart(x,z,dmin,it=14,w=None):

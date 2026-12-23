@@ -182,7 +182,7 @@ def s14(t):
             for sd,x_ in (('L',1),('R',-1)): pt['h'+sd]=mxq(pt.get('h'+sd,(x_*.27,.62,.06)),(x_*.32,.97,.40),q); pt['p'+sd]=mxq((x_*.9,-.35,-.6),(x_*1.,.55,-.15),q); fp['h'+sd]=mxq(fp.get('h'+sd,(x_*.27,.62,.06)),(x_*.32,.80,.40),q); fp['p'+sd]=mxq((x_*.9,-.35,-.6),(x_*1.,-.75,-.15),q)
             pt['local']=fp['local']=True
         dd_=fx-P1[0]; wz=1-sm(.6,2.8,dd_); trv.draw(s,T(pos)@RY(th_),pt); fat.draw(s,T(P1[0]+dd_*hu[0]-hv[0]*.15,.39,zm+(dd_*hu[2]-hv[2]*.15)*wz)@RY(th_+math.pi),fp)
-    else: hug_(s,trv,fat,P1[0],zm,th_,eio(lin(139.46,LAST2+.04,t)),D0=lerp(7.6,P1[0]+.45,eio(lin(137.2,LAST2+.02,139.46)))-P1[0],o=.15,y=.39,pa=pt,pb=fp,ha=.97,hb=.80,part=0.)
+    else: hug_(s,trv,fat,P1[0],zm,th_,eio(lin(139.46,LAST2+.04,t)),D0=lerp(7.6,P1[0]+.45,eio(lin(137.2,LAST2+.02,139.46)))-P1[0],o=.15,y=.39,pa=pt,pb=fp,ha=.97,hb=.80,part=0.,soft=[eio(lin(139.46,LAST2+.04,t+d_f/30)) for d_f in range(-3,4)] if t<LAST2+.2 else ())
     for nm,x,z,t0_,ry in (('gran',8.2,-.35,138.5,-1.2),('girl',6.4,.30,138.2,-1.3),('boy',7.4,.52,138.35,-1.25),('mom',9.2,.1,138.7,-1.2)):
         tgx={'gran':1.75,'girl':1.02,'boy':1.56,'mom':2.3}[nm]; X=lerp(x,tgx,eio(lin(t0_,140.9,t))); K=CAST[nm].get('k',1.); p=mixp(dict(hL=(.24,.95,.16),hR=(-.24,.95,.16)),walkp((x-X)/(4*.26*K),.26,.12,.5,.04,.08),sm(.015,.42,X-tgx)); p.update(face='happy',head=(-.08,.15,.06*math.sin(t*4+x))); 
         cast(nm).draw(s,T(X,.39,z)@RY(-math.pi/2+.35),p)

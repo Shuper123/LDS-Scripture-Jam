@@ -1,30 +1,47 @@
 from film import *
-import town as TN
+from world import _renorm
+import town as TN, village as VG
+from village import MATS,merge,rows
 # ================================================================ 1. the light lets go  (0 - 8.5)
 def _cosmos():
     def f(d):
         n=fbm(d[:,0]*2.2,d[:,1]*2.2+3,d[:,2]*2.2,5)[:,None]; m=fbm(d[:,0]*1.3+9,d[:,1]*1.3,d[:,2]*1.3,5)[:,None]; w=np.clip((n-.45)*3.2,0,1)**1.6; v=np.clip((m-.48)*3.5,0,1)**1.5
         return hexc('#070a1e')*.8+w*hexc('#3a2a78')*.42+v*hexc('#1f5a7a')*.26+(w*v)*hexc('#e08a5a')*.30
     return sky('cosmos',f,640)
-def _twig():
-    a=Tree(seed=21,H=3.2,R0=.10,levels=4,spread=.55,wood='#4a3234',wood2='#8a5f4a',leaves=420,lights=130,roots=False,flat=.05,up=.02,first=3); return a
-def _far(): return Tree(seed=3,leaves=5200,lights=1300)
+def goldleaf():
+    """one leaf for the lens, a little cupped, with a stalk, a midrib and side veins. It grows from the origin along +y and faces +z"""
+    nu,nv=13,26; v=np.linspace(0,1,nv); u=np.linspace(-1,1,nu); U,V=np.meshgrid(u,v,indexing='ij'); w=.29*np.sin(math.pi*np.clip(V,0,1)**.78)**.9*(1+.035*np.sin(V*40)*np.abs(U)**3); X=U*w; Y=.16+V*.90; Z=.42*np.abs(U)**1.5*w-.20*(V-.12)**2+.007*np.sin(V*38-np.abs(U)*7)
+    side=np.exp(-((((V*8-np.abs(U)*2.)%1)-.5)/.13)**2)*(np.abs(U)<.92); vein=np.exp(-(U/.085)**2)+.42*side; c=np.array([1.,.94,.82])*(.66+.30*V[...,None])*(1-.30*np.abs(U)[...,None]**3)+vein[...,None]*np.array([.36,.38,.32]); m=Mesh(vtx(np.stack([X,Y,Z],-1).reshape(-1,3),(0,0,1),c.reshape(-1,3)),grid_faces(nu,nv)); _renorm(m); m.V[:,10]=Y.ravel()
+    return merge([m,tube(np.array([(0,0,0),(.004,.07,.014),(0,.13,.010),(0,.22,-.004),(0,.60,-.046)]),np.array([.015,.011,.011,.011,.004]),6,'#d8a860')])
+def _bough():
+    """the end of a low bough of the great tree, right at the lens -> bark, leaves (rows of goldleaf), buds of light, and the tip of the twig that holds the light"""
+    r=rnd(41); B=TN._smooth([(3.2,2.05,-1.2),(2.45,1.50,-.62),(1.85,1.12,-.24),(1.28,.90,-.05),(.80,.86,.06),(.42,.95,.12),(.16,.98,.16)],70); rad=np.linspace(.105,.013,70); W=[VG.barktube(B,rad,np.zeros(70),22,5,depth=.07)]; L,C,D=[],[],[]; pal=[hexc(c) for c in ('#e8951e','#f2b233','#ffd368','#d9741c','#ffe7a0','#c98a2a')]; tip=np.array([1.04,.31,0.])
+    def twig(P,rd,leaf=True):
+        n=len(P); W.append(tube(P,np.linspace(rd,rd*.34,n),8,'#a87448')); t=np.gradient(P,axis=0); t/=np.linalg.norm(t,axis=1,keepdims=True); ln=float(np.linalg.norm(np.diff(P,axis=0),axis=1).sum()); k=max(int(ln/.052),4)
+        for i in range(k+1):
+            u=.16+.84*i/k; j=min(int(u*(n-1)),n-1); last=i==k; s=(-1)**i; side=np.cross(t[j],[0,0,1.]); side/=max(np.linalg.norm(side),1e-6); y=nrm(t[j]*(1. if last else .55)+side*(0. if last else .9*s)+np.array([0,-.32,0])+r.normal(0,.22,3)); z=nrm(np.array([0,.10,1.])+r.normal(0,.50,3)); z=nrm(z-y*(z@y)); M=np.eye(4); M[:3,0]=np.cross(y,z); M[:3,1]=y; M[:3,2]=z; M[:3,3]=P[j]; sz=r.uniform(.17,.27)*(1.12-.40*abs(u-.55)); c=M[:3,3]+y*sz*.6
+            if leaf and (np.hypot(*(c-[1.02,-.04,0])[:2])<.25 or abs(c[0]-1.03)<.10 and -.1<c[1]<.26 and c[2]>-.12): continue
+            if leaf: L.append(M@S(sz)); C.append(pal[min(int(abs(r.normal(0,1.9))),5)]*r.uniform(.80,1.15))
+            if r.rand()<.34: D.append(P[j]+r.normal(0,.022,3)+[0,0,.02])
+    for k,s in enumerate(np.linspace(.16,.965,17)):
+        i=int(s*69); d=nrm((B[min(i+1,69)]-B[i-1])*9+np.array([r.normal(-.05,.30),(-1. if k%3 else .85)*r.uniform(.55,1.),r.normal(.05,.50)])); l=r.uniform(.42,.80)*(1.05-.42*s); u=np.linspace(0,1,16)[:,None]; twig(B[i]+d*l*u+np.array([0,-.34*l,0])*u**2+np.c_[.018*np.sin(u*7+k),0*u,.018*np.cos(u*6+k*2)],.017*(1.2-.5*s))
+    i=47; u=np.linspace(0,1,16)[:,None]; twig(B[i]*(1-u)+tip*u+np.c_[.05*np.sin(u*math.pi),0*u,.03*np.sin(u*math.pi)],.013); return merge(W),rows(L,np.array(C)),np.array(D),tip
+def lighttree():
+    """the tree of light, out of focus behind the bough: the same tree that carries the little planet at the end"""; return memo('worldtree',lambda:VG.BigTree(seed=3,gold=1.,n=170000,size=.098,fine=True))
 TF=8.27
 @shot(0,bar(4))
 def s1a(t):
-    sl=_cosmos(); tw=memo('twig',_twig); ft=memo('fartree',_far); fa=max(0,t-TF); y=-3.4*fa*fa*4
+    sl=_cosmos(); wood,lv,bud,tip=memo('bough',_bough); ft=lighttree(); fa=max(0,t-TF); y=-3.4*fa*fa*4
     tremb=sm(6.6,8.2,t)*.010; p=np.array([1.02+math.sin(t*31)*tremb,-.02+y+.012*math.sin(t*1.3),0.]); dr=t*.02
     cam=Cam((-.18+dr,.06-.10*math.sin(t*.2),4.7-.05*t+0.),(-.08+dr*.6,.02+max(y*.62,-3.0)*sm(0,.2,fa),0),26,focus=4.7-.05*t,ap=.085)
     e=Env(keydir=nrm((-.5,-.2,.6)),keycol=(.9,.55,.30),sky=(.10,.11,.22),gnd=(.20,.11,.06),rimcol=(.75,.5,.35),rimp=2.4,shc=(0,.4,0),shr=3.5,skyA=sl,skygain=1.,ao=False,fogd=0.)
-    s=Shot(cam,e,exposure=1.05*sm(.1,2.6,t),bloom=.6,vig=.5,sat=1.08); M=T(3.12,2.35,-.35)@RZ(2.18)@S(.98)
-    s.draw(tw.mesh,M,gmat(WOOD,rim=.9),static=True); g=tw.leaves(1.,.20,pal=('#c98a3a','#e8b85a','#ffdf9a')); A=memo('twigl',lambda:_xfi(g,M)); s.draw(LEAFQ,A,gmat(LEAFM,em=.10,wamp=.02,trans=.9),static=False)
-    gp=tw.gp@M[:3,:3].T+M[:3,3]; b=.30+.7*tw.gr+.45*pulse(t,.7,4)*(tw.gr>.5); s.parts.append(parts(gp,np.outer(b,(2.6,1.5,.5)),.016+.016*tw.gr))
-    # giant out-of-focus tree far behind
-    for k,(x,yy,z,sc,ry) in enumerate([(-6.5,-7,-17,2.1,.4),(8,-9,-25,2.9,2.2)]):
-        M2=T(x,yy,z)@RY(ry)@S(sc); q=ft.gp@M2[:3,:3].T+M2[:3,3]; b=(.25+.9*ft.gr+.35*pulse(t-.12*k,.7,4)*(ft.gr>.72))*(.72-.34*sm(5.6,8.1,t)); s.parts.append(parts(q,np.outer(b,(2.0,1.15,.42)),.05+.05*ft.gr)); s.draw(ft.mesh,M2,gmat(WOOD,tint='#6a5a6a',rim=.5),static=True)
+    s=Shot(cam,e,exposure=1.05*sm(.1,2.6,t),bloom=.55,vig=.5,sat=1.04); M=T(3.2,2.05,-1.2)@RZ(.006*math.sin(t*.9)+(.020*math.exp(-fa*7)*math.sin(fa*34) if fa>0 else 0.))@T(-3.2,-2.05,1.2)
+    s.draw(wood,M,gmat(MATS['bark'],rim=.22,tint='#b8a49a')); s.draw(memo('goldleaf',goldleaf),_xfi(lv,M),mat(flags=TWO,trans=.95,wrap=.45,rim=.35,spec=.35,gloss=30,em=.05,wamp=.012,wfreq=1.3)); gp=bud@M[:3,:3].T+M[:3,3]; tw=memo('budk',lambda:rnd(9).rand(len(bud))); b=.55+.45*np.sin(t*1.7+tw*40)*.5+.45*pulse(t,.7,4)*(tw>.4); s.parts.append(parts(gp,np.outer(b,(5.2,3.3,1.2)),.011+.006*tw))
+    # the tree itself, far out of focus
+    M2=T(-3.1,-9.6,-19)@RY(.4)@S(3.15); q=ft.gp@M2[:3,:3].T+M2[:3,3]; b=(.25+.9*ft.gr+.35*pulse(t,.7,4)*(ft.gr>.72))*(.80-.36*sm(5.6,8.1,t)); s.parts.append(parts(q,np.outer(b,(2.0,1.15,.42)),.055+.055*ft.gr)); s.draw(ft.wood,M2,gmat(MATS['bark'],tint='#867672',rim=.4),static=True)   # its leaves would hide the lights, and this far out of focus nobody misses them
     s.parts.append(stars(t,700,2)); s.parts.append(dust(t,90,((-3,-2,-4),(3,2,2.5)),5,(1.6,1.,.4),.006))
     # stem, then the light
-    if t<TF+.05: s.lines.append(np.array([[1.04,.34,0,p[0],p[1]+.05,0,.5,.3,.15,.9,.55,.2,.006,.8]],f4))
+    if t<TF+.05: h=xfp(M,tip); s.lines.append(np.array([[*h,p[0],p[1]+.05,0,.5,.3,.15,.9,.55,.2,.006,.8]],f4))
     orb(s,p,(.55+.25*pulse(t,.4,2)+.4*sm(6.6,8.2,t)),.030,.004,6.,halo=1.); 
     def ly(L,t):
         L.text('Small and Simple Things',t,2.9,8.15,960,868,104,'Film Text',fi=1.3,fo=.7); L.text('Alma 37:6-8',t,4.75,8.15,960,946,44,'Film Italic',a=.92,fi=1.2,fo=.7,col_=(1.,.86,.62),track=.03)

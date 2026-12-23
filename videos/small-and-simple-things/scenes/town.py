@@ -16,7 +16,7 @@ def lake(x,z): """below 1 on the water, above 1 on land"""; a=np.arctan2((z-242.
 STREAM=np.array([(-190,-215),(-140,-150),(-104,-100),(-80,-45),(-73,10),(-62,52),(-50,91),(-56,122),(-55.2,138.7),(-50.6,150),(-42,167)],float)
 def _smooth(P,n): P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; c=CubicSpline(L,P); return c(np.linspace(0,L[-1],n))
 _stT=cKDTree(_smooth(STREAM,700))
-def river(x,z): """distance from the middle of the river that leaves the lake through the eastern gap"""; return np.where(x>150,np.abs(z-(242-.10*(x-190)-22*np.sin((x-190)*.011))),999.)
+def river(x,z): """distance from the middle of the river that comes down from the eastern pass into the lake"""; return np.where(x>150,np.abs(z-(242-.10*(x-190)-22*np.sin((x-190)*.011))),999.)
 def H(x,z):
     """height of the ground"""
     x,z=np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float)); r=np.hypot(x,z); h=LOW*_s(17,46,r); q=_s(118,235,np.hypot(x*.9,z-30)); h=h+q*(9.*(fbm(x*.0085+3,z*.0085,0*x,3)-.40))+.22*(1-q)*_s(56,75,r)*np.sin(x*.11+1)*np.sin(z*.10)
@@ -191,7 +191,7 @@ def _roadmesh(snow=False):
     zz=np.linspace(56,136,82); [K.add('kerb',LM.kerb(np.c_[0*q+x,H(0*q+x,q)+.04,q])) for x in (-3.42,3.42) for q in (zz[zz<84.6],zz[zz>101.6])]; return K.done()
 def roadsm(snow=False): return memo(('town_roadmesh',snow),lambda:_roadmesh(snow))
 def _lakemesh(sx=40.,sz=20.):
-    """the surface of the lake and of the river that leaves it, in squares small enough to meet without a seam"""
+    """the surface of the lake and of the river that runs into it, in squares small enough to meet without a seam"""
     x=np.arange(-240,481,sx); z=np.arange(120,381,sz); X,Z=np.meshgrid(x,z,indexing='ij'); return Mesh(vtx(np.stack([X,0*X,Z],-1).reshape(-1,3),(0,1,0),(1.,.62,.26)),grid_faces(len(x),len(z))[:,::-1].copy())
 def _streammesh():
     P=_smooth(STREAM,290); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; u=np.linspace(-1,1,6); L=lake(P[:,0],P[:,1]); wide=(3.0+3.4*_s(1.16,.99,L))[:,None]; X=P[:,0:1]+s[:,0:1]*u*wide; Z=P[:,1:2]+s[:,1:2]*u*wide

@@ -1,9 +1,9 @@
 from film import *
 import town as TN, village as VG
 from village import rows
-from sc_a import _xfi,_cosmos,scaled,flowers5,night_sky,drum,sprout
+from sc_a import _xfi,_cosmos,scaled,flowers5,night_sky,drum,sprout,lighttree
 from sc_e import GARDEN
-from sc_c import gtree,heart
+from sc_c import heart
 from sc_f import put_crowd,kv
 # ================================================================ one small world (186.5 - 218.65): the town itself curls into a little planet
 RB=80.; QK=RB/46.; KT=1400.*QK                       # radius of the planet in metres; how much bigger that is than in the first version; size of the tree of worlds
@@ -60,10 +60,9 @@ def _worldlet(seed):
         for part,m in M3[k][2].items(): K.add(part,TN.many(m,rows([a[0] for a in L],np.array([col(a[1]) if part=='wall' else col(a[2])*1.6 if part=='roof' else (1,1,1) for a in L]))))
     for k,L in DM.items(): K.add('dot',TN.many(DT[k],rows(L)))
     y=np.array([0,1.,0]); t=Tree(seed=20+seed,H=5.2,R0=.62,levels=4,leaves=10,lights=10,first=4); M=frame(y,float(relief(y[None])[0][0])-.2,0,1.9); K.add('bark',t.mesh.xf(M)); i=r.randint(0,len(t.nodes),2600); u=nn(r.normal(0,1,(2600,3))); v=np.clip(.5+.4*u[:,1]+r.normal(0,.14,2600),0,1)[:,None]; K.add('leaf',VG.leaves(t.nodes[i]+u*.42,u,.34,col('#c8782a')*(1-v)+col('#ffdc8a')*v,seed).xf(M)); return K.done()
-def WORLDTREE(): return VG.BigTree(seed=3,gold=1.,n=170000,size=.098,fine=True)
 def ktree():
     """the tree of worlds is the great tree of the town again, and our planet is one of the lights in its crown -> which light, its matrix, where all the lights are, how far from us, and in which order"""
-    tr=memo('worldtree',WORLDTREE); g=tr.gp; sc=g[:,2]*1.0-np.abs(g[:,0]-.9)*.7-np.abs(g[:,1]-3.5)*.9; j=int(np.argmax(sc)); c=np.array([0,-RB,0]); M=T(c-KT*g[j])@S(KT); W_=g*KT+(c-KT*g[j]); d=np.linalg.norm(W_-c,axis=1); return j,M,W_,d,np.argsort(d)
+    tr=lighttree(); g=tr.gp; sc=g[:,2]*1.0-np.abs(g[:,0]-.9)*.7-np.abs(g[:,1]-3.5)*.9; j=int(np.argmax(sc)); c=np.array([0,-RB,0]); M=T(c-KT*g[j])@S(KT); W_=g*KT+(c-KT*g[j]); d=np.linalg.norm(W_-c,axis=1); return j,M,W_,d,np.argsort(d)
 LD=[(186.4,1.66),(189.8,1.40),(190.16,1.39),(190.75,3.6),(191.95,10.5),(193.7,31),(195.6,96),(198.4,325),(203.4,392),(205.6,420*QK),(208.3,1050*QK),(211.0,3000*QK),(213.4,10600*QK),(216.0,15600*QK),(218.7,17000*QK)]
 def mdist(t): return math.exp(float(spline(t,[(a,math.log(b)) for a,b in LD])))
 def lg(a,b,D): return sm(math.log(a),math.log(b),math.log(D))
@@ -99,7 +98,7 @@ def s21(t):
     s.ly=lambda L,t:(L.line(55,t,96,905,58,al='l',out=188.45,font='Film Italic'),L.line(56,t,1824,905,58,al='r',out=192.6,font='Film Italic'),L.line(57,t,960,870,84,out=203.2),L.line(58,t,960,975,92,out=203.2),L.line(59,t,960,870,84,out=210.4),L.line(60,t,960,975,92,out=210.4),L.line(61,t,960,895,84,out=217.7),L.line(62,t,960,1000,92,out=217.7),L.line(63,t,960,150,84,out=224.2,shade=1.9)); return s
 def _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt):
     """our planet is one light on the great tree: the other worlds, the light that jumps from one to the next, and the tree itself. d: the distance in the measure this was tuned in"""
-    e=s.env; cam=s.cam; tr=memo('worldtree',WORLDTREE); CP=np.array([0,-RB,0]); br=lg(260,1200,d); wk=lg(160,330,d); n_=len(od); rank=np.empty(n_,int); rank[od]=np.arange(n_); t0=204.43+(np.log2(rank+1)/math.log2(n_))**1.35*8.9; hot=np.exp(-np.maximum(t-t0,0)/.45)*(t>t0); on=.14+.86*np.clip((t-t0)/.2,0,1); wv=.2*pulse(t,.35,1)*pk; lift=np.exp(-((((t-213.33)/.89)%2.)*3.0-.4-tr.gp[:,1])**2/.35)*pk*(t<218.6)
+    e=s.env; cam=s.cam; tr=lighttree(); CP=np.array([0,-RB,0]); br=lg(260,1200,d); wk=lg(160,330,d); n_=len(od); rank=np.empty(n_,int); rank[od]=np.arange(n_); t0=204.43+(np.log2(rank+1)/math.log2(n_))**1.35*8.9; hot=np.exp(-np.maximum(t-t0,0)/.45)*(t>t0); on=.14+.86*np.clip((t-t0)/.2,0,1); wv=.2*pulse(t,.35,1)*pk; lift=np.exp(-((((t-213.33)/.89)%2.)*3.0-.4-tr.gp[:,1])**2/.35)*pk*(t<218.6)
     c_=np.outer(on*(.45+.75*tr.gr)*br*(1+1.2*hot+.7*lift+.35*wv),(4.4,2.6,.95)); sz=np.maximum((.030+.034*tr.gr)*KT,.0016*D); c_[(dl<150*QK)&(d<2600)]=0.; me=np.arange(len(dl))==j; c_[me]=np.array([7.5,4.9,2.2])*lg(700,3000,d)*(1+.4*pt); sz[me]=.072*KT; f=np.clip((np.linalg.norm(LW-eye,axis=1)/QK-380)/760,0,1); f=1-(1-f*f*(3-2*f))*sm(208.5,209.5,t); s.parts.append(parts(LW,c_*f[:,None],sz)); s.parts.append(part(CP,np.array([1.2,.7,.26])*lg(900,2600,d),.26*KT))
     if d<5200:                                         # neighbouring worlds
         gm=memo('worldlets',lambda:[_worldlet(i) for i in range(4)])
@@ -163,7 +162,7 @@ def s22(t):
     pth=lambda u:np.array([.55*math.sin(u*5.2)*(1-u)**1.2,2.9*(1-u)**1.15+.145,-2.6*(1-u)**1.3-.06]); u=eio(lin(218.64,TLN,t)*.5+.5)*2-1 if False else 1-(1-lin(218.64,TLN,t))**1.55; p=pth(u); hv=.02*math.sin(t*1.6); hy=-.62*(1-up)+.012*math.sin(t*1.25)-.030*hitd(t,TLN,.30)*math.sin(min((t-TLN)*9,math.pi)) 
     cam=Cam((0,.80-.10*push,.98-.16*push),kv(t,[(218.6,(0,1.75,-2.4)),(219.6,(0,1.0,-1.3)),(220.5,(0,.33,-.12)),(226,(0,.37,-.10))]),lerp(44,37,dn),focus=lerp(3.2,float(np.linalg.norm(np.array([0,.80-.10*push,.98-.16*push])-np.array([0,.17,-.06]))),dn),ap=.032)
     L=.46+.34*sm(TLN-.15,TLN+.35,t)+.45*hit+.10*g; kL=(1-fd); e=Env(keydir=nrm((-.3,.8,-.4)),keycol=(.13,.13,.24),sky=(.030,.034,.075),gnd=(.018,.015,.028),rimcol=(.55,.36,.26),rimp=2.6,shc=(0,.1,-.05),shr=.9,skyA=cosmos2(),skygain=1.,fogd=0.,ao=True,aoc=(0,.1,0),aor=.8); s=Shot(cam,e,exposure=1.12*(1-.0*fd),bloom=.52+.08*hit,vig=.52,fade=fd,fadecol=(.003,.003,.008))
-    tr=gtree(); M=T(0,-14.5,-17)@RY(.4+t*.012)@S(4.7); q=tr.gp@M[:3,:3].T+M[:3,3]; gl=.22+.62*tr.gr; fadeT=1-.30*sm(220.5,222,t)+.45*hitd(t,222.22,.9); s.parts.append(parts(q,np.outer(gl*fadeT*(.8+.2*np.sin(t*2+tr.gr*60)),(2.2,1.28,.46)),.07+.07*tr.gr)); s.draw(tr.mesh,M,gmat(WOOD,tint='#5a4a5a',rim=.5)); s.parts.append(stars(t,700,2,400.,eye=cam.eye,lo=-1.,a=.8))
+    tr=lighttree(); M=T(0,-14.5,-17)@RY(.4+t*.012)@S(4.7); q=tr.gp@M[:3,:3].T+M[:3,3]; gl=.22+.62*tr.gr; fadeT=1-.30*sm(220.5,222,t)+.45*hitd(t,222.22,.9); s.parts.append(parts(q,np.outer(gl*fadeT*(.8+.2*np.sin(t*2+tr.gr*60)),(2.2,1.28,.46)),.07+.07*tr.gr)); s.draw(tr.wood,M,gmat(VG.MATS['bark'],tint='#6a5a62',rim=.4)); s.parts.append(stars(t,700,2,400.,eye=cam.eye,lo=-1.,a=.8))
     import hands as HD
     for q_ in memo('hands2',HD.pair)[:2]: s.draw(q_,T(0,hy+HDY,HDZ),mat(wrap=.50,rim=.30,spec=.16,gloss=22,namp=.05,nscale=42,nbump=.02))
     P_=np.array([0,.024+hy,-.06]); lp=p if u<1 else P_+np.array([0,.121+.012*math.sin(t*2.2)+.215*g,0]); orb(s,lp,(.36+.16*hit+.03*pulse(t,.4,2))*1.0,.0125,.0022,2.2,lit=0.); e.light(lp+np.array([0,.035,.0]),np.array([1.,.64,.30])*.085*L*2.0*(1+.45*g),.06,.0012,2.4)

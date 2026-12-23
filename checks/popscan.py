@@ -17,7 +17,7 @@ def sd(s,mesh,M,mt,tint=(1,1,1),ph=0.,static=False):
         elif A.ndim==2 and A.shape[1]==16 and len(A)==1: REC.append(('prop',mesh.id,np.r_[A[0,:12].reshape(3,4),[[0,0,0,1]]]))
     return _od(s,mesh,M,mt,tint,ph,static)
 def pd(s,shot,M,p):
-    pr=s.parts(M,p); REC.append(('person',s,pr)); INP[0]=True
+    pr=s.parts(M,p); REC.append(('person',s,bones(s,pr,p))); INP[0]=True
     try:
         for m,X,mt,tn in pr: shot.draw(m,X,mt,tn)
     finally: INP[0]=False
@@ -33,9 +33,9 @@ for s in film.SHOTS:
             if fz>0: TR[key][f]=(float(x),float(y),float(fz*size))
         for r in REC:
             if r[0]=='person':
-                nm=N.get(id(r[1]),'?'); pc[nm]+=1; nm=nm if pc[nm]==1 else f'{nm}#{pc[nm]}'; pr=r[2]; h=float(np.linalg.norm(pr[0][1][:3,1]))
-                put((nm,'chest'),xfp(pr[0][1],(0,.8,0)),h); put((nm,'head'),pr[1][1][:3,3],h); put((nm,'handL'),pr[4][1][:3,3],h); put((nm,'handR'),pr[7][1][:3,3],h)
-                if len(pr)>13: put((nm,'footL'),pr[10][1][:3,3],h); put((nm,'footR'),pr[13][1][:3,3],h)
+                nm=N.get(id(r[1]),'?'); pc[nm]+=1; nm=nm if pc[nm]==1 else f'{nm}#{pc[nm]}'; pr=r[2]; h=float(np.linalg.norm(pr[0][:3,1]))
+                put((nm,'chest'),xfp(pr[0],(0,.8,0)),h); put((nm,'head'),pr[1][:3,3],h); put((nm,'handL'),pr[4][:3,3],h); put((nm,'handR'),pr[7][:3,3],h)
+                if len(pr)>13: put((nm,'footL'),pr[10][:3,3],h); put((nm,'footR'),pr[13][:3,3],h)
             else:
                 k=('prop',r[1]); pc[k]+=1; A=r[2]; sz=float(np.abs(np.linalg.norm(A[:3,:3],axis=0)).max()); 
                 if sz>1e-3: put((f'prop{r[1]}',pc[k]),A[:3,3],min(sz,1.))
@@ -51,6 +51,11 @@ for s in film.SHOTS:
             elif i>0 or f>f0:
                 if vis(d[f]) and d[f][2]>60 and (i==0 or fs[i-1]!=f-1) and key[1] in('chest',1,2,3): out.append((s[2].__name__,f/30,key,'appears',round(d[f][2]),0,0,round(d[f][0]),round(d[f][1])))
         if fs[-1]<f1-1 and vis(d[fs[-1]]) and d[fs[-1]][2]>60 and key[1] in('chest',1,2,3): out.append((s[2].__name__,fs[-1]/30,key,'vanishes',round(d[fs[-1]][2]),0,0,round(d[fs[-1]][0]),round(d[fs[-1]][1])))
+def swapped(o):
+    """a prop that bends or opens is drawn as another mesh in every frame: it vanishes here and appears there, in the same place"""
+    a,b=('appears','vanishes') if o[3]=='appears' else ('vanishes','appears'); d=-1 if a=='appears' else 1
+    return o[3]==a and any(q[3]==b and round((q[1]-o[1])*30)==d and abs(q[7]-o[7])+abs(q[8]-o[8])<40 and abs(q[4]-o[4])<.15*o[4]+4 for q in near.get((o[0],round(o[1]*30)+d),()))
+near=collections.defaultdict(list); [near[(o[0],round(o[1]*30))].append(o) for o in out]; out=[o for o in out if o[3]=='jump' or not swapped(o)]
 for o in out:
     k=o[2]; nm=k[0]
     if str(nm).startswith('prop'): nm='prop '+mname(int(nm[4:]))+(f'#{k[1]}' if k[1]>1 else '')
