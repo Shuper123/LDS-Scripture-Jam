@@ -1,6 +1,8 @@
 """staging helpers: people who meet, hug and stand close without passing through each other"""
 from film import *
-from people import PROF,_prof,HATR,HAIRR,AL,Person
+import people,figure as FG
+from sculpt import kept
+from people import PROF,_prof,_Many,HATR,HAIRR,AL,Person
 def Rt(P,y): ys,rs=PROF[P.style if P.style in PROF else 'shirt']; return _prof(ys,rs,y/P.k)*P.k*P.girth
 def headc(P): return (1.155+.255*P.hs*.93)*P.k,.255*P.hs*P.k*max(HATR.get(P.hat,0),HAIRR.get(P.hair,1.04))
 def gapdist(A,B,o=0.,m=.015):
@@ -42,13 +44,27 @@ def around(Q,SQ,h,sx,f,off):
     """a spot on somebody's clothes, f radians round from the front of their chest on side sx, off above the cloth -> point, outward direction, direction further round. h: height as a share of their size"""
     r=max(_prof(SQ.ys,SQ.rs,h),.12)+off*Q.k/SQ.bs; R=SQ.B[:3,:3]/SQ.bs; c,q=math.cos(f),math.sin(f); return xfp(SQ.B,(sx*q*r,h,.86*c*r)),nrm(R@np.array([sx*q,0,c/.86])),nrm(R@np.array([sx*c,0,-.86*q]))
 _wa={}
-def hug(s,A,B,x,z,th,k,D0=1.5,o=.11,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,part=.5,zA=0.,draw=True,soft=(),tilt=.18):
+def _roundhow(P,Q,M,SP,SQ,q,sd,sx,h):
+    """how P's hand sd gets round Q at about height h: as far as it can without the arm going through anybody or being stretched -> (how far round, height, where the elbow points, what is left of clipping and missing, the bend of the elbow). Leaves the arm that way in q"""
+    side=-sx; best=None; all_=_Many(SP,q['avoid']); hand=lambda f,y:(lambda w,n,d:q.update({'w'+sd:w,'n'+sd:-n,'d'+sd:d}))(*around(Q,SQ,y*P.k/Q.k,sx,f,.030))
+    for pole in (None,(side,-.45,.25),(side,-.15,.45),(side*.5,-1,.1)):
+        q.update({'g'+sd:'lay','c'+sd:.028,'p'+sd:pole,'q'+sd:1.})
+        for y in (h,h-.05,h+.05,h-.10,h+.10):
+            for f in np.arange(2.4,.2,-.15):
+                hand(f,y); P.parts(M,q); u,l=P.arms[sd]; dp=lambda X,a,v,r,ts: max(X.out(a+v*t,r*.92,side)[1] for t in ts); bn=math.degrees(math.acos(clamp(float(-u.d@P.fore[sd])/math.sqrt(u.l2),-1,1))); w=q['w'+sd]
+                for _ in range(4): w,_d=all_.out(w,.028*P.k,side)
+                bad=2*float(np.linalg.norm(P.hands[sd]-w))+max([dp(SP,u.a,u.d,u.r,(.8,1.)),dp(SP,l.a,l.d,.9*l.r,(.2,.4,.6,.8))]+[max(dp(X,u.a,u.d,u.r,(.5,.7,.85,1.)),dp(X,l.a,l.d,.9*l.r,(.2,.4,.6,.75))) for X in q['avoid']])
+                c=max(0.,bad-.012*P.k)*30+max(0.,bn-138.)*.05+max(0.,62.-bn)*.03-f*.35+abs(y-h)*1.5
+                if best is None or c<best[0]: best=c,f,y,pole,bad,bn
+    hand(*best[1:3]); q['p'+sd]=best[3]; P.parts(M,q); return best[1:]
+def hug(s,A,B,x,z,th,k,D0=1.5,o=.11,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,part=.5,zA=0.,draw=True,soft=(),tilt=.18,wide=(.30,.92,.30)):
     """A at the tail of direction th, B at its head. k 0 = D0 apart, 1 = in each other's arms. ha/hb: height of the arms (share of own height).
     Both step a little to their left (o) and lean that way (tilt), so their heads pass each other and their chests meet. Each hand lies flat on the other's back, as far round as the arm comfortably goes.
+    wide: where the hands are before they close, how far out, how high (share of ha or hb) and how far in front: see arms_open.
     soft: k a few frames before and after this one. The arms are then the mean of all of them, so a hand that has to slip past an arm takes a few frames, not one"""
     near={}
     for q in soft:
-        hug(None,A,B,x,z,th,q,D0,o,y,pa,pb,ha,hb,reach,part,zA,None,(),tilt)
+        hug(None,A,B,x,z,th,q,D0,o,y,pa,pb,ha,hb,reach,part,zA,None,(),tilt,wide)
         for P in (A,B): [near.setdefault((P is A,sd),[]).append((P.arms[sd][1].a-P.arms[sd][0].a,P.arms[sd][1].a+P.arms[sd][1].d)) for sd in 'LR']
     pa=dict(pa or {}); pb=dict(pb or {}); u=np.array([math.sin(th),0,math.cos(th)]); v=np.array([u[2],0,-u[0]]); c=np.array([x,y,z],float); lk=tilt*sm(.35,1.,k)
     for p in (pa,pb): p['sway']=p.get('sway',0.)-lk
@@ -62,25 +78,31 @@ def hug(s,A,B,x,z,th,k,D0=1.5,o=.11,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,
             else: lo=d
         return hi
     key=(id(A),id(B),o,ha,hb,tilt)
-    if key not in _wa: # how far round each arm goes: worked out once, for the embrace itself
-        qa,qb=dict(sway=-tilt,lean=.04),dict(sway=-tilt,lean=.04); _,_,MA,MB=place(meet(qa,qb)); SA,SB=A.solid(MA,qa),B.solid(MB,qb); w={}
-        for P,Q,SP,SQ,h in ((A,B,SA,SB,ha),(B,A,SB,SA,hb)):
-            for sd,sx in (('L',-1),('R',1)):
-                sh=xfp(SP.B,(-sx*.175,1.045,0)); lo,hi=.6,2.6
-                for _ in range(14):
-                    f=(lo+hi)/2; q=around(Q,SQ,h*P.k/Q.k,sx,f,.030)[0]; lo,hi=(f,hi) if np.linalg.norm(q-sh)<(1.80*AL+.045)*P.k else (lo,f)
-                w[(P is A,sd)]=lo
-        _wa[key]=w
+    def tryout():
+        """how each arm goes round the other: tried out once, for the embrace itself"""
+        qa,qb=dict(sway=-tilt,lean=.04),dict(sway=-tilt,lean=.04); _,_,MA,MB=place(meet(qa,qb)); SA,SB=A.solid(MA,qa),B.solid(MB,qb); w=[]
+        for P,Q,M,SP,SQ,q,h in ((B,A,MB,SB,SA,qb,hb),(A,B,MA,SA,SB,qa,ha)):
+            q['avoid']=(SQ,)+(tuple(c_ for sd in 'LR' for c_ in B.arms[sd]) if P is A else ()); w+=[_roundhow(P,Q,M,SP,SQ,q,sd,sx,h) for sd,sx in (('L',-1),('R',1))]
+        return w
+    if key not in _wa: _wa[key]=dict(zip([(P,sd) for P in (False,True) for sd in 'LR'],kept(('hug',o,ha,hb,tilt)+tuple((P.k,P.hs,P.girth,P.style,P.hat,P.hair) for P in (A,B)),tryout,people.__file__,FG.__file__)))
     PA,PB,MA,MB=place(lerp(D0,meet(pa,pb),k)); SA=A.solid(MA,pa); SB=B.solid(MB,pb)
     def wrap(P,Q,MP,SQ,p,h,extra=()):
         yy=h*P.k; p['avoid']=(SQ,)+tuple(extra); kk=reach*sm(.25,.95,k); fl=sm(.55,.95,kk)
         for sd,sx in (('L',-1),('R',1)): # my left hand goes to the side of them that is on my left
-            w,n,d=around(Q,SQ,yy/Q.k,sx,_wa[key][(P is A,sd)]*lerp(.72,1.,kk),.030); mine=xfp(MP,(-sx*.30,yy*.92,.30*P.k)); p['w'+sd]=mine*(1-kk)+w*kk; fw=MP[:3,2]; side=MP[:3,0]*(-sx)
+            f,y_,pole=_wa[key][(P is A,sd)][:3]; w,n,d=around(Q,SQ,y_*P.k/Q.k,sx,f*lerp(.72,1.,kk),.030); mine=xfp(MP,(-sx*wide[0],yy*wide[1],wide[2]*P.k)); p['w'+sd]=mine*(1-kk)+w*kk; fw=MP[:3,2]; side=MP[:3,0]*(-sx)
             p['n'+sd]=nrm(-n*fl-side*(1-fl)); p['d'+sd]=nrm(d*fl+fw*(1-fl)); p['g'+sd]='lay' if kk>.5 else 'relax'; p['c'+sd]=lerp(.06,.028,fl)
+            if pole: p['p'+sd],p['q'+sd]=pole,kk
     def settle(P,M,p):
-        for sd in 'LR' if near else '': e,w=np.mean(near[(P is A,sd)],0); p['w'+sd]=w; p['p'+sd]=tuple(np.linalg.inv(M[:3,:3])@e); p['free']=True
+        for sd in 'LR' if near else '': e,w=np.mean(near[(P is A,sd)],0); p['w'+sd]=w; p['p'+sd]=tuple(np.linalg.inv(M[:3,:3])@e); p['q'+sd]=1.; p['free']=True
     wrap(B,A,MB,SA,pb,hb); settle(B,MB,pb); B.parts(MB,pb); B.draw(s,MB,pb) if draw else None; arms=[c_ for sd in 'LR' for c_ in B.arms[sd]]
     wrap(A,B,MA,SB,pa,ha,arms); settle(A,MA,pa); A.draw(s,MA,pa) if draw else A.parts(MA,pa) if draw is None else None; return PA,PB
+def arms_open(P,M,p,h,q,wide):
+    """P opens the arms on the way to a hug. q 0: as the pose has them, 1: exactly as hug() takes over at k=0. h: height of the arms (ha or hb)"""
+    if q<=0: return p
+    R=M[:3,:3]/np.linalg.norm(M[:3,0]); o={}
+    for sd,x in (('L',1),('R',-1)): w,f,n=P.natural(M,p,sd); o[sd]=(w*(1-q)+xfp(M,(x*wide[0],h*P.k*wide[1],wide[2]*P.k))*q,nrm(f*(1-q)+R[:,2]*q),nrm(n*(1-q)-R[:,0]*x*q))
+    for sd,(w,f,n) in o.items(): p['w'+sd],p['d'+sd],p['n'+sd]=w,f,n; p['g'+sd]='relax'
+    return p
 def clasp(A,pa,sa,B,pb,sb,at,da,db,n=(0,1,0),g='cup'):
     """A's hand (side sa) and B's hand (side sb) take each other at the point `at`, palm on palm. da, db: where their fingers point, n: from B's palm to A's palm"""
     n=nrm(n)
@@ -116,6 +138,9 @@ class Way:
 def cruise(u,a=.12):
     """0..1 at an even pace, with a short start and a short stop"""
     u=min(max(u,0.),1.); return u*u/(2*a*(1-a)) if u<a else 1-(1-u)**2/(2*a*(1-a)) if u>1-a else (u-a/2)/(1-a)
+def runto(u,a=.14):
+    """0..1 at an even pace, with only a short stop at the end"""
+    u=min(max(u,0.),1.); return u/(1-a/2) if u<1-a else 1-(1-u)**2/(2*a*(1-a/2))
 def stops(K,M,p,sd,t,seq):
     """K's hand sd goes from stop to stop. seq: (from, to, where, fingers, palm, grip, lift): it is there from `from` to `to`, and on its way there it rises by `lift`. where None: wherever the pose has it. fingers, palm: the directions they point and face"""
     if t<=seq[0][1] and seq[0][2] is None or t>=seq[-1][0] and seq[-1][2] is None: return

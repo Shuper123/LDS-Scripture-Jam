@@ -1,5 +1,5 @@
 """sculpting: soft shapes melted together (signed distance fields), turned into smooth meshes, and kept on disk so they are only built once"""
-import hashlib, inspect, sys
+import hashlib, inspect, json, sys
 from geo import *
 from skimage.measure import marching_cubes
 CACHE=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'out','cache')
@@ -23,6 +23,17 @@ def built(key,fn,*mods):
         d[f'V{i}'],d[f'F{i}']=m.V,m.F
         if m.cen is not None: d[f'C{i}']=m.cen
     os.makedirs(CACHE,exist_ok=True); t=f'{p}.{os.getpid()}.tmp.npz'; np.savez(t,**d); os.replace(t,p); _mem[k]=out; return out
+def kept(key,fn,*mods):
+    """fn() -> numbers, words and lists of them that take long to work out: done once and saved, and done again when the calling module (or any of mods) changes"""
+    f=sys._getframe(1).f_code.co_filename; k='kept_'+hashlib.md5(repr((key,_stamp(os.path.abspath(f)))+tuple(_stamp(m) for m in mods)).encode()).hexdigest()
+    if k in _mem: return _mem[k]
+    p=os.path.join(CACHE,k+'.json')
+    try: out=json.load(open(p))
+    except Exception:
+        out=json.loads(json.dumps(fn())); os.makedirs(CACHE,exist_ok=True); t=f'{p}.{os.getpid()}.tmp'
+        with open(t,'w') as g: json.dump(out,g)
+        os.replace(t,p)
+    _mem[k]=out; return out
 # ------------------------------------------------------------------ distance shapes: P is (n,3)
 def smin(a,b,k):
     if k<=0: return np.minimum(a,b)
