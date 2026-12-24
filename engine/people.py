@@ -149,7 +149,7 @@ class Person:
         g=p.get; K=s.k; o={}
         if (s.style=='robe' and not g('legs')) or g('nolegs'): return o
         for sd,x in (('L',1),('R',-1)):
-            hy,l=LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002); a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); lk=l*K if g('bent') else min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent: keep the full length (kneeling, sitting)
+            hy,l=LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002); a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*be+(1-be)*min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
         return o
     def cloth(s,out,M,Bg,p,legs,slot):
         """hang the coat, dress or robe over the legs, on the ground (floor: its height in the world) and on a seat (seat: its height above the person's own ground, and how far it reaches in front of the person)"""
@@ -171,18 +171,18 @@ def plant(p,M,K,h):
 LEG=dict(coat=(.42,.185),dress=(.30,.125),shirt=(.53,.245))   # height of the hip joint, length of the thigh and of the shin
 def kneel(P,low=1.,x=.095,toe=2.62):
     """the legs of someone who kneels. low 1: sitting back on the heels, 0: upright on the knees. The body stays above the root, the knees come forward"""
-    hy,l=LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=True)
+    hy,l=LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=1.)
     for sd,q in (('L',1),('R',-1)): o['f'+sd]=(q*x,-.012,z-l); o['k'+sd]=(q*.12,-.45,1.); o['t'+sd]=toe
     return o
 def sit(P,top,front=.2,kick=(0.,0.),x=.095,floor=0.,toe=.12):
     """the legs of someone who sits. top: height of the seat above the root, front: how far it reaches in front of the body, floor: height of the ground under the feet (all in the measure of the world), kick: how far each lower leg swings forward"""
-    hy,l=LEG.get(P.style,LEG['shirt']); K=P.k; y=top/K+.086; o=dict(hip=y-hy,bent=True,seat=(top,front))
+    hy,l=LEG.get(P.style,LEG['shirt']); K=P.k; y=top/K+.086; o=dict(hip=y-hy,bent=1.,seat=(top,front))
     for sd,q,a in (('L',1,kick[0]),('R',-1,kick[1])):
         if front/K>l+.05: f=np.array([q*x,y-.02,1.97*l])                                                      # a deep seat: the legs lie straight out on it
         else: f=np.array([q*x,max(y-l*math.cos(a),floor/K+.075),l+l*math.sin(a)-.004])
-        o['f'+sd]=(f[0],f[1]-.075,f[2]); o['k'+sd]=(q*.10,1.,.30); o['t'+sd]=toe if f[1]>floor/K+.08 else 0.
+        o['f'+sd]=(f[0],f[1]-.075,f[2]); o['k'+sd]=(q*.10,1.,.30); o['t'+sd]=-1.15 if front/K>l+.05 else toe if f[1]>floor/K+.08 else 0.
     return o
-IDLE=dict(hL=(.27,.56,.10),hR=(-.27,.56,.10),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
+IDLE=dict(hL=(.27,.56,.10),hR=(-.27,.56,.10),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.,kL=(.15,.1,1.),kR=(-.15,.1,1.),bent=0.)
 def mixp(a,b,w):
     """blend two poses, so nobody ever snaps from standing to walking"""
     if w<=0: return dict(a)

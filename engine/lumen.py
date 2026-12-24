@@ -44,6 +44,7 @@ def align_y(p0,p1,r0=1.,r1=None):
     """unit-y shape from p0 to p1, radius r"""
     p0=np.asarray(p0,float);d=np.asarray(p1,float)-p0;L=max(np.linalg.norm(d),1e-6);y=d/L;a=np.array([1.,0,0]) if abs(y[0])<.8 else np.array([0,0,1.]);x=np.cross(a,y);x/=np.linalg.norm(x);z=np.cross(x,y);M=np.eye(4);M[:3,0]=x*r0;M[:3,1]=y*L;M[:3,2]=z*r0;M[:3,3]=p0;return M
 def xfp(M,p): p=np.asarray(p,float); return M[:3,:3]@p+M[:3,3]
+def xfd(M,v): return nrm(M[:3,:3]@np.asarray(v,float))   # a direction
 def inst(M,tint=(1,1,1),ph=0.):
     o=np.empty((1,16),f4); o[0,:12]=np.asarray(M)[:3].reshape(12); o[0,12:15]=tint; o[0,15]=ph; return o
 def insts(pos,scale=1.,yaw=0.,tint=(1,1,1),ph=0.,sy=None,up=None):

@@ -297,7 +297,7 @@ def limb(r0,r1,L,kind='up',cuff=None,slim=False):
 # ------------------------------------------------------------------ hands: a right hand, fingers along +y, palm facing +z, thumb towards +x, palm centre at the origin
 GRIPS=dict(relax=([.30,.42,.34],[.36,.46,.38],.05,(.55,.35)),open=([.06,.10,.08],[.10,.10,.08],.17,(.75,.10)),grip=([1.15,1.35,.75],[1.15,1.35,.8],.0,(.42,1.0)),cup=([.34,.36,.30],[.40,.40,.34],.02,(.36,.42)),point=([.05,.08,.05],[1.25,1.4,.8],.0,(.40,.9)),lay=([.12,.18,.14],[.14,.18,.14],.06,(.62,.12)))   # lay: flat on a back, a shoulder or a table
 PEN=(np.array([.042,.056,.044]),np.array([-.10,.62,.78]))   # 'write': where the thumb and first finger pinch a pen (before size), and the way its tip points
-GRIPS['write']=([.6,.6,.3],[1.0,1.25,.8],.0,(.42,1.0))
+GRIPS['write']=([.6,.6,.3],[1.0,1.25,.8],.0,(.42,1.0)); GRIPS['book']=([.10,.16,.12],[.12,.16,.12],.03,(.42,1.0)); GRIPS['pray']=([.03,.03,.02],[.03,.03,.02],.0,(.16,.06))   # book: something flat lies on palm and fingers, up to .03 thick, and the thumb holds it from above; pray: palms together
 def _finger(a,b,L,out):
     """the joints of a finger from a to its tip b, bent evenly and bulging towards out"""
     a,b,h=np.asarray(a,float),np.asarray(b,float),np.asarray(out,float); D=np.linalg.norm(b-a); u=(b-a)/D; h=h-u*(h@u); h/=np.linalg.norm(h); lo,hi=0.,2.
@@ -315,6 +315,7 @@ def hand(kind='relax',size=1.12):
         P,ax=PEN; e1=np.array([1.,0,0])-ax*ax[0]; e1/=np.linalg.norm(e1); e2=np.cross(ax,e1); ad=lambda q,Lf,b,out,rr,k: [(x,y,r*k,r*k*.95) for x,y,r in zip(q[:-1],q[1:],(rr,rr*.94,rr*.86))]
         J=lambda b,o,L,out: _finger(b,o,L,out); i_=J((X[0],.036,0),P+ax*.006+.0178*(-.72*e1+.69*e2),(.031,.025,.019),(0,.6,-.8)); m_=J((X[1],.036,0),P+ax*.012+.0176*(-.62*e1-.78*e2),(.033,.026,.019),(0,.7,-.7)); t_=J((.026,-.022,.006),P-ax*.004+.0186*(.93*e1-.36*e2),(.036,.030,.021),(1.,-.2,0.))
         seg_=ad(i_,0,0,0,.0142,1.)+ad(m_,0,0,0,.0142,1.)+seg_[6:]; th=[(a,b,r0,r1) for a,b,r0,r1 in zip(t_[:-1],t_[1:],(.0185,.0165,.0148),(.0165,.0148,.0128))]
+    if kind=='book': q=np.array([(.026,-.022,.006),(.041,-.016,.038),(.036,.010,.061),(.028,.034,.061)]); th=[(a,b,r0,r1) for a,b,r0,r1 in zip(q[:-1],q[1:],(.0185,.0165,.0150),(.0165,.0150,.0128))]
     def f(P):
         P=P/size; d=box_(P,(0,.002,0),(.0415,.040,.0165),.0160); d=smin(d,ell(P,(.022,-.018,.010),(.024,.028,.016)),.018); d=smin(d,cone(P,(0,-.038,0),(0,-.068,0),.0285,.0275),.022); g=None
         for a,b,r0,r1 in seg_: e=cone(P,a,b,r0,r1); g=e if g is None else smin(g,e,.0045)
