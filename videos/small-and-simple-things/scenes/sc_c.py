@@ -1,5 +1,5 @@
 from film import *
-from stage import hug,clear
+from stage import hug,clear,clasp,cling,upto,Way
 from sc_a import _xfi,put_trees,put_village,eback_v,scaled,flowers5,sprout,night_sky,_nightland,CURV,_hill
 import town as TN
 # ================================================================ the great tree
@@ -97,7 +97,7 @@ def bird(c='#4a90d8'): return merge([sphere(1,20,14,c).xf(S(.085,.075,.11)),sphe
 def wing(c='#3f78b8'): return sphere(1,14,9,c).xf(T(.075,0,-.01)@S(.085,.014,.055))
 def can(): return merge([lathe([(0,0),(.085,0),(.09,.01),(.08,.15),(.06,.165),(.055,.16),(0,.15)],22,'#3f8fa8'),tube([(.07,.04,0),(.15,.10,0),(.21,.19,0)],[.018,.013,.013],8,'#3f8fa8'),cyl(.012,.032,.03,12,'#2f7088').xf(T(.205,.18,0)@RZ(-.8)),tube(np.array([[-.075,.03,0],[-.145,.07,0],[-.13,.15,0],[-.05,.155,0]]),.010,7,'#2f7088')])
 def bun_(): return merge([sphere(1,18,11,'#d88a3f').xf(S(.12,.062,.075))]+[rbox(.012,.02,.09,.005,'#f2c88a').xf(T(x,.055,0)@RY(.5)) for x in(-.05,0,.05)])
-def candle(lit=True): return merge([cyl(.022,.022,.20,14,'#fff4de'),cyl(.003,.003,.03,6,'#3a2a24').xf(T(0,.20,0)),lathe([(0,0),(.055,.004),(.06,.016),(.024,.02)],18,'#d8a848')])
+def candle(lit=True): return merge([cyl(.022,.022,.20,14,'#d8c49c'),cyl(.003,.003,.03,6,'#3a2a24').xf(T(0,.20,0)),lathe([(0,0),(.055,.004),(.06,.016),(.024,.02)],18,'#d8a848')])
 def flame(s,p,t,k=1.,sz=.035): 
     f=.93+.06*math.sin(t*9+p[0]*9)+.03*math.sin(t*14.3); s.draw(memo('flm',lambda:lathe([(0,0),(.55,.35),(.62,.65),(.40,1.2),(.14,1.75),(0,2.0)],14,cols=['#ffcc66','#ffb040','#ffc860','#ffe2a0','#fff2c8','#fff8e0'],em=1.)),T(p)@RZ(.05*math.sin(t*5))@S(sz*k,sz*k*f,sz*k),mat(flags=UNLIT|NOSH,em=1.1)); s.parts.append(part(np.asarray(p)+np.array([0,sz*.8,0]),np.array([2.2,1.2,.4])*k,sz*2.8))
 def ps(s,n,x,z,ry,**p): cast(n).draw(s,T(x,p.pop('y',0.),z)@RY(ry),p)
@@ -119,30 +119,30 @@ def act_bread(u,t,d):
     ps(s,'mom',-.48,0,math.pi/2-.45,lean=.14+.10*k,head=(.24,0,0),face='smile',wR=L+(-.075,-.085,.055),wL=L+(-.075,-.085,-.065),pL=(.4,-1,-.3),pR=(-.4,-1,-.3))
     q=np.array([.21,.66,.21])*(1-g)+(L+np.array([.085,-.080,0]))*g; ps(s,'boy',.42,0,-math.pi/2+.45,head=(-.22,0,.06*math.sin(t*9)*(u>.6)),lean=.05*g,face='happy' if u>.55 else 'open',wL=q+(0,0,.06),wR=q+(0,0,-.06),pL=(.4,-1,-.3),pR=(-.4,-1,-.3)); s.draw(memo('bun',bun_),T(L),CL); orb(s,L+np.array([0,.23+.015*math.sin(t*5),.02]),.34,.013,.004,2.2,lit=.30); return s
 def act_umb(u,t,d):
-    P=SPOT('square'); s=there(P,TN.night_env(P,shc=(0,1,-2),shr=16,keycol=(.52,.62,.98),sky=(.20,.24,.40),gnd=(.07,.08,.12),fogd=.010,fogcol=(.16,.20,.33),fogsun=(.18,.22,.36),skygain=1.4),Cam((0,1.15,3.9),(0,1.32,0),42,focus=3.9,ap=.022),t,exposure=1.12,night=.75); k=eback(lin(.05,.5,u),1.1); ps(s,'gran',.30,0,-.25,head=(-.18*k,-.35*k,0),face='smile' if u>.4 else 'sad',hL=(.12,.78,.20),hR=(-.12,.78,.20)); ps(s,'man',lerp(-.95,-.30,eout(lin(0,.45,u))),-.05,.5,head=(.0,.35,0),face='smile',hL=(.20,1.16,.28)); h=cast('man').hands['L']; o=.35+.65*k; s.draw(memo('umb',umbrella),T(h+np.array([.0,-.12,0]))@RZ(-.10)@T(0,0,0)@S(1.25*o,1.25,1.25*o),mat(flags=TWO,trans=.5,wrap=.3))
+    P=SPOT('square'); s=there(P,TN.night_env(P,shc=(0,1,-2),shr=16,keycol=(.52,.62,.98),sky=(.20,.24,.40),gnd=(.07,.08,.12),fogd=.010,fogcol=(.16,.20,.33),fogsun=(.18,.22,.36),skygain=1.4),Cam((0,1.15,3.9),(0,1.32,0),42,focus=3.9,ap=.022),t,exposure=1.12,night=.75); k=eback(lin(.05,.5,u),1.1); ps(s,'gran',.37,0,-.25,head=(-.18*k,-.35*k,0),face='smile' if u>.4 else 'sad',hL=(.12,.78,.20),hR=(-.12,.78,.20)); ps(s,'man',lerp(-.95,-.33,eout(lin(0,.45,u))),-.05,.5,head=(.0,.35,0),face='smile',hL=(.19,1.12,.27),dL=(.1,1.,.35),nL=(.5,-.2,.9),gL='grip'); h=cast('man').hands['L']; o=.35+.65*k; s.draw(memo('umb',umbrella),T(h+np.array([.0,-.12,0]))@RZ(-.10)@T(0,0,0)@S(1.25*o,1.25,1.25*o),mat(flags=TWO,trans=.5,wrap=.3))
     n=170; r=memo('rain',lambda:rnd(3).uniform(0,1,(n,4))); y=3.2-((t*3.6+r[:,1]*3.2)%3.2); x=(r[:,0]-.5)*4.6; z=(r[:,2]-.5)*2.4; cov=(np.hypot(x-h[0],z-h[2])<.78*o)&(y<h[1]+.75); L=np.c_[x,y,z,x-.01,y+.16,z,np.tile(np.array([.55,.7,1.0])*.8,(n,1)),np.tile(np.array([.2,.3,.5])*.5,(n,1)),np.full(n,.006),np.full(n,.7)]; L[cov,6:12]=0; s.lines.append(L.astype(f4)); orb(s,(h[0]+.04,h[1]+.50,.14),.45*k,.014,.004,2.5); return s
 def act_hug(u,t,d):
     P=SPOT('lane'); s=there(P,TN.eve_env(P,shc=(0,1.5,-4),shr=22),Cam((0,.92,3.55),(0,1.42,0),43,focus=3.55,ap=.024),t,exposure=.95); TN.grass(s,P,(0,-7.),9.,1100,5,flowers=170); k=eio(lin(.0,.45,u)); w=.018*math.sin(t*6)*k
-    hug(s,cast('dad'),cast('teen'),0,0,math.pi/2-.05,k,D0=1.45,o=.16,pa=dict(lean=.07*k,sway=w,head=(.16*k,-.42*k,-.04*k),face='closed' if u>.35 else 'smile'),pb=dict(sway=w,head=(-.06*k,.62*k,-.02*k),face='closed' if u>.3 else 'happy'))
-    h=eback(lin(.45,.8,u)); s.draw(memo('heart',heart),T(0,1.93+.03*math.sin(t*4),.0)@RY(.25*math.sin(t*3))@S(max(.12*h,1e-4)),POL); orb(s,(0,1.05,.62),.22*k+1e-3,.012,.004,2.); return s
+    hug(s,cast('dad'),cast('teen'),0,0,math.pi/2+.88,k,D0=1.45,o=.115,pa=dict(lean=.07*k,sway=w,head=(.16*k,-.42*k,-.04*k),face='closed' if u>.35 else 'smile'),pb=dict(sway=w,head=(-.06*k,.62*k,-.02*k),face='closed' if u>.3 else 'happy'))
+    h=eback(lin(.45,.8,u)); s.draw(memo('heart',heart),T(.03,2.0+.03*math.sin(t*4),.0)@RY(.25*math.sin(t*3))@S(max(.12*h,1e-4)),POL); orb(s,(.03,1.30+.48*k,.0),.26*k+1e-3,.012,.004,2.,lit=.5); return s
 def act_bird(u,t,d):
-    P=SPOT('orchard'); s=there(P,TN.day_env(P,shc=(0,1,-3),shr=15,keycol=(1.75,1.42,1.16)),Cam((.12,.70,2.5),(.14,.90,0),42,focus=2.5,ap=.024),t,exposure=.98); TN.grass(s,P,(0,-3.),9.,1500,6,flowers=330,h=.8,lane=lambda x,z:np.hypot(x+.32,z)>.42); petals(s,t,(0,2,-3)); dip=.022*hitd(u,.60,.10); ps(s,'boy',-.32,0,.85,lean=-.05,head=(-.10,.12,.06),face='wow' if u<.55 else 'happy',wL=(.14,.735-dip,.16),hR=(-.25,.60,.05)); hd=cast('boy').hands['L']; k=eout(lin(0,.60,u),2.2); b=np.array([.9,1.6,-.4])*(1-k)+(hd+np.array([.030,.060*CAST['boy']['k']+.056,0]))*k; fl=math.sin(t*46)*(1-sm(.5,.62,u)); M=T(b)@RY(-.80)@RX(-.1)@S(.84); s.draw(memo('bird',bird),M,CL)
+    P=SPOT('orchard'); s=there(P,TN.day_env(P,shc=(0,1,-3),shr=15,keycol=(1.75,1.42,1.16)),Cam((.12,.70,2.5),(.14,.90,0),42,focus=2.5,ap=.024),t,exposure=.98); TN.grass(s,P,(0,-3.),9.,1500,6,flowers=330,h=.8,lane=lambda x,z:np.hypot(x+.32,z)>.42); petals(s,t,(0,2,-3)); dip=.022*hitd(u,.60,.10); ps(s,'boy',-.32,0,.85,lean=-.05,head=(-.10,.12,.06),face='wow' if u<.55 else 'happy',wL=(.05,.70-dip,.20),dL=(.85,.10,.35),nL=(0,1.,0),gL='open',cL=.02); hd=cast('boy').hands['L']; k=eout(lin(0,.60,u),2.2); b=np.array([.9,1.6,-.4])*(1-k)+(hd+np.array([.030,.060*CAST['boy']['k']+.056,0]))*k; fl=math.sin(t*46)*(1-sm(.5,.62,u)); M=T(b)@RY(-.80)@RX(-.1)@S(.84); s.draw(memo('bird',bird),M,CL)
     for sd in(-1,1): s.draw(memo(('wing',sd),lambda:mirx(wing(),sd)),M@T(sd*.045,.03,0)@RZ(sd*(.15+1.0*fl-.5*sm(.5,.62,u))),gmat(CL,flags=TWO))
     orb(s,b+np.array([0,.26,0]),.35,.012,.004,2.); return s
 def act_up(u,t,d):
     P=SPOT('steps'); s=there(P,TN.morn_env(P,shc=(0,2,-6),shr=24,keycol=(1.65,1.05,.86),sky=(.26,.25,.46)),Cam((.22,1.02,3.7),(.22,1.32,0),43,focus=3.65,ap=.022),t,exposure=.98); TN.grass(s,P,(0,-3.),10.,1300,7,flowers=190,h=.8,lane=lambda x,z:(z<1.7)&~((x>-.45)&(x<2.2)&(np.abs(z)<1.1))); st=memo('ledge',lambda:rbox(1.7,.36,1.5,.07,'#a9a0b2',True,n=3).xf(T(1.00,0,0))); TN.put(s,{'block':st},inst(I4)); k=eio(lin(.10,.66,u)); Hh=.36
-    gx=lerp(-.08,.35,eio(lin(.30,.95,k))); gy=Hh*eout(lin(0,.62,k),2)+.12*math.sin(math.pi*lin(.0,1.,k)); mx=lerp(.60,.95,eio(lin(.0,.85,k))); H=np.array([lerp(.175,.655,eio(lin(.15,1.,k))),lerp(.88,1.17,eout(k,1.6))+.04*math.sin(math.pi*k),.17])
-    p=walkp(-(mx-.60)/(4*.15),.15,.05,0.,0.,0.); p.update(lean=.64*(1-.88*eout(k,1.8)),hip=-.02,head=(-.12+.1*k,.15,0),face='smile',wL=H+(.030,.02,0),hR=(-.34,.62,-.06)); cast('man').draw(s,T(mx,Hh,0)@RY(-math.pi/2+.40),p)
-    ps(s,'girl',gx,.06,math.pi/2-.35,y=gy,lean=.12*(1-k),head=(-.24+.08*k,0,0),face='happy' if u>.4 else 'open',wR=H+(-.030,-.02,0),hL=(.30,.58,.05),tL=.5*math.sin(math.pi*k),tR=.7*math.sin(math.pi*k)); orb(s,H+np.array([0,.15,.05]),.42,.013,.004,2.5,lit=.22); return s
+    gx=lerp(-.08,.35,eio(lin(.30,.95,k))); gy=Hh*eout(lin(0,.62,k),2)+.12*math.sin(math.pi*lin(.0,1.,k)); mx=lerp(.62,.95,eio(lin(.0,.85,k))); H=np.array([lerp(.21,.655,eio(lin(.15,1.,k))),lerp(.91,1.15,eout(k,1.6))+.04*math.sin(math.pi*k),.17])
+    p=walkp(-(mx-.62)/(4*.15),.15,.05,0.,0.,0.); p.update(lean=.40*(1-.80*eout(k,1.8)),hip=-.02-.05*(1-k),head=(.12-.14*k,.15,0),face='smile'); q=dict(y=gy,lean=.10*(1-k),head=(-.24+.08*k,0,0),face='happy' if u>.4 else 'open',tL=.5*math.sin(math.pi*k),tR=.7*math.sin(math.pi*k)); clasp(cast('man'),p,'L',cast('girl'),q,'R',H,(-.86,-.40,.15),(.86,.46,-.10),(-.35,.92,.1))
+    cast('man').draw(s,T(mx,Hh,0)@RY(-math.pi/2+.40),p); ps(s,'girl',gx,.06,math.pi/2-.35,**q); orb(s,H+np.array([.02,-.17,.09]),.34,.013,.004,2.5,lit=.22); return s
 def act_note(u,t,d):
     P=SPOT('gate'); s=there(P,TN.day_env(P,shc=(0,1,-2),shr=9),Cam((-.05,1.10,3.2),(0,1.05,0),40,focus=3.2,ap=.022),t,exposure=.96); lawn(s,P,-.4,7.,1100,8,150,.55,lambda x,z:(z<1.9)&(np.hypot(np.abs(x)-.5,z)>.34)); k=eio(lin(.05,.5,u)); g=eio(lin(.25,.55,u)); N=np.array([lerp(-.14,.10,k),.80+.05*k,.24])
     ps(s,'girl',-.50,.05,math.pi/2-.40,lean=.10+.06*k,head=(-.16,0,0),face='smile',wL=N*(1-g)+np.array([-.16,.78,.16])*g+(-.085*(1-g),-.03,-.02),wR=N*(1-g)+np.array([-.16,.78,.28])*g+(-.085*(1-g),-.045,.045*(1-g)))
-    ps(s,'oldman',.50,0,-math.pi/2+.42,lean=.10,head=(.22,.05,.05),face='happy' if u>.5 else 'open',wL=np.array([.20,.80,.30])*(1-g)+(N+np.array([.090,-.02,.045]))*g,wR=np.array([.22,.80,.06])*(1-g)+(N+np.array([.095,-.03,-.045]))*g)
+    ps(s,'oldman',.50,0,-math.pi/2+.42,lean=.10,head=(.22,.05,.05),face='happy' if u>.5 else 'open',wL=np.array([.22,.80,.30])*(1-g)+(N+np.array([.118,-.03,.040]))*g,wR=np.array([.24,.80,.06])*(1-g)+(N+np.array([.110,-.035,-.045]))*g)
     nt=memo('note',lambda:merge([rbox(.22,.155,.012,.004,'#fff6e4'),extrude([np.array([(-.11,.078),(.11,.078),(0,-.01)])],.016,'#f0dcc0','#d8c0a0')])); M=T(N)@RY(.10)@RX(-.20); s.draw(nt,M,CL); s.draw(memo('heart',heart),M@T(0,.0,.012)@S(.032),POL)
     h=eback(lin(.5,.85,u)); s.draw(memo('heart',heart),T(-.09,1.26+.16*u,.22)@RY(.4*math.sin(t*3))@S(max(.075*h,1e-4)),POL); orb(s,N+np.array([-.01,.22,.04]),.30,.012,.004,2.,lit=.35); return s
 def act_candle(u,t,d):
-    P=SPOT('dock'); s=there(P,TN.night_env(P,shc=(0,.8,-1),shr=6,hasrefl=1,refl=.5),Cam((0,.92,2.75),(0,.98,0),38,focus=2.75,ap=.026),t,exposure=1.25,bloom=.5,vig=.45,night=1.); e=s.env; k=eio(lin(.02,.42,u))*(1-.9*eio(lin(.62,.95,u))); l2=sm(.42,.56,u); p2=np.array([.135,.655,.28]); r1=-.62*k; tip=lambda r:np.array([-.225*math.sin(r),.225*math.cos(r),0]); p1=np.array([-.12,.70,.28])*(1-k)+(p2+np.array([0,.225,0])-tip(r1)+np.array([-.012,.012,0]))*k
-    ps(s,'teen',-.44,0,math.pi/2-.55,head=(.22,0,0),lean=.10,face='smile',wL=p1+(-.028,-.040,0),hR=(-.27,.62,.05)); ps(s,'boy',.43,0,-math.pi/2+.55,head=(.04,0,0),face='wow' if u<.5 else 'happy',wR=p2+(.022,-.038,0),hL=(.25,.60,.05)); cd=memo('cdl',candle); M1=T(p1)@RZ(r1); s.draw(cd,M1,CL); s.draw(cd,T(p2),CL); f1=xfp(M1,(0,.225,0)); f2=p2+np.array([0,.225,0]); flame(s,f1,t); e.light(f1+np.array([0,.05,.12]),WARM*.26,.06,.006,3.)
+    P=SPOT('dock'); s=there(P,TN.night_env(P,shc=(0,.8,-1),shr=6,hasrefl=1,refl=.5),Cam((0,.92,2.75),(0,.98,0),38,focus=2.75,ap=.026),t,exposure=1.25,bloom=.5,vig=.45,night=1.); e=s.env; k=eio(lin(.02,.42,u))*(1-.9*eio(lin(.62,.95,u))); l2=sm(.42,.56,u); p2=np.array([.070,.640,.28]); r1=-.62*k; tip=lambda r:np.array([-.225*math.sin(r),.225*math.cos(r),0]); p1=np.array([-.11,.60,.30])*(1-k)+(p2+np.array([0,.225,0])-tip(r1)+np.array([-.012,.012,0]))*k
+    M1=T(p1)@RZ(r1); up=M1[:3,1]; ps(s,'teen',-.47,0,math.pi/2-.55,head=(.22,0,0),lean=.10,face='smile',wL=p1-up*.019,nL=up,dL=(.93,.30*r1,.30),gL='cup',cL=.02); ps(s,'boy',.45,0,-math.pi/2+.55,head=(.04,0,0),face='wow' if u<.5 else 'happy',wR=p2-(0,.016,0),nR=(0,1.,0),dR=(-.93,0,.30),gR='cup',cR=.02); cd=memo('cdl',candle); s.draw(cd,M1,CL); s.draw(cd,T(p2),CL); f1=xfp(M1,(0,.225,0)); f2=p2+np.array([0,.225,0]); flame(s,f1,t); e.light(f1+np.array([0,.05,.12]),WARM*.26,.06,.006,3.)
     if l2>.01: flame(s,f2,t,l2*(1+.25*hitd(u,.5,.12))); e.light(f2+np.array([0,.05,.12]),WARM*.26*l2,.06,.006,3.)
     return s
 ACTS=[act_water,act_bread,act_umb,act_hug,act_bird,act_up,act_note,act_candle]
@@ -224,22 +224,18 @@ def s7b(t):
     hd=put_home(s,P,.14,op,t); dx=hd[0]; e.light((dx,1.05,hd[2]+.55),np.array([1.,.60,.27])*2.3*op,.95,.0016,11.); e.light((dx-.35,1.5,hd[2]-.75),np.array([1.,.64,.32])*3.0*op,.6,.0,3.0); e.light(hd+np.array([.95,.95,.55]),GOLD*.50,.14,.0010,5.)
     # she is already behind the door, and only comes out once it stands open
     om,gr=cast('oldman'),cast('gran'); k=eio(lin(.34,1.42,a)); lk=sm(1.05,1.5,a); D0=2.95; zc=hd[2]+2.02; gp=mixp({},walkp((1-k)*(D0-.5)/(4*.30*gr.k),.30,.10,.4,.02,.08*(1-k)),1-sm(.84,.99,k)); gp.update(head=(.02*lk,.30*lk,-.03*lk),sway=.016*math.sin(t*3)*lk,face='closed' if a>1.5 else 'happy')
-    PA,PB=hug(s,om,gr,dx-.02,zc,math.pi,k,D0=D0,o=.16,pa=dict(lean=.05*lk,sway=.016*math.sin(t*3)*lk,head=(.10*lk,.22*lk,-.04*lk),face='closed' if a>1.5 else 'happy'),pb=gp,ha=.95,hb=.80,part=0.); SO=om.solid(T(PA)@RY(math.pi),dict(lean=.05*lk)); SG=gr.solid(T(PB)@RY(0),{})
+    H_=dict(D0=D0,o=.115,ha=.95,hb=.80,part=0.)
+    def ends():
+        """where the two children end up: she at his back, he at her back, both seen from the side"""
+        pa,pb={},{}; A,B=hug(None,om,gr,dx-.02,zc,math.pi,1.,draw=None,**H_); SO,SG=om.solid(T(A)@RY(math.pi),dict(sway=-.18)),gr.solid(T(B),dict(sway=-.18)); rods=[c for q in (om,gr) for sd in 'LR' for c in q.arms[sd]]; f={}
+        for nm,to,u in (('girl',A,(-.30,0,-.95)),('boy',B,(-.55,0,.84))): f[nm]=upto(cast(nm),dict(head=(-.18,0,0)),to,nrm(u),(SO,SG),rods),nrm(u)
+        return f,SO,SG
+    fin,SO,SG=memo(('homehug',round(dx,3),round(zc,3)),ends); PA,PB=hug(s,om,gr,dx-.02,zc,math.pi,k,pa=dict(lean=.05*lk,sway=.016*math.sin(t*3)*lk,head=(.10*lk,.22*lk,-.04*lk),face='closed' if a>1.5 else 'happy'),pb=gp,**H_)
     arms=[c for q in (om,gr) for sd in 'LR' for c in q.arms[sd]]
-    # the children run out after her and hold on from the near side
-    for nm,t0,t1,sx,z1,hide,toP,yy in (('girl',.72,2.00,.36,zc+.16,.0,PA,.62),('boy',1.06,2.30,-.36,zc-.40,.0,PB,.60)):
-        K_=cast(nm); r=eio(lin(t0,t1,a)); hg=sm(t1-.10,t1+.35,a); x0,z0=dx+sx,hd[2]-1.35; tgt=np.array([toP[0],0,toP[2]]); far=np.array([dx+(1.02 if nm=='girl' else .78),0,z1]); dr=nrm(tgt-far)
-        lo,hi=0.,1.2
-        for _ in range(8):
-            m=(lo+hi)/2; q=tgt-dr*m; S_=K_.solid(T(q)@RY(math.atan2(dr[0],dr[2])),{}); ok=clear(S_,SO)and clear(S_,SG)
-            if ok: hi=m
-            else: lo=m
-        fin=tgt-dr*(hi+.02); cx=dx+.10 if nm=='girl' else dx+.05; W_=[np.array([x0,0,z0]),np.array([cx,0,hd[2]+.05]),np.array([far[0]+(.22 if nm=='girl' else .12),0,hd[2]+(1.30 if nm=='girl' else .80)]),fin]; p3=lambda v:np.array([spline(v,[(j/3,W_[j][c]) for j in range(4)]) for c in range(3)])
-        pos=p3(r); dv=p3(min(r+.03,1.))-p3(max(r-.03,0.)); yaw=math.atan2(dv[0],dv[2]); yf=math.atan2(dr[0],dr[2]); bl=sm(.80,1.,r); yaw=yaw+((yf-yaw+math.pi)%TAU-math.pi)*bl
-        dist=r*3.9; p=walkp(dist/(4*.36*K_.k),.36*(1-bl),.10*(1-bl),.4*(1-bl),.02*(1-bl),.10*(1-bl)); p.update(head=(-.22*bl,0,.04),face='happy' if a<t1+.3 else 'closed'); M=T(pos)@RY(yaw)
-        if bl>0:
-            u=np.array([math.sin(yaw),0,math.cos(yaw)]); lft=np.array([u[2],0,-u[0]]); h0={sd:K_.hw(M,p,sd) for sd in 'LR'}
-            for sd,x in (('L',1),('R',-1)): w=tgt+lft*x*.30-u*.04+np.array([0,yy,0]); p['w'+sd]=h0[sd]*(1-hg)+w*hg
-            p['avoid']=(SO,SG)+tuple(arms)
+    # the children run out after her and hold on to both of them
+    for nm,t0,t1,Q,SQ,h in (('girl',.66,2.10,om,SO,.60),('boy',1.02,2.24,gr,SG,.60)):
+        K_=cast(nm); (F,u),z0=fin[nm],hd[2]; W_=[(dx+(.36 if nm=='girl' else -.36),0,z0-1.35),(dx+.06,0,z0+.05)]+([(dx+.72,0,zc-.78),(dx+.86,0,zc+.10)] if nm=='girl' else [(dx+.42,0,zc-1.05)])+[F]; w=Way(W_); r=eio(lin(t0,t1,a))*w.L; bl=sm(.80,1.,r/w.L); yf=math.atan2(u[0],u[2]); yaw=w.yaw(r); yaw+=((yf-yaw+math.pi)%TAU-math.pi)*bl; m=1-bl
+        p=walkp(r/(4*.34*K_.k),.34*m,.10*m,.55*m,.02*m,.12*m,flex=.65+.8*m); p.update(head=(-.20*bl,0,.04),face='happy' if a<t1+.35 else 'closed'); M=T(w.at(r))@RY(yaw); hg=sm(t1-.16,t1+.30,a)
+        if hg>0: cling(K_,M,p,Q,SQ,h,hg); p['avoid']=(SO,SG)+tuple(arms)
         K_.draw(s,M,p)
     s.draw(case_(),T(dx+.33,.17,zc+.98)@RY(.5),CL); orb(s,(dx,1.98+.04*math.sin(t*3),zc-.24),.5*lk+.001,.022,.003,3.); snowfall(s,t,340,((-5,-.2,-5),(5,5,4.2))); s.ly=lambda L_,t:L_.line(19,t,960,160,70,out=71.9); return s

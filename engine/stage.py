@@ -55,7 +55,7 @@ def hug(s,A,B,x,z,th,k,D0=1.5,o=.11,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,
     def place(d): PA=c-u*d*part+v*o; PB=c+u*d*(1-part)-v*o; return PA,PB,T(PA)@RY(th),T(PB)@RY(th+math.pi)
     def meet(pa,pb):
         """how close they get before anything touches"""
-        lo,hi=.15,1.2
+        lo,hi=.28*(A.k+B.k)/2,1.2 # never so near that they stand side by side: then an arm would have to go through its own chest
         for _ in range(11):
             d=(lo+hi)/2; _,_,MA,MB=place(d)
             if clear(A.solid(MA,pa),B.solid(MB,pb)): hi=d
@@ -81,7 +81,38 @@ def hug(s,A,B,x,z,th,k,D0=1.5,o=.11,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,
         for sd in 'LR' if near else '': e,w=np.mean(near[(P is A,sd)],0); p['w'+sd]=w; p['p'+sd]=tuple(np.linalg.inv(M[:3,:3])@e); p['free']=True
     wrap(B,A,MB,SA,pb,hb); settle(B,MB,pb); B.parts(MB,pb); B.draw(s,MB,pb) if draw else None; arms=[c_ for sd in 'LR' for c_ in B.arms[sd]]
     wrap(A,B,MA,SB,pa,ha,arms); settle(A,MA,pa); A.draw(s,MA,pa) if draw else A.parts(MA,pa) if draw is None else None; return PA,PB
-
+def clasp(A,pa,sa,B,pb,sb,at,da,db,n=(0,1,0),g='cup'):
+    """A's hand (side sa) and B's hand (side sb) take each other at the point `at`, palm on palm. da, db: where their fingers point, n: from B's palm to A's palm"""
+    n=nrm(n)
+    for P,p,sd,d,x in ((A,pa,sa,da,1.),(B,pb,sb,db,-1.)): p.update({'w'+sd:np.asarray(at,float)+n*x*.020*P.k,'d'+sd:nrm(d),'n'+sd:-n*x,'g'+sd:g,'c'+sd:.02})
+def apartfrom(K,S,solids,rods=(),m=.012):
+    """is the posed character S (a solid of K) clear of these others and of these arms?"""
+    if not all(clear(S,q,m) for q in solids): return False
+    c,R=S.H[:3,3],S.hr*S.top
+    for r in rods:
+        if np.linalg.norm(c-(r.a+r.d*min(max(float((c-r.a)@r.d)/r.l2,0.),1.)))<R+r.r+m or any(S.out(r.a+r.d*f,r.r+m,1)[1]>0 for f in np.linspace(0,1,7)): return False
+    return True
+def upto(K,p,at,u,solids,rods=(),lo=.12,hi=1.4):
+    """where K stands when they walk along u towards the point `at` until something is in the way"""
+    u=np.asarray(u,float); yaw=math.atan2(u[0],u[2]); at=np.asarray(at,float)
+    for _ in range(9):
+        d=(lo+hi)/2; lo,hi=(lo,d) if apartfrom(K,K.solid(T(at-u*d)@RY(yaw),p),solids,rods) else (d,hi)
+    return at-u*(hi+.01)
+def cling(K,M,p,Q,SQ,h,k=1.,most=1.9):
+    """K, who stands by Q, holds on to them: both hands flat on Q's clothes at height h (share of Q's size), as far round as K can reach. k: how far the hands have come from where the pose had them"""
+    B=K.solid(M,p).B; q=xfp(SQ.Bi,M[:3,3]); a0=math.atan2(q[0],q[2]/.86); h0={sd:K.hw(M,p,sd) for sd in 'LR'}
+    for sd,x in (('L',-1),('R',1)):
+        sh=xfp(B,(-x*.175,1.045,0)); f0,f1=.12,most; spot=lambda f:(lambda a:around(Q,SQ,h,1 if a>0 else -1,abs(a),.028))((a0+x*f+math.pi)%TAU-math.pi)
+        for _ in range(12):
+            f=(f0+f1)/2; f0,f1=(f,f1) if np.linalg.norm(spot(f)[0]-sh)<(1.78*AL+.045)*K.k else (f0,f)
+        w,n,_=spot(f0); d=nrm(spot(f0+.02)[0]-w); p['w'+sd]=h0[sd]*(1-k)+w*k; p['c'+sd]=lerp(.06,.028,k)
+        if k>.02: fl=sm(.35,.95,k); fw=M[:3,2]; p['n'+sd]=nrm(-n*fl+(M[:3,0]*x)*(1-fl)); p['d'+sd]=nrm(d*fl+fw*(1-fl)); p['g'+sd]='lay' if k>.5 else 'relax'
+    return p
+class Way:
+    """a smooth way over the ground through these points, by the distance walked"""
+    def __init__(s,pts):
+        from scipy.interpolate import CubicSpline
+        P=np.asarray(pts,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; f=CubicSpline(d,P); u=np.linspace(0,d[-1],240); q=f(u); a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; s.L=a[-1]; s.at=lambda x:f(np.interp(x,a,u)); s.yaw=lambda x:(lambda v:math.atan2(v[0],v[2]))(f(np.interp(min(x+.04,s.L),a,u))-f(np.interp(max(x-.04,0.),a,u)))
 from scipy.spatial import cKDTree
 def apart(x,z,dmin,it=14,w=None):
     """nudge a moving crowd so that no two people are closer than dmin (smooth in time: it starts fresh from the same smooth paths every frame)"""
