@@ -232,13 +232,21 @@ def s19(t):
     def seat(P,nm,x,z,ry,i):
         K=P.k; nod=math.sin(t*1.8+i*2.1); lk=0.; d_=SEAT-z; 
         if t>181.2 and nm!='x': lk=clamp(math.atan2(-(d_)*(1 if x<0 else -1),2.0 if x>0 else .9),-1.0,1.0)*sm(181.3,182.3,t)
-        hipd=(.46-.42*K)/K-.02; arm=hv*(1 if i%2 else .85); fl=.0; P.draw(s,T(x,fz(z),z)@RY(ry),dict(hip=hipd,lean=.06+.03*nod*(1-hv),head=(.02+.05*nod-.10*hv,lk if abs(lk)>.02 else .28*math.sin(t*.7+i*1.9),.06*math.sin(t*2.3+i)),face='happy' if (i+int(t*1.1))%3 or hv>.5 else 'smile',hL=(lerp(.20,.35,arm),lerp(.70,1.47+.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),hR=(lerp(-.20,-.35,arm),lerp(.70,1.47-.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),fL=(.10,-hipd*0+.0,.40),fR=(-.10,0,.40),hipy=.46))
+        hipd=(.46-.42*K)/K-.02; arm=hv*(1 if i%2 else .85); p=dict(hip=hipd,lean=.06+.03*nod*(1-hv),head=(.02+.05*nod-.10*hv,lk if abs(lk)>.02 else .28*math.sin(t*.7+i*1.9),.06*math.sin(t*2.3+i)),face='happy' if (i+int(t*1.1))%3 or hv>.5 else 'smile',hL=(lerp(.20,.35,arm),lerp(.70,1.47+.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),hR=(lerp(-.20,-.35,arm),lerp(.70,1.47-.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),fL=(.10,-hipd*0+.0,.40),fR=(-.10,0,.40),hipy=.46)
+        if x>0: p['hL']=tuple(np.array((.20,.70,.38))*(1-arm)+np.array(((.05,.88,.23),(.22,.93+.02*math.sin(t*6+i),.40))[i%2])*arm)   # one raised hand is enough: the other would hide their own face
+        if x<0: # on the far side of the table a raised left hand would hide the next face: that hand goes to the heart, or opens over the table
+            far=((.05,.88,.23),(.22,.93+.02*math.sin(t*6+i),.40))[i%2]; p['hL']=tuple(np.array((.20,.70,.38))*(1-arm)+np.array(far)*arm)
+            if i>7: c=abs(math.sin(math.pi*beatpos(t))); q=np.array((.045+.075*c,.93,.33)); p['hL'],p['hR']=[tuple(np.array((k*.20,.70,.38))*(1-hv)+q*(k,1,1)*hv) for k in (1,-1)]   # farther down they clap on the beat
+            if nm=='father': p['hR']=tuple(np.array((-.20,.70,.38))*(1-hv)+np.array((-.05,.88,.23))*hv); p['hL']=tuple(np.array((.20,.70,.38))*(1-hv)+np.array((.22,.80,.40))*hv)   # his son's arm is round his shoulder
+        P.draw(s,T(x,fz(z),z)@RY(ry),p)
     ex=memo('extras',pates); SC=memo('seatcoat',lambda:{**{n:Person(**dict(CAST[n],style='coat',legs='#6a4a3a',shoe='#4a3022')) for n in ('scribe','heir')},'father':Person(skin=1,hair='short',hairc='#cfc7bd',beard='#d6cec4',style='coat',top='#b8604a',trim='#e8c08a',buttons=False,girth=1.08,legs='#6a4a3a',shoe='#4a3022',look=dict(lines=1,nose=(.120,.108,.142),brow=1.4,browc='#d8d2c8',eyec='#4a6a4a',blush=.6,beard=.12))}); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm)
     for i,(nm,z) in enumerate(Lft):
         if nm: seat(get(nm),nm,-1.10,z,math.pi/2,i)
     for i,(nm,z) in enumerate(Rgt): seat(get(nm),nm,1.10,z,-math.pi/2,i+20)
     u=eio(lin(180.7,182.45,t)); sit=eio(lin(182.45,182.98,t)); x=lerp(-4.3,-1.10,u); p=mixp(dict(hL=(lerp(.27,.36,hv),lerp(.62,1.46,hv),.14),hR=(-lerp(.27,.36,hv),lerp(.62,1.46,hv),.14)),walkp((x+4.3)/(4*.30),.30,.10,.5,.04,.05),1-sm(.88,1.,u)); p.update(face='smile' if t<182.2 else 'happy',head=(-.04,0,0),hip=-.0*sit,lean=.05*sit); 
-    traveler2().draw(s,T(x,fz(SEAT),SEAT)@RY(math.pi/2),p); orb(s,(-1.0,1.95+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
+    so=traveler2(); M=T(x,fz(SEAT),SEAT-.10*hv)@RY(math.pi/2+.22*hv)
+    if hv>0: p.update(wL=so.hw(M,p,'L')*(1-hv)+np.array([-1.14,fz(-4.2)+1.135,-4.045])*hv,nL=(0,-1,0),pL=(.6,-.8,-.5))   # an arm round his father's shoulder
+    so.draw(s,M,p); orb(s,(-1.0,1.95+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
     n=94; r=memo('tcr',lambda:rnd(193).uniform(0,1,(n,2))); i=np.arange(n); z=-7.7-.43*i; sd=np.where(i%2==0,-1,1); z=-7.7-.86*(i//2); put_crowd(s,np.c_[sd*1.12,fz(z)-.10+.14*hv*np.abs(np.sin(t*8+r[:,0]*9)),z],np.where(sd<0,math.pi/2,-math.pi/2),r[:,0],t,.98,.03); s.parts.append(dust(t,110,((-3,.4,-9),(3,3.0,2.5)),57,np.array([1.8,1.1,.45]),.006))
     s.ly=lambda L,t:(L.line(53,t,960,965,74,out=181.2),L.line(54,t,960,965,78,out=185.6)); return s
 def flick(t): return .95+.022*math.sin(t*3.3)+.016*math.sin(t*5.7+2)
