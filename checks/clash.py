@@ -101,10 +101,10 @@ def scene(s,t,near=True):
         if r[0]=='person':
             P=r[1]; nm=N.get(id(P),'?'); pc[nm]+=1; nm=nm if pc[nm]==1 else f'{nm}#{pc[nm]}'; live=set(id(m) for sl in P._cp for m in sl); ps.append((nm,[Obj(geo(m,id(m) in live),X,nm,pn,P) for pn,m,X in r[2] if len(m.F)],r[3],P)); continue
         k,m,M,mt=r
-        if len(m.F)==0 or (int(mt[0])&lumen.WATER): continue
+        if len(m.F)==0 or (int(mt[0])&(lumen.WATER|lumen.SEA)): continue   # water is a sheet without an inside
         I,lo,hi=boxes(m,M)
         if k=='prop' and len(I)<=60 and len(m.F)<200000: pr+=[Obj(geo(m),np.vstack([X,[0,0,0,1]]),mname(m),f'{j}' if len(I)>1 else '') for j,X in enumerate(I) if abs(np.linalg.det(X[:,:3]))>1e-12]
-        elif len(I)<=4000: st.append((k,m,I,lo,hi))
+        elif len(I)<=4000 and not mname(m).startswith('tuftm_'): st.append((k,m,I,lo,hi))   # feet and stems belong in the grass
     return Q.cam,ps,pr,st
 def around(st,lo,hi):
     """the still things whose box meets this box"""

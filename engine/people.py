@@ -20,16 +20,24 @@ def ball():
     return _ball
 import figure as FG,drape as DR
 from figure import SK,PROF,SKM,CLOTH,shoem,limbm,handm
+from sculpt import built,lock
 def _open(m,f,w=.07):
     """sink vertices inside the opening under the skin for a clean edge (f>0 = open)"""
     V=m.V; q=f(V[:,:3]); k=np.clip((q+w)/(2*w),0,1); k=k*k*(3-2*k); V[:,:3]*=(1-.20*k)[:,None]; keep=~((q[m.F]>w*1.5).all(1)); return Mesh(V,m.F[keep])
 def hood(kind,c):
     c=col(c)
-    if kind=='hood':
-        m=_open(sphere(1,60,40,c,y0=-.86).xf(T(0,.02,-.10)@RX(-.05)@S(1.20,1.22,1.2)),lambda p:np.minimum(np.minimum(p[:,2]-.30,.80-p[:,1]),.86-np.abs(p[:,0]))); V=m.V; d=V[:,:3]/np.linalg.norm(V[:,:3],axis=1,keepdims=True); w=np.exp(-((d-nrm((0,.62,-.78)))**2).sum(1)/.30); V[:,1]+=.30*w; V[:,2]-=.46*w; f=np.clip(1-np.abs(V[:,2]-.28)/.22,0,1)*(V[:,1]>-.7); V[:,6:9]*=(1-.35*f)[:,None]
+    if kind=='hood': # a soft hood with a tip that hangs down behind and folds that run from the tip to the face. The roll of cloth round the neck (cowl) belongs to the body
         from world import _renorm
-        n0=V[:,3:6].copy(); _renorm(m); sg=np.sign((V[:,3:6]*n0).sum(1)+1e-9)[:,None]; V[:,3:6]*=sg; return merge([m,lathe([(.62,-.80),(1.02,-.96),(1.22,-1.16),(1.18,-1.26),(.9,-1.2)][::-1],30,c*.85).xf(T(0,.0,-.12))])
+        m=_open(sphere(1,96,64,c,y0=-.90).xf(T(0,.02,-.10)@RX(-.05)@S(1.20,1.22,1.2)),lambda p:np.minimum(np.minimum(p[:,2]-.30,.80-p[:,1]),.86-np.abs(p[:,0]))); V=m.V; d=V[:,:3]/np.linalg.norm(V[:,:3],axis=1,keepdims=True); n0=V[:,3:6].copy()
+        q=nrm((0,.36,-.93)); r=np.sqrt(((d-q)**2).sum(1)); w=np.exp(-(r/.62)**2); w2=np.exp(-(r/.27)**2); a=np.arctan2(d[:,0],d@np.cross(q,(1,0,0))); g=np.clip((r-.20)/.45,0,1)*np.clip((1.62-r)/.35,0,1)
+        V[:,:3]+=d*(.030*np.sin(7*a+1.3*np.sin(2*a)+2.2*r)*g)[:,None]+w[:,None]*np.array([0,.10,-.26])+w2[:,None]*np.array([.03,-.20,-.26]); V[:,1]-=.12*w2**3; k=np.clip((-.30-d[:,1])/.55,0,1)*np.clip(.25-d[:,2],0,1); V[:,0]*=1-.20*k; V[:,2]+=.24*k
+        f=np.clip(1-np.abs(V[:,2]-.28)/.22,0,1)*(V[:,1]>-.7); V[:,6:9]*=(1-.35*f)[:,None]; _renorm(m); V[:,3:6]*=np.sign((V[:,3:6]*n0).sum(1)+1e-9)[:,None]; return m
     return lathe([(1.75,-.06),(1.8,0),(1.75,.03),(1.10,.10),(1.0,.5),(.76,.74),(0,.80)],30,c).xf(T(0,.48,-.04)@RX(-.12))
+def cowl(c):
+    """the roll of cloth round the neck that a hood hangs from"""
+    c=col(c); P=[]; n=64; a=np.linspace(0,TAU,n)+math.pi
+    for r,y,w,t,ph,q in ((.128,1.150,.060,.040,0.,1.),(.152,1.104,.056,.040,1.7,.93)): X=np.c_[np.sin(a)*(r+.007*np.sin(3*a+ph)),y-.022*np.cos(a)+.009*np.sin(2*a+ph),.95*np.cos(a)*(r+.007*np.sin(3*a+ph))]; P.append(lock(X,w,t,np.c_[np.sin(a)*.6,np.full(n,.80),np.cos(a)*.6],12,c*q))
+    return merge(P)
 def ik(a,b,l1,l2,pole):
     a=np.asarray(a,float);b=np.asarray(b,float);d=b-a;L=np.linalg.norm(d);L2=min(max(L,abs(l1-l2)+1e-4),(l1+l2)*.9995);u=d/max(L,1e-6);b=a+u*L2;p=np.asarray(pole,float);p=p-u*(p@u);n=np.linalg.norm(p);p=p/n if n>1e-6 else np.array([0,0,1.]);x=(l1*l1-l2*l2+L2*L2)/(2*L2);h=math.sqrt(max(l1*l1-x*x,0));return a+u*x+p*h,b
 CL=mat(rim=.5,wrap=.35,namp=.22,nscale=34,nbump=.05)
@@ -124,7 +132,7 @@ class Person:
         if f not in s._h: s._h[f]=FG.headset(s.sk,s.hair,s.hairc,s.hat,s.hatc,f,s.beard,s.glasses,s.look,hood)
         return s._h[f]
     def body(s):
-        if s._b is None: s._b=FG.bodyset(s.style,s.top,s.legs,s.scarf,s.trim,s.buttons,s.apron)
+        if s._b is None: s._b=FG.bodyset(s.style,s.top,s.legs,s.scarf,s.trim,s.buttons,s.apron)+([(built(('cowl',s.hatc),lambda:cowl(s.hatc)),CLOTH)] if s.hat=='hood' else [])
         return s._b
     def solid(s,M,p):
         """torso and head of this pose as simple solids (for others to keep clear of)"""

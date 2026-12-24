@@ -362,7 +362,7 @@ def headset(skin,h,hc,ht,htc,kind,bd=None,glasses=False,look=None,hood=None):
     if glasses: out.append((built(('specs',)+K,lambda:spectacles(sk)),LEATHER))
     if ht=='band': out.append((built(('band',htc)+K,lambda:headband(sk,htc)),CLOTH))
     elif ht in('beanie','cap','tophat'): q=hat(ht,htc); m=built(('hat',ht,htc),lambda:tuple(m for m,_ in q)); out+=[(a,b[1]) for a,b in zip(m,q)]
-    elif ht: out.append((built(('hood',ht,htc),lambda:hood(ht,htc)),FELT))
+    elif ht: out.append((built(('hood',ht,htc),lambda:hood(ht,htc),hood.__code__.co_filename),CLOTH if ht=='hood' else FELT))
     return out
 def bodyset(style,c,c2,scarf,trim,buttons,apron):
     k=('body',style,c,c2,scarf,trim,buttons,apron); mats=[CLOTH]+([WOOL] if (scarf is not None or style not in('coat','dress','robe')) else [])+([LEATHER] if style in('coat','dress') and (buttons or style=='coat') else []); ms=built(k,lambda:tuple(m for m,_ in torso(style,c,c2,scarf,trim,buttons,apron))); assert len(ms)==len(mats),(k,len(ms)); return list(zip(ms,mats))
