@@ -1,10 +1,12 @@
 from film import *
 import town as TN, village as VG
 from village import rows
-from sc_a import _xfi,_cosmos,scaled,flowers5,night_sky,drum,sprout,lighttree,DIVE
+from sc_a import _xfi,_cosmos,scaled,flowers5,night_sky,drum,sprout,lighttree,DIVE,hold
 from sc_e import GARDEN
 from sc_c import heart
 from sc_f import put_crowd,kv
+from people import IDLE
+from stage import stops,Way
 # ================================================================ one small world (186.5 - 218.65): the town itself curls into a little planet
 RB=80.; QK=RB/46.; KT=1400.*QK                       # radius of the planet in metres; how much bigger that is than in the first version; size of the tree of worlds
 def WORLD(): return memo('worldplace',lambda:TN.Place(0.,41.,0.,TN.LOW))          # the town seen from the south; the ball touches the flat map here
@@ -86,12 +88,13 @@ def ws(t):
 def ws_at(t):
     """where the camera is at another time of the same shot"""
     k=FT[0]; FT[0]=t; q=ws(t); FT[0]=k; return q[-1]*(1-q[4])+(ktree()[1][:3,3]+[0,1.25*KT,0])*q[4]+q[7]*q[0]
+LEAVE=Way([(0,.735,.315),(.15,.735,.37),(.37,.86,.35),(.43,1.15,.29),(.27,1.55,.21),(0,1.875,.165)])   # how the light leaves her hands: past her cheek, never across her face
 @shot(186.50,218.64,7)
 def s21(t):
     D,d,w1,w2,w3,B,Y,dr,up_,tg=ws(t); P=WORLD(); Y0=YARD(); j,Mt,LW,dl,od=memo('ktree',ktree); tc=np.array([0,1.22*KT,0])+Mt[:3,3]; hit=hitd(t,190.16,.35); space=lg(95,330,D); pk=sm(211.2,213.6,t); gold=np.array([1.,.62,.28]); pt=.15*pulse(t,.35,1)
     eye=tg*(1-w3)+tc*w3+dr*D; tg2=tg*(1-w3)+tc*w3; sh=shake(t,.012*D**.5*(.5*hitd(t,190.16,.5)+.22*hitd(t,bar(117),.3)*(d<2e4))); cam=Cam(eye+sh,tg2,lerp(34,42,w1),roll=.05*math.sin((t-190)*.35)*w1,focus=D,ap=.026*(1-lg(1.7,9,D))+.0005,near=min(.05,D*.02) if D<100 else D*.004,up=up_)
     mx=lambda a,b,k:tuple(np.array(a,float)*(1-k)+np.array(b,float)*k)
-    e=TN.night_env(P,keydir=nrm(mx(P.dir(TN.MOON),(-.80,.50,.42),space)),keycol=mx((.25,.30,.58),(1.30,1.10,.95),space),sky=mx((.104,.118,.245),(.105,.120,.235),space),gnd=mx((.075,.062,.07),(.10,.080,.085),space),rimcol=mx((.34,.32,.48),(.75,.55,.45),space),shc=tuple(tg) if d<700 else tuple(Mt[:3,3]+np.array([0,2.3*KT,0])),shr=float(clamp(D*.85,5.,RB+42)) if d<700 else 4.3*KT,shn=4096,soft=lerp(.10,.04,w1),fogd=.0014*(1-lg(60,300,D)),skyB=cosmos2(),skymix=space,aon=1024,ssr=lerp(.8,3.0,w2) if d<700 else D*.012,wdeep=mx((.006,.014,.045),(.016,.075,.15),space),wshal=mx((.012,.028,.07),(.04,.17,.25),space),wscale=.35,wamp=.05,fillcol=mx(np.array([.26,.20,.15])*(1-lg(3,14,D)),(.070,.066,.095),space),filldir=nrm(dr))
+    e=TN.night_env(P,keydir=nrm(mx(P.dir(TN.MOON),(-.80,.50,.42),space)),keycol=mx((.25,.30,.58),(1.30,1.10,.95),space),sky=mx((.104,.118,.245),(.105,.120,.235),space),gnd=mx((.075,.062,.07),(.10,.080,.085),space),rimcol=mx((.34,.32,.48),(.75,.55,.45),space),shc=tuple(tg) if d<700 else tuple(Mt[:3,3]+np.array([0,2.3*KT,0])),shr=float(clamp(D*.85,5.,RB+42)) if d<700 else 4.3*KT,shn=4096,soft=lerp(.10,.04,w1),fogd=.0014*(1-lg(60,300,D)),skyB=cosmos2(),skymix=space,aon=1024,ssr=lerp(.8,3.0,w2) if d<700 else D*.012,wdeep=mx((.006,.014,.045),(.016,.075,.15),space),wshal=mx((.012,.028,.07),(.04,.17,.25),space),wscale=.35,wamp=.05,fillcol=mx(np.array([.44,.35,.28])*(1-lg(3,14,D)),(.070,.066,.095),space),filldir=nrm(dr))
     s=Shot(cam,e,exposure=lerp(1.02,1.10,w1)*(1+.06*hit),bloom=.44+.20*pk,vig=.46,sat=1.0,contrast=1.05,rays=.14*pk,rx=.5,ry=.42,rthr=1.1)
     if d<2400:                                         # the town, and the light that goes from house to house
         G,E,lev=memo('net',_net); te=T57+HOP*lev; te[0]=T57-.3; near=memo('netnear',lambda:TN.cKDTree(G[:,[0,2]])); tt=float(te[-1]); tk=sm(tt,tt+.5,t); fl=lambda a:.16*np.clip(a/.12,0,1)+.75*np.clip(a/.10,0,1)*np.exp(-np.maximum(a,0)/.55)
@@ -102,8 +105,12 @@ def s21(t):
             A=memo('townarcs',_arcs); lv=np.array([min(lev[a],lev[b]) for a,b in E]); fw=np.array([lev[a]<=lev[b] for a,b in E]); du=np.where(np.arange(len(E))<len(E)-7,1.,2.); u=np.clip((t-T57-HOP*lv)/(HOP*du),0,1); m=A.shape[1]; q=(np.arange(m)+.5)/m; W=np.where(fw[:,None,None],A,A[:,::-1]); on=u[:,None]>=q[None,:]; hd=np.exp(-np.abs(u[:,None]-q[None,:])*9)*(u[:,None]<1)+.11+.36*np.exp(-((((t*.9-lv*.15)[:,None]-q)%1.)-.5)**2*60)*(u[:,None]>=1); bb=on*hd*fade
             a0=W[:,:-1].reshape(-1,3); a1=W[:,1:].reshape(-1,3); c0=np.outer(bb[:,:-1].ravel(),(4.6,2.35,.70)); c1=np.outer(bb[:,1:].ravel(),(4.6,2.35,.70)); w=c0[:,0]+c1[:,0]>.02; s.lines.append(np.c_[a0,a1,c0,c1,np.full(len(a0),.05+.0005*D),np.full(len(a0),1.0)][w].astype(f4))
         if D<150:                                      # the girl in her garden lifts her light, and it opens over the town
-            c_=Y0[:3,3]; TN.grass(s,P,(c_[0],c_[2]),15.,5200,21,flowers=330,pw=.55,h=.85); up=eio(lin(188.45,190.0,t)); op=eout(lin(190.05,191.2,t),2.4); hw=eio(lin(190.05,190.5,t)); lp=np.array([0,lerp(.60,.72,up)+1.15*op+.012*math.sin(t*2.2),lerp(.37,.38,up)-.22*op]); hx,hy_,hz=lerp(.075,.40,hw),lerp(lp[1]-.055 if op<=0 else .665,.98,hw),lerp(.35,.08,hw); w=lambda x,y,z:xfp(Y0,(x,y,z))
-            cast('girl').draw(s,Y0,dict(head=(lerp(.36,.05,up)-.40*op,.0,.05*math.sin(t*1.1)),face='smile' if t<188.6 else 'open' if t<190.1 else 'happy',lean=.05*(1-up),wL=w(hx,hy_,hz),wR=w(-hx,hy_,hz))); pw=.15+.02*math.sin(t*2.6)+.22*hit+.22*op; orb(s,w(*lp),pw,.013+.010*op+.0034*min(D,110),.0030,4.,lit=(.42+.5*lg(2,12,D))*(1-.66*math.exp(-((t-190.22)/.18)**2)))
+            c_=Y0[:3,3]; TN.grass(s,P,(c_[0],c_[2]),15.,5200,21,flowers=330,pw=.55,h=.85); up=eio(lin(188.45,189.9,t)); u=lin(190.02,191.25,t); op=(1-(1-u)**2.6)*sm(0,.16,u); w=lambda x,y,z:xfp(Y0,(x,y,z))
+            lp=LEAVE.at(op*LEAVE.L) if op>0 else np.array([0,lerp(.665,.735,up)+.010*math.sin(t*2.2)*(1-up),lerp(.295,.315,up)])
+            gi=cast('girl'); u=lin(190.12,190.52,t); hop=.11*4*u*(1-u); low=sm(189.86,190.02,t)*(1-sm(190.04,190.14,t))+.8*sm(190.48,190.56,t)*(1-sm(190.58,190.84,t)); wv=.05*math.sin(t*7.); M=Y0@T(0,hop,0); p=dict(IDLE,hL=(.47,1.29+wv,-.04),hR=(-.47,1.29-wv,-.04),pL=(.55,-.35,-.75),pR=(-.55,-.35,-.75),gL='open',gR='open',hip=-.075*low,head=(lerp(.32,.05,up)-.36*op,.0,.05*math.sin(t*1.1)),face='smile' if t<188.6 else 'open' if t<190.05 else 'happy',lean=.05*(1-up)+.06*low-.03*op,fL=(.10,0,.05*hop/.11),fR=(-.10,0,-.05*hop/.11),tL=.4*hop/.11,tR=.4*hop/.11)
+            h=hold(w(0.,lp[1] if op<=0 else .735,.315 if op>0 else lp[2]),1.3,.004,gi.k,Y0[:3,:3])
+            for sd in 'LR': stops(gi,M,p,sd,t,[(-9,190.06,h['w'+sd],h['d'+sd],h['n'+sd],'cup',0.),(190.44,1e4,None,None,None,'open',0.)])
+            gi.draw(s,M,p); pw=.15+.02*math.sin(t*2.6)+.22*hit+.22*op; orb(s,w(*lp),pw,.013+.010*op+.0034*min(D,110),.0030,4.,lit=(.30+.62*lg(2,12,D))*(1-.66*math.exp(-((t-190.22)/.18)**2)))
         B.apply(s)
     s.parts.append(stars(t,1500,3,60000.*QK,eye=eye,lo=-1. if D>60 else .0,a=.9*lerp(.75,1.,space),s=.80*QK))
     if d>150: _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt)
