@@ -3,9 +3,9 @@ from sc_a import _xfi,flowers5,scaled,eback_v,sprout,night_sky,hold
 from sc_c import word3,greatwords,ringwave,heart,bun_,can,candle,flame
 from stage import apart,scatter,cKDTree
 from sc_e import water,flotm,traveler,traveler2,father,lanm
-from sc_d import mixp,IDLE,palms
-from people import sit,perch,kneel,Box
-from stage import inhand,palmto
+from sc_d import mixp,IDLE,palms,pates
+from people import sit,perch,kneel,Box,plant
+from stage import inhand,palmto,stops
 import town as TN
 def mirror(P,k=.5): q=P.copy(); q[:,1]*=-1; q[:,3:6]*=k; q[:,8]=1; return q
 def kv(t,pts): return np.array(spline(t,[(a,np.array(b,float)) for a,b in pts]),float)
@@ -64,13 +64,14 @@ def s15(t):
 def glorysky(): return sky('glory',lambda d: grad(d,[(-.3,'#b08a70',.6),(0,'#ffc868',.72),(.06,'#ffa070',.62),(.15,'#e87aa8',.46),(.30,'#7a78d8',.38),(.55,'#2f62c8',.36),(1,'#1c48a0',.36)])+cosdir(d,(0,.22,-1))**16*hexc('#ffdc90')*.50+np.clip(fbm(d[:,0]*2.2,d[:,1]*6,d[:,2]*2.2,6)-.47,0,1)[:,None]*hexc('#ffd0c8')*.95)
 GLORY=lambda:memo('gloryp',lambda:TN.Place(0.,0.,math.radians(150),0.)) # behind the hill, looking over the tree and the town to the lake
 def glory_env(P,**k): b=dict(keydir=nrm((-.55,.60,.42)),keycol=(2.05,1.38,.80),sky=(.23,.24,.40),gnd=(.12,.10,.07),rimcol=(.8,.6,.45),fogd=.0011,fogcol=(.46,.34,.42),fogsun=(.95,.60,.40),sund=nrm((0,.22,-1)),skyA=glorysky(),wdeep=(.05,.06,.12),wshal=(.12,.12,.18),sunhalo=.0); b.update(k); return TN._envk(P,(0,1,0),b)
-def folk(i,lo=False):
+def folk(i,lo=False,sits=False):
     """one of the townspeople seen from afar: the same round-headed people as everyone else, in few triangles"""
     r=rnd(700+i); sk=SK[(i*3+1)%5]; C_=['#f2b233','#2a7f8e','#a678c4','#58a86a','#c8483f','#4a78b8','#e88a9a','#d8b07a','#8a6a48','#e8703a','#5a8a7a','#8a4a6a','#f0dcc0','#3f5a8a']; H=['#5a3018','#20151a','#cfc7d4','#1c1214','#7a3418','#cfc7bd','#3a2418','#a86a30']; c=C_[i%14]; hc=H[(i*5)%8]; st=i%8; n=9 if lo else 16; P=[]
-    long=st in (1,2,6); hem=.06 if long else .17; P.append(lathe([(0,hem+.012),(.20 if long else .19,hem),(.222,hem+.03),(.200,.32),(.168,.52),(.152,.70),(.126,.82),(.074,.885),(0,.90)],n,c))
+    long=st in (1,2,6); hem=.06 if long else .17; leg=['#3b4a7a','#4a3a3a','#5a5a68'][i%3]; shoe=lambda x,z: sphere(1,8,5,'#3a2a24' if i%3 else '#e8e0d0').xf(T(x,.035,z)@S(.056,.042,.088))
+    if not sits: P.append(lathe([(0,hem+.012),(.20 if long else .19,hem),(.222,hem+.03),(.200,.32),(.168,.52),(.152,.70),(.126,.82),(.074,.885),(0,.90)],n,c))
     for sx in (-1,1):
-        P.append(sphere(1,8,5,'#3a2a24' if i%3 else '#e8e0d0').xf(T(sx*.075,.035,.03)@S(.056,.042,.088)))
-        if not long: P.append(cyl(.048,.046,.20,6,['#3b4a7a','#4a3a3a','#5a5a68'][i%3]).xf(T(sx*.075,.04,0)))
+        if not sits: P.append(shoe(sx*.075,.03))
+        if not long and not sits: P.append(cyl(.048,.046,.20,6,leg).xf(T(sx*.075,.04,0)))
         P.append(tube([(sx*.118,.815,0),(sx*.215,.69,.07),(sx*.085,.665,.245)],.044,5 if lo else 7,col(c)*.94)); P.append(sphere(.042,7 if lo else 9,5 if lo else 7,sk).xf(T(sx*.055,.668,.268)))
         if not lo: P+=[sphere(.021,8,6,'#20120f').xf(T(sx*.076,1.112,.192)@S(1,1.25,.6)),sphere(.036,8,6,sk).xf(T(sx*.205,1.085,-.01)),sphere(.034,8,6,'#e88a78').xf(T(sx*.118,1.052,.165)@S(1,.7,.35))]
     P.append(sphere(.212,10 if lo else 20,7 if lo else 13,sk).xf(T(0,1.095,0)))
@@ -85,10 +86,13 @@ def folk(i,lo=False):
     elif st==5: P+=[cap(.226,1.106,-.022,-.42),sphere(1,*k,hc).xf(T(0,.985,.100)@S(.135,.115,.115))]
     elif st==6: P+=[cap(.226,1.106,-.022,-.42),*[tube([(sx*.19,1.04,-.02),(sx*.225,.92,.02),(sx*.215,.80,.05)],.034,5 if lo else 7,hc) for sx in(-1,1)]]
     else: P+=[cap(.226,1.104,-.024,-.42),lathe([(0,1.32),(.16,1.30),(.236,1.225),(.225,1.19),(0,1.20)][::-1],n,'#6a5a48'),lathe([(0,0),(.12,0),(.115,.018),(0,.02)],n,'#5a4a3a').xf(T(0,1.185,.175)@RX(.18)@S(1.1,1,.9))]
+    if sits: # on a bench .24 high: the body lower, the knees over the edge of the seat
+        y=.205; P=[merge(P).xf(T(0,-.12,0)),lathe([(0,y+.006),(.19,y),(.215,y+.03),(.203,y+.13),(.172,y+.25),(.152,.58),(.126,.70),(.074,.765),(0,.78)],n,c)]
+        for sx in (-1,1): P+=[tube([(sx*.078,y+.052,.03),(sx*.085,y+.055,.14),(sx*.085,y+.045,.205),(sx*.085,y-.02,.222),(sx*.085,.05,.222)],.050 if not long else .062,6,c if long else leg),shoe(sx*.085,.25)]
     return merge(P)
-def put_crowd(s,P,yaw,h,t,sc=1.,bob=.05,mt=None):
-    """many people at once; those near the camera are drawn finely"""
-    F=memo('folk',lambda:[[folk(i,l) for i in range(14)] for l in (False,True)]); y=bob*np.abs(np.sin(t*4.2+h*9)); Q=P+np.c_[0*y,y,0*y]; sc=np.broadcast_to(np.asarray(sc,float),len(P)); d=np.linalg.norm(Q-s.cam.eye,axis=1); ix=np.arange(len(P)); kd=(ix*5+ix//14*3)%14
+def put_crowd(s,P,yaw,h,t,sc=1.,bob=.05,mt=None,sits=False):
+    """many people at once; those near the camera are drawn finely. sits: on benches .24 high whose front edge is .14 in front of them"""
+    F=memo(('folk',sits),lambda:[[folk(i,l,sits) for i in range(14)] for l in (False,True)]); y=bob*np.abs(np.sin(t*4.2+h*9)); Q=P+np.c_[0*y,y,0*y]; sc=np.broadcast_to(np.asarray(sc,float),len(P)); d=np.linalg.norm(Q-s.cam.eye,axis=1); ix=np.arange(len(P)); kd=(ix*5+ix//14*3)%14
     for l,far in enumerate((d<34,d>=34)):
         for k in range(14): i=(kd==k)&far&(sc>1e-4); s.draw(F[l][k],insts(Q[i],sc[i],yaw[i],1.,h[i]),CL if mt is None else mt) if i.any() else None
 @shot(TIN,158.02,9)
@@ -201,22 +205,26 @@ def s18(t):
         up=memo('upl',lambda:rnd(183).uniform(0,1,(len(h),2))); u=np.clip((b-np.hypot(x,z)/50-.1)/1.6,0,1.2); s.parts.append(parts(np.c_[Lp[:,0]*(1-.25*u),Lp[:,1]+u*u*26*(.5+up[:,0]),Lp[:,2]*(1-.25*u)],np.outer((u>0)*(1.2-u)*al,(3.2,1.9,.7)),.20))
     s.parts.append(stars(t,1100,3,420,eye=cam.eye,lo=.02)); s.ly=lambda L,t:(L.line(51,t,960,955,78,out=175.35),L.line(52,t,960,955,82,out=179.2)); return s
 # ================================================================ every one home: the long table (179.4 - 186.6)
+TT,BT,BX,GAP=.58,.24,1.04,(-3.74,-2.88)   # height of the table top and of the benches, how far out the benches stand, and the gap in the left one: the place that was kept for him
+MUGS={'oldman':(-1,0),'scribe':(-1,9),'wise':(1,8)}   # who has a hand round their cup, on which side of the table, and at which plate
+PLATES={(-1,5):-2.66,(-1,7):-4.05,(1,9):-6.10,(1,10):-7.0}   # plates that do not lie .85 apart like all the others, because someone sits a little to the side
+def _mug(): return lathe([(0,0),(.041,0),(.052,.120),(.045,.120),(.036,.022),(0,.022)][::-1],16,'#e0a24a')
 def _table():
-    P=[]; 
-    for i in range(44): P.append(rbox(1.36,.07,1.18,.02,jit('#a8704a',rnd(i),.10)).xf(T(0,.66,2.2-1.2*i)))
-    for i in range(0,44,2): P+= [rbox(.10,.66,.10,.02,'#6a4432').xf(T(sx*.52,.33,2.2-1.2*i)) for sx in(-1,1)]
-    P.append(rbox(.44,.006,54,.002,'#f4e2c4').xf(T(0,.70,-23.6)))
-    # the left bench has a gap: the place that was kept for him
-    P+=[rbox(.40,.06,54,.02,'#8a5a3e').xf(T(1.10,.40,-23.6)),rbox(.40,.06,6.28,.02,'#8a5a3e').xf(T(-1.10,.40,.26)),rbox(.40,.06,46.85,.02,'#8a5a3e').xf(T(-1.10,.40,-27.205))]
-    for sx in(-1,1): P+=[rbox(.34,.40,.08,.02,'#6a4432').xf(T(sx*1.10,.2,2.4-2.4*i)) for i in range(22)]
+    P=[rbox(1.36,.07,1.18,.02,jit('#a8704a',rnd(i),.10)).xf(T(0,TT-.04,2.2-1.2*i)) for i in range(44)]
+    for i in range(0,44,2): P+=[rbox(.10,TT-.05,.10,.02,'#6a4432').xf(T(sx*.52,(TT-.05)/2,2.2-1.2*i)) for sx in(-1,1)]
+    P+=[rbox(.44,.006,1.2,.002,'#d8c09c').xf(T(0,TT,2.2-1.2*i)) for i in range(44)]
+    for sx,a,b in ((1,3.4,-50.6),(-1,3.4,GAP[1]),(-1,GAP[0],-50.6)): n=max(1,round((a-b)/2.4)); w=(a-b)/n; P+=[rbox(.40,.06,w-.004,.02,'#8a5a3e').xf(T(sx*BX,BT-.03,a-(j+.5)*w)) for j in range(n)]
+    for sx in(-1,1): P+=[rbox(.34,BT-.04,.08,.02,'#6a4432').xf(T(sx*BX,(BT-.04)/2,2.4-2.4*i)) for i in range(22)]
     return merge(P)
 def _food():
-    r=rnd(191); P=[]; pl=lathe([(0,.0),(.10,.0),(.15,.02),(.14,.028),(.09,.014),(0,.012)][::-1],18,'#f4ecdc'); bowl=lathe([(0,.0),(.07,.0),(.13,.07),(.12,.075),(.06,.02),(0,.02)][::-1],18,'#4a8a9a'); cup=lathe([(0,0),(.035,0),(.042,.09),(.036,.09),(.03,.02),(0,.02)][::-1],12,'#e0a24a')
+    r=rnd(191); P=[]; pl=lathe([(0,.0),(.10,.0),(.15,.02),(.14,.028),(.09,.014),(0,.012)][::-1],18,'#f4ecdc'); bowl=lathe([(0,.0),(.07,.0),(.13,.07),(.12,.075),(.06,.02),(0,.02)][::-1],18,'#4a8a9a'); cup=_mug()
     for i in range(62):
         z=1.8-.85*i
-        for sx in(-1,1): P.append(pl.xf(T(sx*.46,.70,z))); P.append(cup.xf(T(sx*.40,.70,z-.24))); P.append(sphere(1,10,7,r.choice(['#e8a04a','#d8584a','#8ab04a','#f0c86a'])).xf(T(sx*.46+r.uniform(-.03,.03),.735,z)@S(.05,.035,.05)))
-        if i%3==0: P.append(bun_().xf(T(r.uniform(-.05,.05),.75,z+.1)@RY(r.uniform(0,3))@S(1.2)))
-        if i%3==1: P.append(bowl.xf(T(0,.70,z))); P+=[sphere(.045,10,7,c).xf(T(x,.79+y,z+q)) for x,y,q,c in((-.04,0,.02,'#f0902a'),(.04,0,-.03,'#f0902a'),(0,.04,0,'#f5a03a'))]
+        for sx in(-1,1): 
+            zz=PLATES.get((sx,i),z); P.append(pl.xf(T(sx*.46,TT,zz))); P.append(sphere(1,10,7,r.choice(['#e8a04a','#d8584a','#8ab04a','#f0c86a'])).xf(T(sx*.46+r.uniform(-.03,.03),TT+.035,zz)@S(.05,.035,.05)))
+            if (sx,i) not in MUGS.values(): P.append(cup.xf(T(sx*.40,TT,zz-.24)))
+        if i%3==0: P.append(bun_().xf(T(r.uniform(-.05,.05),TT+.05,z+.1)@RY(r.uniform(0,3))@S(1.2)))
+        if i%3==1: P.append(bowl.xf(T(0,TT,z))); P+=[sphere(.045,10,7,c).xf(T(x,TT+.09+y,z+q)) for x,y,q,c in((-.04,0,.02,'#f0902a'),(.04,0,-.03,'#f0902a'),(0,.04,0,'#f5a03a'))]
     return merge(P)
 FEAST=lambda:memo('feast',lambda:TN.Place(0.,103.,0.,None)) # beside the square: the table runs up Main Street to the foot of Tree Hill
 def fz(z):
@@ -229,9 +237,11 @@ def _strings():
     for i in range(16):
         z=1.6-3.15*i; u=np.linspace(0,1,13); y=3.72-.92*4*u*(1-u); p=np.c_[lerp(-4.05,4.05,u),y,z+.10*np.sin(u*9+i)]; C.append(np.c_[p[:-1],p[1:]]); p[:,1]+=fz(z); C[-1]=np.c_[p[:-1],p[1:]]; LN+=[p[j]-np.array([0,.20,0]) for j in (1,3,5,7,9,11)]; Q+=[(sx*4.05,z) for sx in (-1,1)]
     m=merge([cyl(.036,.030,3.80,8,'#d8c4a4'),sphere(.055,10,7,'#e8c08a').xf(T(0,3.82,0)),tube([(.05*math.cos(a),.35+a*.21,.05*math.sin(a)) for a in np.linspace(0,15.5,60)],.011,4,'#c8503f')]); return np.array(LN),np.concatenate(C),Q,m
+SEAT=-3.31
+WELCOME=dict(oldman='mug',dad='clap',gran='heart',boy='cheer',man='wave',girl='clap',father='heart',mom='clap',scribe='mug',teen='wave',pio='clap',wise='mug',wise2='clap',kid2='cheer')   # how each of them greets him
 @shot(179.38,186.50,8)
 def s19(t):
-    k2=eio(lin(183.1,186.5,t)); k1=eio(lin(179.3,182.6,t)); eye=np.array([lerp(3.05,2.35,k1)+1.1*k2,lerp(1.42,1.58,k1)+2.0*k2,lerp(3.2,-1.3,k1)+5.2*k2]); tg=np.array([lerp(-.4,-.75,k1)+.45*k2,lerp(.92,1.05,k1)+1.75*k2,lerp(-1.6,-3.1,k1)-5.5*k2]); dk=sm(185.5,186.45,t); cam=Cam(eye,tg,40,focus=float(np.linalg.norm(eye-np.array([-1.,1.0,-3.0])))+2.5*k2,ap=.04*(1-.6*k2))
+    k2=eio(lin(183.1,186.5,t)); k1=eio(lin(179.3,182.6,t)); eye=np.array([lerp(3.05,2.35,k1)+1.1*k2,lerp(1.28,1.45,k1)+2.13*k2,lerp(3.2,-1.3,k1)+5.2*k2]); tg=np.array([lerp(-.4,-.75,k1)+.45*k2,lerp(.78,.95,k1)+1.85*k2,lerp(-1.6,-3.1,k1)-5.5*k2]); dk=sm(185.5,186.45,t); cam=Cam(eye,tg,40,focus=float(np.linalg.norm(eye-np.array([-1.,1.0,-3.0])))+2.5*k2,ap=.04*(1-.6*k2))
     P_=FEAST(); L0,CO,PQ,pm=memo('strings',_strings); e=TN.night_env(P_,keydir=P_.dir((.50,.72,.42)),keycol=(.34,.38,.72),sky=(.060,.066,.150),gnd=(.075,.05,.045),rimcol=(.42,.32,.40),shc=(0,.8,-3),shr=7.5,fogd=.0016,fogcol=(.085,.080,.17)); s=Shot(cam,e,exposure=1.0*(1-.985*dk),bloom=.38,vig=.46,contrast=1.07)
     TN.draw(s,P_,t,[(3,1.5,3),(2.4,1.6,-1.3),(3.4,3.6,3.9)],night=1.,lit=.22,tree='gold',lk=1.25,em=.07,hi=36.,mid=95.,lamplight=0); TN.treelight(s,P_,t,1.1); s.draw(memo('ltab',lambda:onfloor(_table())),I4,gmat(CL,namp=.3,nscale=7,nbump=.08,spec=.12),static=True); s.draw(memo('lfood',lambda:onfloor(_food())),I4,POL,static=True); s.draw(pm,insts(np.array([(x,fz(z),z) for x,z in PQ]),1.,0.,1.),CL,static=True)
     on=.93+.04*pulse(t,.4,2); dl=np.linalg.norm(L0-cam.eye,axis=1); nf=np.clip((dl-1.2)/1.2,0,1); s.draw(memo('lant',lantern),insts(L0,.95*np.maximum(nf,1e-3),L0[:,2],1.),mat(em=.40*on+.01,flags=NOSH,trans=.4)); s.parts.append(parts(L0,np.outer(on*nf,(1.7,.92,.32)),.30)); s.lines.append(np.c_[CO,np.tile([.16,.12,.10,.16,.12,.10,.008,.6],(len(CO),1))][np.minimum(((CO[:,:3]-cam.eye)@nrm(tg-eye)),((CO[:,3:6]-cam.eye)@nrm(tg-eye)))>1.0].astype(f4))
@@ -239,28 +249,31 @@ def s19(t):
         if len(e.lights)<15 and zc<eye[2]+2.5: e.light((0,2.3,zc),WARM*1.55*on,.25,.0009,6.5)
     cd=memo('cdl',candle); 
     for i in range(14): 
-        z=1.35-2.55*i; s.draw(cd,T(.0,.70+fz(z),z),CL); 
-        if i<9: flame(s,(0,.925+fz(z),z),t+i*1.7,1.,.028)
-    e.light((0,1.05,-2.4),WARM*.42*flick(t),.08,.002,3.2); SEAT=-3.35; Lft=[('oldman',1.75),('dad',.90),('gran',.05),('boy',-.80),('man',-1.65),('girl',-2.50),(None,SEAT),('father',-4.20),('mom',-5.05),('scribe',-5.90),('teen',-6.75)]; Rgt=[('pio',-4.00),('wise',-5.02),('wise2',-6.14),('kid2',-7.05)]; hv=sm(182.75,183.2,t)
-    from sc_d import pates
-    def seat(P,nm,x,z,ry,i):
-        K=P.k; nod=math.sin(t*1.8+i*2.1); lk=0.; d_=SEAT-z; 
-        if t>181.2 and nm!='x': lk=clamp(math.atan2(-(d_)*(1 if x<0 else -1),2.0 if x>0 else .9),-1.0,1.0)*sm(181.3,182.3,t)
-        hipd=(.46-.42*K)/K-.02; arm=hv*(1 if i%2 else .85); p=dict(hip=hipd,lean=.06+.03*nod*(1-hv),head=(.02+.05*nod-.10*hv,lk if abs(lk)>.02 else .28*math.sin(t*.7+i*1.9),.06*math.sin(t*2.3+i)),face='happy' if (i+int(t*1.1))%3 or hv>.5 else 'smile',hL=(lerp(.20,.35,arm),lerp(.70,1.47+.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),hR=(lerp(-.20,-.35,arm),lerp(.70,1.47-.04*math.sin(t*6+i),arm),lerp(.38,.15,arm)),fL=(.10,-hipd*0+.0,.40),fR=(-.10,0,.40),hipy=.46)
-        if x>0: p['hL']=tuple(np.array((.20,.70,.38))*(1-arm)+np.array(((.05,.88,.23),(.22,.93+.02*math.sin(t*6+i),.40))[i%2])*arm)   # one raised hand is enough: the other would hide their own face
-        if x<0: # on the far side of the table a raised left hand would hide the next face: that hand goes to the heart, or opens over the table
-            far=((.05,.88,.23),(.22,.93+.02*math.sin(t*6+i),.40))[i%2]; p['hL']=tuple(np.array((.20,.70,.38))*(1-arm)+np.array(far)*arm)
-            if i>7: c=abs(math.sin(math.pi*beatpos(t))); q=np.array((.045+.075*c,.93,.33)); p['hL'],p['hR']=[tuple(np.array((k*.20,.70,.38))*(1-hv)+q*(k,1,1)*hv) for k in (1,-1)]   # farther down they clap on the beat
-            if nm=='father': p['hR']=tuple(np.array((-.20,.70,.38))*(1-hv)+np.array((-.05,.88,.23))*hv); p['hL']=tuple(np.array((.20,.70,.38))*(1-hv)+np.array((.22,.80,.40))*hv)   # his son's arm is round his shoulder
-        P.draw(s,T(x,fz(z),z)@RY(ry),p)
-    ex=memo('extras',pates); SC=coated(); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm)
-    for i,(nm,z) in enumerate(Lft):
-        if nm: seat(get(nm),nm,-1.10,z,math.pi/2,i)
-    for i,(nm,z) in enumerate(Rgt): seat(get(nm),nm,1.10,z,-math.pi/2,i+20)
-    u=eio(lin(180.7,182.45,t)); sit=eio(lin(182.45,182.98,t)); x=lerp(-4.3,-1.10,u); p=mixp(dict(hL=(lerp(.27,.36,hv),lerp(.62,1.46,hv),.14),hR=(-lerp(.27,.36,hv),lerp(.62,1.46,hv),.14)),walkp((x+4.3)/(4*.30),.30,.10,.5,.04,.05),1-sm(.88,1.,u)); p.update(face='smile' if t<182.2 else 'happy',head=(-.04,0,0),hip=-.0*sit,lean=.05*sit); 
-    so=traveler2(); M=T(x,fz(SEAT),SEAT-.10*hv)@RY(math.pi/2+.22*hv)
-    if hv>0: p.update(wL=so.hw(M,p,'L')*(1-hv)+np.array([-1.14,fz(-4.2)+1.135,-4.045])*hv,nL=(0,-1,0),pL=(.6,-.8,-.5))   # an arm round his father's shoulder
-    so.draw(s,M,p); orb(s,(-1.0,1.95+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
-    n=94; r=memo('tcr',lambda:rnd(193).uniform(0,1,(n,2))); i=np.arange(n); z=-7.7-.43*i; sd=np.where(i%2==0,-1,1); z=-7.7-.86*(i//2); put_crowd(s,np.c_[sd*1.12,fz(z)-.10+.14*hv*np.abs(np.sin(t*8+r[:,0]*9)),z],np.where(sd<0,math.pi/2,-math.pi/2),r[:,0],t,.98,.03); s.parts.append(dust(t,110,((-3,.4,-9),(3,3.0,2.5)),57,np.array([1.8,1.1,.45]),.006))
+        z=1.35-2.55*i; s.draw(cd,T(.0,TT+fz(z),z),CL); 
+        if i<9: flame(s,(0,TT+.225+fz(z),z),t+i*1.7,1.,.028)
+    e.light((0,TT+.42,-2.4),WARM*.30*flick(t),.10,.002,3.2)
+    ex=memo('extras',pates); SC=coated(); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm); mug=memo('mug',_mug); beat=abs(math.sin(math.pi*beatpos(t))); posed={}
+    def guest(nm,sx,z,i):
+        """someone on the bench of side sx (-1: the far one, facing us). They eat and talk, look round when he comes, and each welcomes him in their own way"""
+        P=get(nm); K=P.k; y=fz(z); leg=(.42,.185) if P.style=='dress' else None; ed=perch(P,leg); x=sx*(BX-.20+ed+.02*(leg is not None)); yw=-sx*math.pi/2; M=T(x,y,z)@RY(yw); X,Z=M[:3,0],M[:3,2]; d=min(abs(z-SEAT),5.); t0=182.62+.07*d; hv=sm(t0,t0+.42,t); v=np.array([-1.,0,SEAT])-(x,0,z); lk=clamp(math.atan2(v@X,v@Z),-1.1,.62 if nm=='girl' else .92)*sm(181.15+.05*d,182.0+.06*d,t); nod=math.sin(t*1.8+i*2.1)*(1-hv)
+        p=sit(P,BT,ed,leg=leg); p['hip']+=.022*beat*hv*(i%3>0); p.update(lean=(.14 if leg is None else .09)+.03*nod,twist=.28*lk,head=(.03+.05*nod-.08*hv,.68*lk+.24*math.sin(t*.7+i*1.9)*(1-hv),.05*math.sin(t*2.3+i)),face='happy' if hv>.4 or (i+int(t*1.1))%3 else 'smile',avoid=[Box(T(0,y+TT-.04,z),(.68,.035,3.))])
+        c=.024+.085*beat; hc=max(.82,(TT+.13)/K-p['hip']); up=lambda sd,x_,h: {'h'+sd:((1 if sd=='L' else -1)*x_,h,.0),'g'+sd:'open'}; act,free=dict(
+            clap=(dict(hL=(c,hc,.34),hR=(-c,hc,.34),gL='pray',gR='pray',cL=.03,cR=.03,**palms(yw,(0,.74,.67),(-1,0,0))),'LR'),
+            heart=(dict(hR=(.035,.865,.255),gR='lay',cR=.03,dR=xfd(M,(.80,.55,.15)),nR=-Z),'R'),
+            wave=(up('R',.46+.05*math.sin(t*10+i),1.27),'R'), cheer=(dict(**up('L',.49,1.27+.06*beat),**up('R',.49,1.27+.06*beat)),'LR'), mug=({},'')).get(WELCOME[nm])
+        p.update(act); lay=lambda sd,x_,q: (xfp(M,((1 if sd=='L' else -1)*max(x_*K,.195),TT-.005+.037*K+.11*max(K-1,0),abs(x)-q)),nrm(Z*.94+X*(-.34 if sd=='L' else .34)),(0,-1.,0))
+        for sd in 'LR':
+            if WELCOME[nm]=='mug' and sd=='LR'[sx>0]: # a hand round the cup, which goes up to greet him
+                q=X if sd=='R' else -X; m0=xfp(M,(-q@X*.19,TT+.004,abs(x)-.55)); c_=m0+hv*(Z*-.05-q*.05+np.array([0,.33+.035*beat,0])); s.draw(mug,T(c_),POL); p.update({'w'+sd:palmto(P,c_+np.array([0,.050,0]),nrm(Z+q*.10),q,.046),'d'+sd:nrm(Z+q*.10),'n'+sd:q,'g'+sd:'cup','c'+sd:.02}); continue
+            w,f,n=lay(sd,.20,.62); stops(P,M,p,sd,t,[(-9,t0 if sd in free else 1e3,w,f,n,'lay',0.),(t0+.42 if sd in free else 1e4,1e4,None,None,None,p.get('g'+sd,'relax'),0.)]); p['m'+sd]=lerp(1.35,.95,sm(t0,t0+.2,t)*(sd in free))
+        P.draw(s,M,p); posed[nm]=(P,M,p)
+    for i,(nm,z) in enumerate((('oldman',1.80),('dad',.95),('gran',.10),('boy',-.75),('man',-1.60),('girl',-2.66),('father',-4.05),('mom',-5.0),('scribe',-5.83),('teen',-6.70))): guest(nm,-1,z,i)
+    for i,(nm,z) in enumerate((('pio',-4.15),('wise',-5.02),('wise2',-6.10),('kid2',-7.0))): guest(nm,1,z,i+20)
+    # the traveler comes in through the gap and stands among them, a hand on his father's shoulder and one on the girl's
+    u=eio(lin(180.7,182.40,t)); x=lerp(-4.3,-1.02,u); so=traveler2(); M=T(x,P_.floor(x,SEAT),SEAT)@RY(math.pi/2); lk=lerp(.36,-.55,sm(183.45,184.15,t))*sm(182.2,182.7,t); p=mixp(dict(IDLE,lean=.03),walkp((x+4.3)/(4*.28),.28,.10,.55,.03,.05),1-sm(.88,1.,u)); p.update(legs=1,floor=M[1,3],face='smile' if t<182.2 else 'happy',head=(-.04+.12*abs(lk),lk,.05*math.sin(t*3)),twist=.2*lk); plant(p,M,so.k,P_.floor); (fa,Mf,pf),(gi,Mg,pg)=posed['father'],posed['girl']; p['avoid']=[fa.solid(Mf,pf),gi.solid(Mg,pg)]; B=fa.bodyM; a=fa.arms['R'][0]; n=nrm(B[:3,0]-a.d*(a.d@B[:3,0])/a.l2); f=np.cross(n,nrm(a.d))   # n: from his palm into the sleeve, f: his fingers go round it
+    stops(so,M,p,'L',t,[(-9,182.36,None,None,None,'relax',0.),(182.86,1e4,a.a+.34*a.d-n*(a.r+.036),f*(1 if f[0]>0 else -1),n,'cup',.10)])
+    B=gi.bodyM; stops(so,M,p,'R',t,[(-9,182.36,None,None,None,'relax',0.),(182.90,1e4,xfp(B,(.02,.90,-.265)),-B[:3,0]+.25*B[:3,1],B[:3,2],'lay',.05)])
+    so.draw(s,M,p); orb(s,(-1.0,1.98+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
+    n=94; r=memo('tcr',lambda:rnd(193).uniform(0,1,(n,2))); i=np.arange(n); sd=np.where(i%2==0,-1,1); z=-7.9-.86*(i//2); put_crowd(s,np.c_[sd*(BX-.06),fz(z)+.05*sm(182.9,183.4,t)*np.abs(np.sin(t*8+r[:,0]*9)),z],np.where(sd<0,math.pi/2,-math.pi/2),r[:,0],t,1.12+.14*r[:,1],.012,sits=True); s.parts.append(dust(t,110,((-3,.4,-9),(3,3.0,2.5)),57,np.array([1.8,1.1,.45]),.006))
     s.ly=lambda L,t:(L.line(53,t,960,965,74,out=181.2),L.line(54,t,960,965,78,out=185.6)); return s
 def flick(t): return .95+.022*math.sin(t*3.3)+.016*math.sin(t*5.7+2)

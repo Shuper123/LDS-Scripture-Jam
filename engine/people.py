@@ -99,7 +99,7 @@ def elbow(r,x):
     u=sm(-.1,.6,r[1]); return nrm(np.array([x*(.35+.65*u),-.75*sm(-.45,.25,r[2]),-.55*(1-.6*u)]))
 def wrist(f,q,most=.95):
     """the fingers turn from the forearm's line f towards q, but never further than a wrist bends"""
-    c=clamp(float(f@q),-1,1); v=q-f*c; n=float(np.linalg.norm(v)); b=most*math.tanh(.85*math.acos(c)/most); return f if n<1e-6 else f*math.cos(b)+v/n*math.sin(b)
+    c=clamp(float(f@q),-1,1); v=q-f*c; n=float(np.linalg.norm(v)); b=most*math.tanh((.85 if most<1 else 1.)*math.acos(c)/most); return f if n<1e-6 else f*math.cos(b)+v/n*math.sin(b)
 def bend(a,w,l1,l2,G,ru,rf,rh,pole,solid,side):
     """shoulder, elbow and end of a two bone arm from a towards w, kept out of the solids"""
     pl=pole(nrm(w-a)); a2,h=reach(a,w,l1+l2,G); e,h=ik(a2,h,l1,l2,pl)
@@ -113,16 +113,16 @@ def bend(a,w,l1,l2,G,ru,rf,rh,pole,solid,side):
         if it>2: w=w+hm*.5
         w,_=solid.out(w,rh,side); a2,h=reach(a,w,l1+l2,G); e,h=ik(a2,h,l1,l2,pl)
     return a2,e,h
-def arm(a,w,K,pole,solid,side,rh=.060,aim=None,rf=.056):
+def arm(a,w,K,pole,solid,side,rh=.060,aim=None,rf=.056,most=.95):
     """an arm that never enters its owner's torso or head (solid) and never locks straight. pole(r): where the elbow points when the hand is in direction r, rh: how far the palm stays off a surface, rf: how thick the forearm is,
-    aim: where the fingers point (None: straight on from the forearm) -> shoulder, elbow, palm, direction of the fingers, direction of the forearm"""
+    aim: where the fingers point (None: straight on from the forearm), most: how far the wrist bends for that (1.3: a hand that leans flat on a table) -> shoulder, elbow, palm, direction of the fingers, direction of the forearm"""
     l,k=AL*K,(.06*K,.064*K,rf*K)
     for _ in range(4 if solid else 0):
         w,d=solid.out(w,rh*K,side)
         if d<1e-4: break
     if aim is None: a2,e,h=bend(a,w,l,l,*k,rh*K,pole,solid,side); f=nrm(h-e); return a2,e,h,f,f
     q=nrm(aim); f=nrm(w-a); rw=min(.054,rh+.014)   # a hand that lies flat on something has its wrist close to it as well
-    for i in range(4): f=wrist(f,q); a2,e,h=bend(a,w-f*WR*K,l,l-WR*K,*k,rw*K,pole,solid,side); fa=nrm(h-e); h=h+f*WR*K; f=f if i==3 else fa
+    for i in range(4): f=wrist(f,q,most); a2,e,h=bend(a,w-f*WR*K,l,l-WR*K,*k,rw*K,pole,solid,side); fa=nrm(h-e); h=h+f*WR*K; f=f if i==3 else fa
     return a2,e,h,f,fa
 class Person:
     """look: face shape (see figure.LOOK), girth: how broad the body is"""
@@ -157,7 +157,7 @@ class Person:
             w=np.asarray(w,float); pl=g('p'+sd); q=g('q'+sd,1.); pl=None if pl is None else nrm(M[:3,:3]@np.array(pl,float))*q; pole=lambda r: Fr@elbow(Fr.T@r,x)*(1. if pl is None else 1-q)+(0. if pl is None else pl)
             wide=s.style=='robe'; R=M[:3,:3]/max(np.linalg.norm(M[:3,0]),1e-9); so=None if g('free',False) else sol; c=g('c'+sd,.060); sh0=sh
             for it in range(3):
-                sh,e,hd,f,fa=arm(sh0,w,K,pole,so,x,c,g('d'+sd),.092 if wide else .056); n=g('n'+sd)   # the hand follows the forearm, or bends at the wrist towards d
+                sh,e,hd,f,fa=arm(sh0,w,K,pole,so,x,c,g('d'+sd),.092 if wide else .056,g('m'+sd,.95)); n=g('n'+sd)   # the hand follows the forearm, or bends at the wrist towards d
                 if n is None: u=clamp(f[1]*1.25); n=R@np.array([-x*(1-u),0.,u])
                 n=np.asarray(n,float); n=n-f*(n@f); n=n if np.linalg.norm(n)>1e-3 else np.cross(f,[0,1.,.01]); n=nrm(n)
                 if so is None or c<.045: break
