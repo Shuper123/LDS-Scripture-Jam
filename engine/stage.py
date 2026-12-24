@@ -113,6 +113,23 @@ class Way:
     def __init__(s,pts):
         from scipy.interpolate import CubicSpline
         P=np.asarray(pts,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; f=CubicSpline(d,P); u=np.linspace(0,d[-1],240); q=f(u); a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; s.L=a[-1]; s.at=lambda x:f(np.interp(x,a,u)); s.yaw=lambda x:(lambda v:math.atan2(v[0],v[2]))(f(np.interp(min(x+.04,s.L),a,u))-f(np.interp(max(x-.04,0.),a,u)))
+def cruise(u,a=.12):
+    """0..1 at an even pace, with a short start and a short stop"""
+    u=min(max(u,0.),1.); return u*u/(2*a*(1-a)) if u<a else 1-(1-u)**2/(2*a*(1-a)) if u>1-a else (u-a/2)/(1-a)
+def stops(K,M,p,sd,t,seq):
+    """K's hand sd goes from stop to stop. seq: (from, to, where, fingers, palm, grip, lift): it is there from `from` to `to`, and on its way there it rises by `lift`. where None: wherever the pose has it. fingers, palm: the directions they point and face"""
+    if t<=seq[0][1] and seq[0][2] is None or t>=seq[-1][0] and seq[-1][2] is None: return
+    q=lambda e:K.natural(M,p,sd) if e[2] is None else (np.asarray(e[2],float),nrm(e[3]),nrm(e[4])); i=next((i for i,e in enumerate(seq) if t<=e[1]),len(seq)-1); b=seq[i]
+    if t>=b[0] or i==0: w,d,n=q(b); g=b[5]; k=1.
+    else:
+        a=seq[i-1]; u=(t-a[1])/max(b[0]-a[1],1e-6); k=u*u*(3-2*u); (w0,d0,n0),(w1,d1,n1)=q(a),q(b); w=w0*(1-k)+w1*k+np.array([0,b[6]*math.sin(math.pi*k),0]); d=nrm(d0*(1-k)+d1*k); n=nrm(n0*(1-k)+n1*k); g=a[5] if u<.8 else b[5]; k=1-k if b[2] is None else k if a[2] is None else 1.
+    p.update({'w'+sd:w,'d'+sd:d,'n'+sd:n,'g'+sd:g,'c'+sd:lerp(.06,.03,k)})
+def inhand(P,sd,r):
+    """the middle of a ball of radius r that lies in the hand of P, who has just been drawn"""
+    H=P.handM[sd]; k=float(np.linalg.norm(H[:3,0])); return H[:3,3]+H[:3,2]/k*(r+.020*k)+H[:3,1]/k*.012*k
+def palmto(K,c,d,n,r):
+    """where the palm goes to take a ball of radius r whose middle is at c"""
+    d,n=nrm(d),nrm(n); d=nrm(d-n*(d@n)); return np.asarray(c,float)-n*(r+.020*K.k)-d*.012*K.k
 from scipy.spatial import cKDTree
 def apart(x,z,dmin,it=14,w=None):
     """nudge a moving crowd so that no two people are closer than dmin (smooth in time: it starts fresh from the same smooth paths every frame)"""

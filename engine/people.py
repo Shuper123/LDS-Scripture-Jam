@@ -64,6 +64,14 @@ class Cap:
         u=min(max(float((p-s.a)@s.d)/s.l2,0.),1.); v=p-(s.a+s.d*u); n=float(np.linalg.norm(v)); R=s.r+ra
         if n>=R or n<1e-6: return p,0.
         return p+v*((R-n)/n),R-n
+class Box:
+    """a crate, a bag or a table top as an obstacle for arms. M: where its middle is and how it is turned, h: half its width, height and depth"""
+    def __init__(s,M,h): M=np.asarray(M,float); s.A=M[:3,:3]/np.linalg.norm(M[:3,:3],axis=0); s.c=M[:3,3].copy(); s.h=np.asarray(h,float)
+    def out(s,p,ra,side):
+        q=(p-s.c)@s.A; c=np.minimum(np.maximum(q,-s.h),s.h); v=q-c; n=float(np.linalg.norm(v))
+        if n>=ra: return p,0.
+        if n>1e-6: return p+s.A@(v*((ra-n)/n)),ra-n
+        e=s.h-np.abs(q); i=int(np.argmin(e)); v=np.zeros(3); v[i]=(e[i]+ra)*(1. if q[i]>=0 else -1.); return p+s.A@v,float(e[i]+ra)
 class _Many:
     def __init__(s,own,others): s.own,s.oth=own,others
     def out(s,p,ra,side):
@@ -97,16 +105,16 @@ def bend(a,w,l1,l2,G,ru,rf,rh,pole,solid,side):
         if it>2: w=w+hm*.5
         w,_=solid.out(w,rh,side); a2,h=reach(a,w,l1+l2,G); e,h=ik(a2,h,l1,l2,pl)
     return a2,e,h
-def arm(a,w,K,pole,solid,side,rh=.060,aim=None):
-    """an arm that never enters its owner's torso or head (solid) and never locks straight. pole(r): where the elbow points when the hand is in direction r, rh: how far the palm stays off a surface,
+def arm(a,w,K,pole,solid,side,rh=.060,aim=None,rf=.056):
+    """an arm that never enters its owner's torso or head (solid) and never locks straight. pole(r): where the elbow points when the hand is in direction r, rh: how far the palm stays off a surface, rf: how thick the forearm is,
     aim: where the fingers point (None: straight on from the forearm) -> shoulder, elbow, palm, direction of the fingers, direction of the forearm"""
-    l,k=AL*K,(.06*K,.064*K,.056*K)
+    l,k=AL*K,(.06*K,.064*K,rf*K)
     for _ in range(4 if solid else 0):
         w,d=solid.out(w,rh*K,side)
         if d<1e-4: break
     if aim is None: a2,e,h=bend(a,w,l,l,*k,rh*K,pole,solid,side); f=nrm(h-e); return a2,e,h,f,f
-    q=nrm(aim); f=nrm(w-a)
-    for i in range(4): f=wrist(f,q); a2,e,h=bend(a,w-f*WR*K,l,l-WR*K,*k,.054*K,pole,solid,side); fa=nrm(h-e); h=h+f*WR*K; f=f if i==3 else fa
+    q=nrm(aim); f=nrm(w-a); rw=min(.054,rh+.014)   # a hand that lies flat on something has its wrist close to it as well
+    for i in range(4): f=wrist(f,q); a2,e,h=bend(a,w-f*WR*K,l,l-WR*K,*k,rw*K,pole,solid,side); fa=nrm(h-e); h=h+f*WR*K; f=f if i==3 else fa
     return a2,e,h,f,fa
 class Person:
     """look: face shape (see figure.LOOK), girth: how broad the body is"""
@@ -124,6 +132,9 @@ class Person:
     def hw(s,M,p,sd):
         """where this pose's hand target sits in the world (it rides on the leaning body)"""
         x=1 if sd=='L' else -1; return xfp(s.solid(M,p).B,p.get('h'+sd,IDLE['h'+sd]))
+    def natural(s,M,p,sd):
+        """the hand as this pose has it: where it is, where its fingers point, where its palm faces"""
+        x=1 if sd=='L' else -1; S_=s.solid(M,p); R=S_.B[:3,:3]/np.linalg.norm(S_.B[:3,:3],axis=0); w=s.hw(M,p,sd) if p.get('w'+sd) is None else np.asarray(p['w'+sd],float); _,_,hd,f,_=arm(xfp(S_.B,(x*.175,1.045,0)),w,s.k,lambda r:R@elbow(R.T@r,x),None,x); u=clamp(f[1]*1.25); m=M[:3,:3]/max(np.linalg.norm(M[:3,0]),1e-9); return hd,f,nrm(m@np.array([-x*(1-u),0.,u]))
     def parts(s,M,p,slot=None):
         """returns list of (mesh,matrix,material,tint). M: root matrix (feet on ground, +z forward). p: pose dict. slot: which set of clothes to hang over the legs (None: leave them stiff)"""
         g=p.get; K=s.k; B=M@S(K); hip=g('hip',0.); lean=g('lean',0.); sway=g('sway',0.); tw=g('twist',0.); hy=.52
@@ -136,20 +147,26 @@ class Person:
             sh=xfp(Bt,(x*(.175+.17*(s.girth-1)),1.045,0)); w=g('w'+sd)
             if w is None: h=g('h'+sd,IDLE['h'+sd]); w=xfp(Bt if g('local',True) else B,h)
             w=np.asarray(w,float); pl=g('p'+sd); q=g('q'+sd,1.); pl=None if pl is None else nrm(M[:3,:3]@np.array(pl,float))*q; pole=lambda r: Fr@elbow(Fr.T@r,x)*(1. if pl is None else 1-q)+(0. if pl is None else pl)
-            sh,e,hd,f,fa=arm(sh,w,K,pole,None if g('free',False) else sol,x,g('c'+sd,.060),g('d'+sd)); R=M[:3,:3]/max(np.linalg.norm(M[:3,0]),1e-9)   # the hand follows the forearm, or bends at the wrist towards d
-            wide=s.style=='robe'; out.append((limbm(.064,.0595,AL,'up'),align_y(sh,e,.064*K/.2),CLOTH,s.slc)); out.append((limbm(.0595,.0485,AL,'wide' if wide else 'lo',s.cuff),align_y(e,e+fa*AL*K,.0595*K/.2),CLOTH,s.slc))
-            n=g('n'+sd)
-            if n is None: u=clamp(f[1]*1.25); n=R@np.array([-x*(1-u),0.,u])
-            n=np.asarray(n,float); n=n-f*(n@f); n=n if np.linalg.norm(n)>1e-3 else np.cross(f,[0,1.,.01]); n=nrm(n); Hm=np.eye(4); Hm[:3,0]=np.cross(f,n)*K; Hm[:3,1]=f*K; Hm[:3,2]=n*K; Hm[:3,3]=hd; out.append((handm(g('g'+sd,'relax'),x),Hm,SKM,col(s.sk))); s.handM=getattr(s,'handM',{}); s.handM[sd]=Hm; s.hands=getattr(s,'hands',{}); s.hands[sd]=hd; s.arms=getattr(s,'arms',{}); s.arms[sd]=(Cap(sh,e,.064*K),Cap(e,hd,.058*K)); s.fore=getattr(s,'fore',{}); s.fore[sd]=fa
+            wide=s.style=='robe'; R=M[:3,:3]/max(np.linalg.norm(M[:3,0]),1e-9); so=None if g('free',False) else sol; c=g('c'+sd,.060); sh0=sh
+            for it in range(3):
+                sh,e,hd,f,fa=arm(sh0,w,K,pole,so,x,c,g('d'+sd),.092 if wide else .056); n=g('n'+sd)   # the hand follows the forearm, or bends at the wrist towards d
+                if n is None: u=clamp(f[1]*1.25); n=R@np.array([-x*(1-u),0.,u])
+                n=np.asarray(n,float); n=n-f*(n@f); n=n if np.linalg.norm(n)>1e-3 else np.cross(f,[0,1.,.01]); n=nrm(n)
+                if so is None or c<.045: break
+                q=hd+(f*.068+n*.036)*K; o,d=so.out(q,.046*K,x)   # the curled fingers of a loose hand stay out of the clothes too
+                if d<.004*K or it==2: break
+                w=hd+(o-q)*1.1
+            out.append((limbm(.064,.0595,AL,'up'),align_y(sh,e,.064*K/.2),CLOTH,s.slc)); out.append((limbm(.0595,.0485,AL,'wide' if wide else 'lo',s.cuff),align_y(e,e+fa*AL*K,.0595*K/.2),CLOTH,s.slc))
+            Hm=np.eye(4); Hm[:3,0]=np.cross(f,n)*K; Hm[:3,1]=f*K; Hm[:3,2]=n*K; Hm[:3,3]=hd; out.append((handm(g('g'+sd,'relax'),x),Hm,SKM,col(s.sk))); s.handM=getattr(s,'handM',{}); s.handM[sd]=Hm; s.hands=getattr(s,'hands',{}); s.hands[sd]=hd; s.arms=getattr(s,'arms',{}); s.arms[sd]=(Cap(sh,e,.064*K),Cap(e,hd,.058*K)); s.fore=getattr(s,'fore',{}); s.fore[sd]=fa
         for sd,(a,kn,an,l_) in legs.items():
             lc=col(s.legs); out.append((limbm(.082,.0745,l_/K,'leg'),align_y(a,kn,.082*K/.2),CLOTH,lc)); out.append((limbm(.0745,.066,l_/K,'shin'),align_y(kn,an,.0745*K/.2),CLOTH,lc)); out.append((shoem(),T(an)@_rot(M)@RX(g('t'+sd,0.))@S(K),FG.LEATHER,col(s.shoe)))
         s.headM=H; s.bodyM=Bt; return out
     def joints(s,M,B,Bd,p):
-        """-> {'L': (hip, knee, ankle, length of a thigh), 'R': ...} in the world"""
+        """-> {'L': (hip, knee, ankle, length of a thigh), 'R': ...} in the world. A shoe that tips is lifted just enough for its lowest edge to stay on the ground"""
         g=p.get; K=s.k; o={}
         if (s.style=='robe' and not g('legs')) or g('nolegs'): return o
         for sd,x in (('L',1),('R',-1)):
-            hy,l=LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002); a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*be+(1-be)*min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
+            hy,l=LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002); a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],max(f[1]+.075,sole(g('t'+sd,0.))-.002) if f[1]>-.03 else f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*be+(1-be)*min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
         return o
     def cloth(s,out,M,Bg,p,legs,slot):
         """hang the coat, dress or robe over the legs, on the ground (floor: its height in the world) and on a seat (seat: its height above the person's own ground, and how far it reaches in front of the person)"""
@@ -168,12 +185,21 @@ def plant(p,M,K,h):
     for k in ('fL','fR'):
         f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); p[k]=(f[0],f[1]+(float(h(w[0],w[2]))-w[1])/K,f[2])
     return p
+_sole=None
+def sole(t):
+    """how far a shoe that is tipped by the angle t reaches below the ankle"""
+    global _sole
+    if _sole is None: V=shoem().V; a=np.linspace(-1.6,3.4,101); _sole=(a,-(np.outer(np.cos(a),V[:,1])-np.outer(np.sin(a),V[:,2])).min(1))
+    return float(np.interp(t,*_sole))
 LEG=dict(coat=(.42,.185),dress=(.30,.125),shirt=(.53,.245))   # height of the hip joint, length of the thigh and of the shin
 def kneel(P,low=1.,x=.095,toe=2.62):
     """the legs of someone who kneels. low 1: sitting back on the heels, 0: upright on the knees. The body stays above the root, the knees come forward"""
     hy,l=LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=1.)
     for sd,q in (('L',1),('R',-1)): o['f'+sd]=(q*x,-.012,z-l); o['k'+sd]=(q*.12,-.45,1.); o['t'+sd]=toe
     return o
+def perch(P):
+    """how far a seat may reach in front of someone whose lower legs hang down in front of it: any further and they would go through it"""
+    return (LEG.get(P.style,LEG['shirt'])[1]-.078)*P.k-.012
 def sit(P,top,front=.2,kick=(0.,0.),x=.095,floor=0.,toe=.12):
     """the legs of someone who sits. top: height of the seat above the root, front: how far it reaches in front of the body, floor: height of the ground under the feet (all in the measure of the world), kick: how far each lower leg swings forward"""
     hy,l=LEG.get(P.style,LEG['shirt']); K=P.k; y=top/K+.086; o=dict(hip=y-hy,bent=1.,seat=(top,front))
