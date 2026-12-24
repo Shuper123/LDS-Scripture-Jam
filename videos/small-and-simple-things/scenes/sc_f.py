@@ -1,8 +1,11 @@
 from film import *
-from sc_a import _xfi,flowers5,scaled,eback_v,sprout,night_sky
+from sc_a import _xfi,flowers5,scaled,eback_v,sprout,night_sky,hold
 from sc_c import word3,greatwords,ringwave,heart,bun_,can,candle,flame
 from stage import apart,scatter,cKDTree
 from sc_e import water,flotm,traveler,traveler2,father,lanm
+from sc_d import mixp,IDLE,palms
+from people import sit,perch,kneel,Box
+from stage import inhand,palmto
 import town as TN
 def mirror(P,k=.5): q=P.copy(); q[:,1]*=-1; q[:,3:6]*=k; q[:,8]=1; return q
 def kv(t,pts): return np.array(spline(t,[(a,np.array(b,float)) for a,b in pts]),float)
@@ -15,7 +18,7 @@ def gpos(t):
     for ts,zz in STEPS:
         u=lin(ts-.46,ts,t); 
         if u<=0: break
-        y=.26*math.sin(u*math.pi) if u<1 else 0.; z0=z; z=lerp(z0,zz,eio(u)); 
+        y=1.12*u*(1-u) if u<1 else 0.; z0=z; z=lerp(z0,zz,.75*u+.25*eio(u)); 
         if u<1: break
     return z,y,u
 def note_(): return memo('note2',lambda:merge([rbox(.22,.155,.012,.004,'#fff6e4',em=.5),extrude([np.array([(-.11,.078),(.11,.078),(0,-.01)])],.016,'#f0dcc0','#d8c0a0',em=.35),sphere(.018,10,8,'#e8483f',em=.5).xf(T(0,-.005,.01))]))
@@ -31,12 +34,17 @@ def s15(t):
     for i,(ts,z) in enumerate(STEPS):
         a=t-ts+.30; kk=eback(lin(0,.32,a),2.)
         if kk<=0: continue
-        ht=hitd(t,ts,.35); s.draw(fl,T(0,.02-.03*ht,z)@RY(i*.7)@S(max(kk,1e-4)*1.05),mat(flags=TWO|NOSH,em=.40+.5*ht,trans=.6)); o=parts(np.array([[0,.16,z]]),np.array([4.6,2.6,.95])*(.8*min(kk,1)+1.3*ht),.32); s.parts.append(o); s.parts.append(mirror(o,.45)); 
+        ht=hitd(t,ts,.35); on_=sm(ts-.25,ts,t)*(1-(sm(STEPS[i+1][0]-.40,STEPS[i+1][0]-.10,t) if i<len(STEPS)-1 else 0)) # while she stands on a light it is low and soft, so that we see her shoes on it
+        s.draw(fl,T(0,.02-.03*ht,z)@RY(i*.7)@S(max(kk,1e-4)*1.05),mat(flags=TWO|NOSH,em=.40+(.5-.3*on_)*ht,trans=.6)); o=parts(np.array([[0,lerp(.16,.06,on_),z]]),np.array([4.6,2.6,.95])*((.8*min(kk,1)+1.3*ht)*(1-.74*on_)),lerp(.32,.40,on_)); s.parts.append(o); s.parts.append(mirror(o,.45)); 
         if abs(z-gz)<4.5 and t<153: e.light((0,.30,z),GOLD*(.40*min(kk,1)+.75*ht),.14,.006,5.)
         if t>ts: e.rings.append((0,z,.25+1.35*(t-ts),.30*math.exp(-(t-ts)*.9),.10+.05*(t-ts),2.2*math.exp(-(t-ts)*1.4)))
     if t<144.6: e.rings.append((0,9.0,.12+1.35*(t-143.08),.34*math.exp(-(t-143.08)),.08+.05*(t-143.08),2.6*math.exp(-(t-143.08)*1.2)))
     if t>153.45: [e.rings.append((0,-4.6,1+9*(t-b),.25*math.exp(-(t-b)),.4,.7*math.exp(-(t-b)*1.1))) for b in (153.51,154.42,155.35) if t>b]
-    e.rings=e.rings[-14:]; mv=sm(0,.30,u)*(1-sm(.66,1.,u)); lk=sm(149.6,151.,t); dip=-.03*max([hitd(t,ts,.35) for ts,_ in STEPS]+[0])*(gy<.02); cast('girl').draw(s,T(0,.135+gy+dip,gz)@RY(math.pi+(.55-.45*lk)),dict(head=(.34-.60*lk-.12*(not mv)*0,-.20*(1-lk),.05*math.sin(t*1.3)),face='open' if t<146 else 'smile' if t<150.8 else 'wow',lean=.06,hL=(.30+.10*mv,.66+.22*mv,.10),hR=(-.30-.10*mv,.66+.22*mv,.10),fL=(.10,.12*math.sin(u*math.pi)*mv,.16*math.sin(u*math.pi)*mv),fR=(-.10,0,-.10*math.sin(u*math.pi)*mv)))
+    e.rings=e.rings[-14:]; lk=sm(149.6,151.,t); dip=-.03*max([hitd(t,ts,.35) for ts,_ in STEPS]+[0])*(gy<.02)
+    # she hops from light to light like over stones in a brook: knees bend, arms go back, she leaps with one leg first, lands softly and finds her balance
+    i=min(sum(t>ts+.40 for ts,_ in STEPS),len(STEPS)-1); ts=STEPS[i][0]; w=t-ts; x=(1,-1)[i%2]; cr=sm(-.70,-.50,w)*(1-sm(-.46,-.36,w)); fly=4*u*(1-u) if 0<u<1 else 0.; ld=sm(-.03,.05,w)*(1-sm(.08,.40,w)); air=sm(-.48,-.32,w)*(1-sm(.02,.36,w)); bal=.05*math.sin(w*11)*ld; g_=1-cr-air
+    arm=lambda sd: tuple(np.array(IDLE['h'+('L' if sd>0 else 'R')])*g_+np.array([sd*.24,.66,-.10])*cr+np.array([sd*.43,1.00-.14*ld+sd*bal,.08])*air)
+    cast('girl').draw(s,T(0,.168+gy+dip,gz)@RY(math.pi+(.55-.45*lk)),dict(IDLE,hip=-.09*cr-.085*ld,head=(.34-.60*lk-.10*cr,-.20*(1-lk),.05*math.sin(t*1.3)),face='open' if t<146 else 'smile' if t<150.8 else 'wow',lean=.05+.12*cr+.07*fly+.06*ld,sway=.5*bal,hL=arm(1),hR=arm(-1),gL='open' if air>.5 else 'relax',gR='open' if air>.5 else 'relax',fL=(.10,.05*fly,(.21 if x>0 else -.21)*fly),fR=(-.10,.05*fly,(-.21 if x>0 else .21)*fly),tL=(-.2 if x>0 else .6)*fly,tR=(.6 if x>0 else -.2)*fly))
     for (ts,z,sd,ob) in ((143.68,9.,-1,0),(145.49,7.4,1,1),(147.31,5.8,-1,2)):
         a=t-ts-.05; 
         if not 0<a<2.2: continue
@@ -137,8 +145,11 @@ def s17(t):
         pz=-4.6-3.0*i-.8*r[i,0]; sd=1 if i%2 else -1; 
         if not z-52<pz<z+1.5: continue
         px=sd*(3.95+.45*r[i,1]); dd=R_-math.hypot(px,pz); nm=names[i%12]; py=P_.floor(px,pz); toc=math.atan2(x-px,(z+6)-pz)
-        if dd<0: cast(nm).draw(s,T(px,py,pz)@RY(toc*.4),dict(face='sad',head=(.38,0,0),lean=.10,hL=(.20,.56,.10),hR=(-.20,.56,.10)))
-        else: kk=eback(lin(0,6,dd),1.8); hp=abs(math.sin(beatpos(t)*math.pi+i))*.16*min(1,dd/8); cast(nm).draw(s,T(px,py+hp,pz)@RY(toc*.8),dict(face='happy',head=(-.12*kk,0,.10*math.sin(t*5+i)),lean=-.03,hL=(lerp(.2,.46,kk),lerp(.56,1.36,kk),.08),hR=(-lerp(.2,.46,kk),lerp(.56,1.36,kk),.08)))
+        sad=dict(IDLE,face='sad',head=(.38,0,0),lean=.10)
+        if dd<0: cast(nm).draw(s,T(px,py,pz)@RY(toc*.4),sad)
+        else: # each is glad in their own way
+            kk=eback(lin(0,6,dd),1.8); q=abs(math.sin(beatpos(t)*math.pi+i)); w=min(1,dd/8); wv=.05*math.sin(t*11+i); joy=(dict(hL=(.46,1.34,.08),hR=(-.46,1.34,.08),gL='open',gR='open'),dict(hL=(.36+wv,1.42,.10),gL='open'),dict(hL=(.50,1.02,.18),hR=(-.50,1.02,.18),gL='open',gR='open'),dict(hR=(-.32,1.46,.05),hL=(.33,.90,.24)))[(i*3+i//4)%4]
+            p=mixp(sad,dict(IDLE,face='happy',lean=-.03,**joy),kk); p.update(face='happy',head=(.38-.50*kk,0,.10*math.sin(t*5+i)),hip=-.055*(1-q)*w,fL=(.10,0,.07*q*w),fR=(-.10,0,-.06*q*w),tR=.45*q*w); cast(nm).draw(s,T(px,py+q*.16*w,pz)@RY(toc*.8),p)
     skywords(s,50,t,-129.,2.3,31.3)
     th=np.linspace(0,TAU,420); rx,rz=np.cos(th)*R_,np.sin(th)*R_; iv=(rz<z+4)&(np.abs(rx)<150); Pr=np.c_[rx,np.maximum(P_.h(rx,rz),0)+.3+.15*np.sin(th*40+t*9),rz][iv]; s.parts.append(parts(Pr,np.array([5.5,3.3,1.2])*(.5+.5*math.exp(-a*.4))*sm(.02,.42,a)*nearfade(Pr,cam.eye,2.2,7.),.30)); n=520; r2=memo('vsp',lambda:rnd(173).uniform(0,1,(n,5))); lag=r2[:,0]*16; an=-math.pi/2+(r2[:,1]-.5)*2.2; q=R_-lag; P=np.c_[np.cos(an)*q,0*q,np.sin(an)*q]; P[:,1]=np.maximum(P_.h(P[:,0],P[:,2]),0)+.3+lag*.30*(.3+r2[:,2])+.2*np.sin(t*4+r2[:,3]*9); s.parts.append(parts(P,np.outer((q>.2)*(1-lag/16)*(.4+r2[:,4]),(5.,3.,1.1))*nearfade(P,cam.eye,1.0,4.5),.07+.07*r2[:,3]))
     if a<1.1: n=70; r3=memo('vsl',lambda:rnd(174).uniform(0,1,(n,3))); an=r3[:,0]*TAU; v=1.2+2.2*r3[:,1]; y=(2.2+2.8*r3[:,2])*a-4.9*a*a; s.parts.append(parts(np.c_[np.cos(an)*v*a,np.maximum(y,-1),np.sin(an)*v*a],np.outer(y>0,(2.2,2.9,3.6)),.022+.02*r3[:,2])); s.parts.append(part((0,.15,0),np.array([9,5.5,2.2])*.24*sm(0,.16,a)*math.exp(-a/.45),.9))
@@ -168,6 +179,9 @@ def _walkers():
     W=memo('ways',_ways); r=rnd(181); O=[]
     for k,q in enumerate(W): L=q[0][-1]; n=int(L*3.1); O.append(np.c_[np.full(n,k),r.uniform(0,L,n),np.clip(r.normal(0,1,n),-1.9,1.9)*.62,r.rand(n),r.uniform(1.08,1.32,n)])
     A=np.concatenate(O); return A[~((A[:,0]==3)&(A[:,1]>17)&(A[:,1]<46))]
+def coated():
+    """the people in long robes, in coats that let them walk up a hill and sit at a table"""
+    return memo('seatcoat',lambda:{**{n:Person(**dict(CAST[n],style='coat',legs='#6a4a3a',shoe='#4a3022')) for n in ('scribe','heir')},'father':Person(skin=1,hair='short',hairc='#cfc7bd',beard='#d6cec4',style='coat',top='#b8604a',trim='#e8c08a',buttons=False,girth=1.08,legs='#6a4a3a',shoe='#4a3022',look=dict(lines=1,nose=(.120,.108,.142),brow=1.4,browc='#d8d2c8',eyec='#4a6a4a',blush=.6,beard=.12))})
 @shot(172.02,179.38,7)
 def s18(t):
     P_=TN.place('tree'); a=t-172.02; b=t-TH2; br=sm(-.10,.60,b); rise_=eio(lin(172.6,177.4,t)); hh=lambda x,z:float(P_.h(np.array([float(x)]),np.array([float(z)]))[0])
@@ -179,7 +193,7 @@ def s18(t):
     x,z=apart(x,z,.78); h,sc=A[:,3],A[:,4]; al=np.clip(so/3,0,1)*np.clip((L-so)/4,0,1)*(TN.housedist(x,z)>.6); P=np.c_[x,TN.floor(x,z)-P_.y,z]; far=np.linalg.norm(P-eye,axis=1)>3.4; ok=al*far; put_crowd(s,P,yw,h,t,sc*np.where(ok>.02,np.maximum(ok,.3),0),.05); wv=np.exp(-((np.hypot(x,z)-44*max(b,0))/5.)**2)*(b>0); Lp=np.c_[x+np.sin(yw)*.34*sc,P[:,1]+.74*sc,z+np.cos(yw)*.34*sc]; s.parts.append(parts(Lp,np.outer(ok*(.80+.25*np.sin(t*5+h*40)+1.3*wv+.5*br),(5.6,3.1,1.1)),.15+.16*wv+.0016*np.linalg.norm(Lp-eye,axis=1)))
     # those we know, walking beside us
     for i,(nm,s0,w0) in enumerate((('girl',28.2,.35),('boy',27.65,-.05),('man',28.85,-.45),('gran',29.45,.30),('mom',30.0,-.30),('teen',27.0,.40),('oldman',30.6,.25),('dad',26.4,-.35),('heir',31.2,-.3),('scribe',25.8,.3))):
-        X,Z,yy=[float(q[0]) for q in onway(3,np.array([s0-VW*a]),np.array([w0]))]; K=CAST[nm].get('k',1.); ph=a*VW/(4*.28*K)+i*.37; M=T(X,P_.floor(X,Z),Z)@RY(yy); p=plant(walkp(ph,.28,.10,.0,.03,.05),M,K,P_.floor); p.update(hL=(.13,.86,.30),hR=(-.13,.86,.30),face='happy' if i%2 else 'smile',head=(-.12,.0,.03*math.sin(t*2+i))); q=cast(nm).draw(s,M,p); o=xfp(M@S(K),(0,.95,.36)); s.parts.append(np.concatenate([part(o,np.array([13,9,4.5]),.05),part(o,np.array([1.9,1.05,.36])*(1+1.5*hitd(t,TH2,.5)),.34)]))
+        X,Z,yy=[float(q[0]) for q in onway(3,np.array([s0-VW*a]),np.array([w0]))]; K=CAST[nm].get('k',1.); ph=a*VW/(4*.28*K)+i*.37; M=T(X,P_.floor(X,Z),Z)@RY(yy); p=plant(walkp(ph,.28,.10,.0,.03,.05),M,K,P_.floor); o=xfp(M@S(K),(0,.865+.008*math.sin(t*4+i*2),.315)); p.update(hold(o,1.3,.004,K,M[:3,:3]),face='happy' if i%2 else 'smile',head=(-.12+.10*(i%3),.0,.03*math.sin(t*2+i))); coated().get(nm,cast(nm)).draw(s,M,p); o=o+np.array([0,.03*K,0]); s.parts.append(np.concatenate([part(o,np.array([13,9,4.5]),.05),part(o,np.array([1.7,.95,.33])*(1+1.5*hitd(t,TH2,.5)),.27)]))   # everyone carries a light in the bowl of both hands
         if i<6: e.light(o+np.array([0,.06,0]),GOLD*.36,.12,.0016,5.)
     # up to heaven
     if b>0:
@@ -239,7 +253,7 @@ def s19(t):
             if i>7: c=abs(math.sin(math.pi*beatpos(t))); q=np.array((.045+.075*c,.93,.33)); p['hL'],p['hR']=[tuple(np.array((k*.20,.70,.38))*(1-hv)+q*(k,1,1)*hv) for k in (1,-1)]   # farther down they clap on the beat
             if nm=='father': p['hR']=tuple(np.array((-.20,.70,.38))*(1-hv)+np.array((-.05,.88,.23))*hv); p['hL']=tuple(np.array((.20,.70,.38))*(1-hv)+np.array((.22,.80,.40))*hv)   # his son's arm is round his shoulder
         P.draw(s,T(x,fz(z),z)@RY(ry),p)
-    ex=memo('extras',pates); SC=memo('seatcoat',lambda:{**{n:Person(**dict(CAST[n],style='coat',legs='#6a4a3a',shoe='#4a3022')) for n in ('scribe','heir')},'father':Person(skin=1,hair='short',hairc='#cfc7bd',beard='#d6cec4',style='coat',top='#b8604a',trim='#e8c08a',buttons=False,girth=1.08,legs='#6a4a3a',shoe='#4a3022',look=dict(lines=1,nose=(.120,.108,.142),brow=1.4,browc='#d8d2c8',eyec='#4a6a4a',blush=.6,beard=.12))}); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm)
+    ex=memo('extras',pates); SC=coated(); get=lambda nm: SC[nm] if nm in SC else ex[nm] if nm in ex else cast(nm)
     for i,(nm,z) in enumerate(Lft):
         if nm: seat(get(nm),nm,-1.10,z,math.pi/2,i)
     for i,(nm,z) in enumerate(Rgt): seat(get(nm),nm,1.10,z,-math.pi/2,i+20)

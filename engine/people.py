@@ -167,7 +167,7 @@ class Person:
             out.append((limbm(.064,.0595,AL,'up'),align_y(sh,e,.064*K/.2),CLOTH,s.slc)); out.append((limbm(.0595,.0485,AL,'wide' if wide else 'lo',s.cuff),align_y(e,e+fa*AL*K,.0595*K/.2),CLOTH,s.slc))
             Hm=np.eye(4); Hm[:3,0]=np.cross(f,n)*K; Hm[:3,1]=f*K; Hm[:3,2]=n*K; Hm[:3,3]=hd; out.append((handm(g('g'+sd,'relax'),x),Hm,SKM,col(s.sk))); s.handM=getattr(s,'handM',{}); s.handM[sd]=Hm; s.hands=getattr(s,'hands',{}); s.hands[sd]=hd; s.arms=getattr(s,'arms',{}); s.arms[sd]=(Cap(sh,e,.064*K),Cap(e,hd,.058*K)); s.fore=getattr(s,'fore',{}); s.fore[sd]=fa
         for sd,(a,kn,an,l_) in legs.items():
-            lc=col(s.legs); out.append((limbm(.082,.0745,l_/K,'leg'),align_y(a,kn,.082*K/.2),CLOTH,lc)); out.append((limbm(.0745,.066,l_/K,'shin'),align_y(kn,an,.0745*K/.2),CLOTH,lc)); out.append((shoem(),T(an)@_rot(M)@RX(g('t'+sd,0.))@S(K),FG.LEATHER,col(s.shoe)))
+            lc=col(s.legs); out.append((limbm(.082,.0745,l_/K,'leg'),align_y(a,kn,.082*K/.2),CLOTH,lc)); out.append((limbm(.0745,.066,l_/K,'shin'),align_y(kn,an,.0745*K/.2),CLOTH,lc)); u=g('u'+sd); out.append((shoem(),T(an)@(_rot(M) if u is None else tilt(u)@_rot(M))@RX(g('t'+sd,0.))@S(K),FG.LEATHER,col(s.shoe)))
         s.headM=H; s.bodyM=Bt; return out
     def joints(s,M,B,Bd,p):
         """-> {'L': (hip, knee, ankle, length of a thigh), 'R': ...} in the world. A shoe that tips is lifted just enough for its lowest edge to stay on the ground"""
@@ -189,10 +189,14 @@ class Person:
         for m,X,mt,tn in s.parts(M,p,k): shot.draw(m,X,mt,tn)
 def _rot(M): R=np.eye(4); q=M[:3,:3]; R[:3,:3]=q/np.maximum(np.linalg.norm(q,axis=0),1e-9); return R
 def plant(p,M,K,h):
-    """set both feet on uneven ground: h(x,z) is the ground height"""
+    """set both feet on uneven ground, and tip the shoes the way it slopes: h(x,z) is the ground height"""
+    q=.07*K; e=lambda x,z: float(h(x,z))
     for k in ('fL','fR'):
-        f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); p[k]=(f[0],f[1]+(float(h(w[0],w[2]))-w[1])/K,f[2])
+        f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); x,z=w[0],w[2]; p[k]=(f[0],f[1]+(e(x,z)-w[1])/K,f[2]); p['u'+k[1]]=nrm((e(x-q,z)-e(x+q,z),2*q,e(x,z-q)-e(x,z+q)))
     return p
+def tilt(u):
+    """the smallest turn that takes straight up to the direction u"""
+    x,y,z=[float(q) for q in u]; M=np.eye(4); f=1/(1+y); M[:3,:3]=[[1-x*x*f,x,-x*z*f],[-x,y,-z],[-x*z*f,z,1-z*z*f]]; return M
 _sole=None
 def sole(t):
     """how far a shoe that is tipped by the angle t reaches below the ankle"""
