@@ -295,7 +295,7 @@ def limb(r0,r1,L,kind='up',cuff=None,slim=False):
     if kind=='wide': a_=[(max(math.cos(t)*.2,0),math.sin(t)*r0/L) for t in np.linspace(-math.pi/2,0,8)[:-1]]; u=np.linspace(0,.84,26); pr=a_+[(.2*(1+.52*x**1.6)*(1+.03*math.cos(x*30)),x) for x in u]+[(.305,.850),(.300,.868),(.262,.872),(.240,.84),(.17,.70),(0,.62)]; cols=[one]*(7+22)+[cu]*6+[one*.45,one*.25,one*.2,one*.2]
     m=lathe(pr,20,cols=cols); n=normals(m.V[:,:3].astype(float),m.F); m.V[:,3:6]=np.where((n*m.V[:,3:6]).sum(1,keepdims=True)<0,-n,n); return m
 # ------------------------------------------------------------------ hands: a right hand, fingers along +y, palm facing +z, thumb towards +x, palm centre at the origin
-GRIPS=dict(relax=([.30,.42,.34],[.36,.46,.38],.05,(.55,.35)),open=([.06,.10,.08],[.10,.10,.08],.17,(.75,.10)),grip=([1.15,1.35,.75],[1.15,1.35,.8],.0,(.42,1.0)),cup=([.34,.36,.30],[.40,.40,.34],.02,(.36,.42)),point=([.05,.08,.05],[1.25,1.4,.8],.0,(.40,.9)))
+GRIPS=dict(relax=([.30,.42,.34],[.36,.46,.38],.05,(.55,.35)),open=([.06,.10,.08],[.10,.10,.08],.17,(.75,.10)),grip=([1.15,1.35,.75],[1.15,1.35,.8],.0,(.42,1.0)),cup=([.34,.36,.30],[.40,.40,.34],.02,(.36,.42)),point=([.05,.08,.05],[1.25,1.4,.8],.0,(.40,.9)),lay=([.12,.18,.14],[.14,.18,.14],.06,(.62,.12)))   # lay: flat on a back, a shoulder or a table
 PEN=(np.array([.042,.056,.044]),np.array([-.10,.62,.78]))   # 'write': where the thumb and first finger pinch a pen (before size), and the way its tip points
 GRIPS['write']=([.6,.6,.3],[1.0,1.25,.8],.0,(.42,1.0))
 def _finger(a,b,L,out):
@@ -316,7 +316,7 @@ def hand(kind='relax',size=1.12):
         J=lambda b,o,L,out: _finger(b,o,L,out); i_=J((X[0],.036,0),P+ax*.006+.0178*(-.72*e1+.69*e2),(.031,.025,.019),(0,.6,-.8)); m_=J((X[1],.036,0),P+ax*.012+.0176*(-.62*e1-.78*e2),(.033,.026,.019),(0,.7,-.7)); t_=J((.026,-.022,.006),P-ax*.004+.0186*(.93*e1-.36*e2),(.036,.030,.021),(1.,-.2,0.))
         seg_=ad(i_,0,0,0,.0142,1.)+ad(m_,0,0,0,.0142,1.)+seg_[6:]; th=[(a,b,r0,r1) for a,b,r0,r1 in zip(t_[:-1],t_[1:],(.0185,.0165,.0148),(.0165,.0148,.0128))]
     def f(P):
-        P=P/size; d=box_(P,(0,.002,0),(.0415,.040,.0165),.0160); d=smin(d,ell(P,(.022,-.018,.010),(.024,.028,.016)),.018); d=smin(d,cone(P,(0,-.038,0),(0,-.12,0),.0285,.0265),.022); g=None
+        P=P/size; d=box_(P,(0,.002,0),(.0415,.040,.0165),.0160); d=smin(d,ell(P,(.022,-.018,.010),(.024,.028,.016)),.018); d=smin(d,cone(P,(0,-.038,0),(0,-.068,0),.0285,.0275),.022); g=None
         for a,b,r0,r1 in seg_: e=cone(P,a,b,r0,r1); g=e if g is None else smin(g,e,.0045)
         d=smin(d,g,.012); t=None
         for a,b,r0,r1 in th: e=cone(P,a,b,r0,r1); t=e if t is None else smin(t,e,.006)

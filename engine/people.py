@@ -70,22 +70,44 @@ class _Many:
         p,d=s.own.out(p,ra,side)
         for o in s.oth: p,e=o.out(p,ra,side); d=max(d,e)
         return p,d
-def arm(a,w,l,ru,rf,rh,pole,solid,side):
-    """two bone arm that never enters its owner's torso or head"""
-    for _ in range(4):
-        w,d=solid.out(w,rh,side)
-        if d<1e-4: break
-    e,h=ik(a,w,l,l,pole); pole=np.asarray(pole,float)
-    for it in range(10):
+AL=.262   # length of the upper arm, and from the elbow to the palm, as a share of the body's size
+WR=.055   # from the palm back to the wrist
+def reach(a,w,L,G):
+    """an arm of length L never locks straight. When w is far away the shoulder gives first (up to G) and the elbow keeps a bend of about 25 degrees
+    -> the shoulder, and the spot the hand gets to (w itself, unless it is out of reach)"""
+    d=w-a; D=float(np.linalg.norm(d)); s0,s1=.90*L,.975*L
+    if D<=s0: return a,w
+    C=s1-s0+G; b=.4*C; e=D-s0; c=e if e<=C-b else C if e>=C+b else e-(e-C+b)**2/(4*b); u=d/D; return a+u*(c*G/C),a+u*(s0+c)
+def elbow(r,x):
+    """where an elbow points by itself, in the chest's frame, when the hand is in direction r from the shoulder: back when the arm hangs, down when it reaches forward, out to the side when it is raised"""
+    u=sm(-.1,.6,r[1]); return nrm(np.array([x*(.35+.65*u),-.75*sm(-.45,.25,r[2]),-.55*(1-.6*u)]))
+def wrist(f,q,most=.95):
+    """the fingers turn from the forearm's line f towards q, but never further than a wrist bends"""
+    c=clamp(float(f@q),-1,1); v=q-f*c; n=float(np.linalg.norm(v)); b=most*math.tanh(.85*math.acos(c)/most); return f if n<1e-6 else f*math.cos(b)+v/n*math.sin(b)
+def bend(a,w,l1,l2,G,ru,rf,rh,pole,solid,side):
+    """shoulder, elbow and end of a two bone arm from a towards w, kept out of the solids"""
+    pl=pole(nrm(w-a)); a2,h=reach(a,w,l1+l2,G); e,h=ik(a2,h,l1,l2,pl)
+    for it in range(10 if solid else 0):
         mv=np.zeros(3); wm=0.; hm=np.zeros(3)
-        for t in (.62,.82,1.): q=a+(e-a)*t; o,d=solid.out(q,ru*.96,side); mv=mv+(o-q)/t; wm=max(wm,d)
+        for t in (.62,.82,1.): q=a2+(e-a2)*t; o,d=solid.out(q,ru*.96,side); mv=mv+(o-q)/t; wm=max(wm,d)
         for t in (.2,.45,.7): q=e+(h-e)*t; o,d=solid.out(q,rf*.98,side); mv=mv+(o-q)/(1-t+.15); hm=hm+(o-q)*t; wm=max(wm,d)
         if wm<.0025: break
-        e2=e+mv*.45; u=h-a; u=u/max(np.linalg.norm(u),1e-9); pp=e2-a; pp=pp-u*(pp@u)
-        if np.linalg.norm(pp)>1e-5: pole=pp
+        e2=e+mv*.45; u=nrm(h-a2); pp=e2-a2; pp=pp-u*(pp@u)
+        if np.linalg.norm(pp)>1e-5: pl=pp
         if it>2: w=w+hm*.5
-        w,_=solid.out(w,rh,side); e,h=ik(a,w,l,l,pole)
-    return e,h
+        w,_=solid.out(w,rh,side); a2,h=reach(a,w,l1+l2,G); e,h=ik(a2,h,l1,l2,pl)
+    return a2,e,h
+def arm(a,w,K,pole,solid,side,rh=.060,aim=None):
+    """an arm that never enters its owner's torso or head (solid) and never locks straight. pole(r): where the elbow points when the hand is in direction r, rh: how far the palm stays off a surface,
+    aim: where the fingers point (None: straight on from the forearm) -> shoulder, elbow, palm, direction of the fingers, direction of the forearm"""
+    l,k=AL*K,(.06*K,.064*K,.056*K)
+    for _ in range(4 if solid else 0):
+        w,d=solid.out(w,rh*K,side)
+        if d<1e-4: break
+    if aim is None: a2,e,h=bend(a,w,l,l,*k,rh*K,pole,solid,side); f=nrm(h-e); return a2,e,h,f,f
+    q=nrm(aim); f=nrm(w-a)
+    for i in range(4): f=wrist(f,q); a2,e,h=bend(a,w-f*WR*K,l,l-WR*K,*k,.054*K,pole,solid,side); fa=nrm(h-e); h=h+f*WR*K; f=f if i==3 else fa
+    return a2,e,h,f,fa
 class Person:
     """look: face shape (see figure.LOOK), girth: how broad the body is"""
     def __init__(s,skin=1,hair='short',hairc='#3a2418',hat=None,hatc='#e8783a',style='coat',top='#2f8f9a',trim=None,legs='#34406e',shoe='#5a3326',scarf=None,k=1.,hs=1.,beard=None,glasses=False,sleeve=None,apron=None,buttons=True,look=None,girth=1.):
@@ -101,26 +123,26 @@ class Person:
         g=p.get; K=s.k; B=M@S(K); hy=.52; Bt=B@T(g('dx',0.),g('hip',0.),g('dz',0.))@T(0,hy,0)@RY(g('twist',0.))@RZ(g('sway',0.))@RX(g('lean',0.))@T(0,-hy,0); hp,hyw,hr=g('head',(0,0,0)); hr_=.255*s.hs; H=Bt@T(0,1.155,0)@RY(hyw)@RZ(hr)@RX(hp)@T(0,hr_*.93,.012)@S(hr_); return _Solid(Bt@S(s.girth,1,s.girth),H,s.style,max(HATR.get(s.hat,0.),HAIRR.get(s.hair,1.04)),K)
     def hw(s,M,p,sd):
         """where this pose's hand target sits in the world (it rides on the leaning body)"""
-        x=1 if sd=='L' else -1; return xfp(s.solid(M,p).B,p.get('h'+sd,(x*.27,.62,.06)))
+        x=1 if sd=='L' else -1; return xfp(s.solid(M,p).B,p.get('h'+sd,IDLE['h'+sd]))
     def parts(s,M,p):
         """returns list of (mesh,matrix,material,tint). M: root matrix (feet on ground, +z forward). p: pose dict"""
         g=p.get; K=s.k; B=M@S(K); hip=g('hip',0.); lean=g('lean',0.); sway=g('sway',0.); tw=g('twist',0.); hy=.52
         Bd=B@T(g('dx',0.),hip,g('dz',0.))@T(0,hy,0)@RY(tw)@RZ(sway)@RX(lean)@T(0,-hy,0)
         sq=g('sq',1.); Bt=Bd@T(0,.5,0)@S(1/math.sqrt(sq),sq,1/math.sqrt(sq))@T(0,-.5,0); Bg=Bt@S(s.girth,1,s.girth); out=[(m,Bg,mt,(1,1,1)) for m,mt in s.body()]
         hp,hyw,hr=g('head',(0,0,0)); hr_=.255*s.hs; H=Bt@T(0,1.155,0)@RY(hyw)@RZ(hr)@RX(hp)@T(0,hr_*.93,.012)@S(hr_); out+=[(m,H,mt,(1,1,1)) for m,mt in s.head(g('face','open'))]
-        sol=_Solid(Bg,H,s.style,max(HATR.get(s.hat,0.),HAIRR.get(s.hair,1.04)),K); av=g('avoid',()); sol=_Many(sol,av) if len(av) else sol
+        sol=_Solid(Bg,H,s.style,max(HATR.get(s.hat,0.),HAIRR.get(s.hair,1.04)),K); av=g('avoid',()); sol=_Many(sol,av) if len(av) else sol; Fr=Bt[:3,:3]/np.maximum(np.linalg.norm(Bt[:3,:3],axis=0),1e-9)
         for sd,x in (('L',1),('R',-1)):
-            sh=xfp(Bt,(x*(.175+.17*(s.girth-1)),1.045,0)); w=g('w'+sd); 
-            if w is None: h=g('h'+sd,(x*.27,.62,.06)); w=xfp(Bt if g('local',True) else B,h)
-            pole=M[:3,:3]@np.array(g('p'+sd,(x*.9,-.35,-.6)),float); e,hd=arm(sh,np.asarray(w,float),.235*K,.064*K,.056*K,.060*K,pole,sol,x) if not g('free',False) else ik(sh,w,.235*K,.235*K,pole)
-            wide=s.style=='robe'; out.append((limbm(.064,.0595,.235,'up'),align_y(sh,e,.064*K/.2),CLOTH,s.slc)); out.append((limbm(.0595,.0485,.235,'wide' if wide else 'lo',s.cuff),align_y(e,hd,.0595*K/.2),CLOTH,s.slc))
-            f=hd-e; f=f/max(np.linalg.norm(f),1e-9); R=M[:3,:3]/max(np.linalg.norm(M[:3,0]),1e-9); aim=g('d'+sd); f=f if aim is None else nrm(f*.35+nrm(aim)*.65)   # the hand follows the forearm, or bends towards d
+            sh=xfp(Bt,(x*(.175+.17*(s.girth-1)),1.045,0)); w=g('w'+sd)
+            if w is None: h=g('h'+sd,IDLE['h'+sd]); w=xfp(Bt if g('local',True) else B,h)
+            w=np.asarray(w,float); pl=g('p'+sd); q=g('q'+sd,1.); pl=None if pl is None else nrm(M[:3,:3]@np.array(pl,float))*q; pole=lambda r: Fr@elbow(Fr.T@r,x)*(1. if pl is None else 1-q)+(0. if pl is None else pl)
+            sh,e,hd,f,fa=arm(sh,w,K,pole,None if g('free',False) else sol,x,g('c'+sd,.060),g('d'+sd)); R=M[:3,:3]/max(np.linalg.norm(M[:3,0]),1e-9)   # the hand follows the forearm, or bends at the wrist towards d
+            wide=s.style=='robe'; out.append((limbm(.064,.0595,AL,'up'),align_y(sh,e,.064*K/.2),CLOTH,s.slc)); out.append((limbm(.0595,.0485,AL,'wide' if wide else 'lo',s.cuff),align_y(e,e+fa*AL*K,.0595*K/.2),CLOTH,s.slc))
             n=g('n'+sd)
             if n is None: u=clamp(f[1]*1.25); n=R@np.array([-x*(1-u),0.,u])
-            n=np.asarray(n,float); n=n-f*(n@f); n=n if np.linalg.norm(n)>1e-3 else np.cross(f,[0,1.,.01]); n=nrm(n); Hm=np.eye(4); Hm[:3,0]=np.cross(f,n)*K; Hm[:3,1]=f*K; Hm[:3,2]=n*K; Hm[:3,3]=hd; out.append((handm(g('g'+sd,'relax'),x),Hm,SKM,col(s.sk))); s.handM=getattr(s,'handM',{}); s.handM[sd]=Hm; s.hands=getattr(s,'hands',{}); s.hands[sd]=hd; s.arms=getattr(s,'arms',{}); s.arms[sd]=(Cap(sh,e,.064*K),Cap(e,hd,.058*K))
+            n=np.asarray(n,float); n=n-f*(n@f); n=n if np.linalg.norm(n)>1e-3 else np.cross(f,[0,1.,.01]); n=nrm(n); Hm=np.eye(4); Hm[:3,0]=np.cross(f,n)*K; Hm[:3,1]=f*K; Hm[:3,2]=n*K; Hm[:3,3]=hd; out.append((handm(g('g'+sd,'relax'),x),Hm,SKM,col(s.sk))); s.handM=getattr(s,'handM',{}); s.handM[sd]=Hm; s.hands=getattr(s,'hands',{}); s.hands[sd]=hd; s.arms=getattr(s,'arms',{}); s.arms[sd]=(Cap(sh,e,.064*K),Cap(e,hd,.058*K)); s.fore=getattr(s,'fore',{}); s.fore[sd]=fa
         if (s.style!='robe' or g('legs')) and not g('nolegs'):
             for sd,x in (('L',1),('R',-1)):
-                hy_,l_={'coat':(.42,.185),'dress':(.30,.125)}.get(s.style,(.53,.245)); hy_=g('hipy',hy_); l_=max(l_,(hy_-.07)*.5+.002); a=xfp(Bd,(x*.095,hy_,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); kn,an=ik(a,ft,l_*K,l_*K,pole); lc=col(s.legs)
+                hy_,l_={'coat':(.42,.185),'dress':(.30,.125)}.get(s.style,(.53,.245)); hy_=g('hipy',hy_); l_=max(l_,(hy_-.07)*.5+.002); a=xfp(Bd,(x*.095,hy_,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); lk=min(max(float(np.linalg.norm(ft-a))/1.989,.92*l_*K),l_*K); kn,an=ik(a,ft,lk,lk,pole); lc=col(s.legs)   # a standing leg is almost straight, a long step still reaches
                 out.append((limbm(.082,.0745,l_,'leg'),align_y(a,kn,.082*K/.2),CLOTH,lc)); out.append((limbm(.0745,.066,l_,'shin'),align_y(kn,an,.0745*K/.2),CLOTH,lc)); fp=g('t'+sd,0.); out.append((shoem(),T(an)@_rot(M)@RX(fp)@S(K),FG.LEATHER,col(s.shoe)))
         s.headM=H; s.bodyM=Bt; return out
     def draw(s,shot,M,p):
@@ -131,22 +153,28 @@ def plant(p,M,K,h):
     for k in ('fL','fR'):
         f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); p[k]=(f[0],f[1]+(float(h(w[0],w[2]))-w[1])/K,f[2])
     return p
-IDLE=dict(hL=(.27,.62,.06),hR=(-.27,.62,.06),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
+IDLE=dict(hL=(.27,.56,.10),hR=(-.27,.56,.10),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
 def mixp(a,b,w):
     """blend two poses, so nobody ever snaps from standing to walking"""
     if w<=0: return dict(a)
     if w>=1: return dict(b)
     o={}
-    for k in set(a)|set(b):
+    for k in (set(a)|set(b))-{'pL','pR','qL','qR'}:
         u,v=a.get(k,IDLE.get(k)),b.get(k,IDLE.get(k))
         if isinstance(u,str) or isinstance(v,str): o[k]=v if w>.5 else u
         elif u is None or v is None: o[k]=v if u is None else u
         elif np.isscalar(u): o[k]=u+(v-u)*w
         else: o[k]=tuple(np.asarray(u,float)*(1-w)+np.asarray(v,float)*w)
         if o[k] is None: del o[k]
+    for sd in 'LR':   # an elbow that is led by hand in only one of the two poses is led less and less on the way to the other
+        u,v=a.get('p'+sd),b.get('p'+sd); qu=0. if u is None else (1-w)*a.get('q'+sd,1.); qv=0. if v is None else w*b.get('q'+sd,1.)
+        if qu+qv>0: o['q'+sd]=qu+qv; o['p'+sd]=tuple((nrm(np.array(u,float))*qu if qu else 0.)+(nrm(np.array(v,float))*qv if qv else 0.))
     return o
-def walkp(ph,st=.26,lift=.10,arm=.5,bob=.028,lean=.05,**k):
-    """ph in cycles (1 = two steps). feet stay planted when root moves st*4 per cycle"""
+def swing(f,x,A,flex=.65):
+    """hand of an arm that swings from its shoulder. f: -1 behind .. 1 in front, A: how far (radians), flex: the bend of the elbow (.65 walking, 1.5 running)"""
+    p=-.10-.12*max(flex-.65,0)+A*f; q=p+flex+.20*f; return (x*.265,1.045-AL*(math.cos(p)+math.cos(q)),AL*(math.sin(p)+math.sin(q)))
+def walkp(ph,st=.26,lift=.10,arm=.5,bob=.028,lean=.05,flex=.65,**k):
+    """ph in cycles (1 = two steps). feet stay planted when root moves st*4 per cycle. arm: how far the arms swing, flex: see swing"""
     p={}; 
     for sd,x,o in (('L',1,0.),('R',-1,.5)):
         q=(ph+o)%1; 
@@ -154,8 +182,8 @@ def walkp(ph,st=.26,lift=.10,arm=.5,bob=.028,lean=.05,**k):
         else: u=(q-.5)*2; e=u*u*(3-2*u); z=st*(-1+2*e); y=lift*math.sin(math.pi*u); t=.55*math.sin(math.pi*u)*(1-u*1.6)
         p['f'+sd]=(x*.085,y,z); p['t'+sd]=t
     a=math.sin(TAU*ph); c=math.cos(TAU*ph)
-    for sd,x in (('L',1),('R',-1)): z=-x*c*st*arm*2.; p['h'+sd]=(x*.255,.62+abs(z)*.12,.05+z)
-    p['hip']=-.03-bob*math.cos(2*TAU*ph); p['lean']=lean; p['sway']=.035*a; p['twist']=-.10*c*arm*1.4; p['head']=(-lean*.6,.06*c,-.03*a); p.update(k); return p
+    for sd,x in (('L',1),('R',-1)): p['h'+sd]=swing(-x*c,x,4*st*arm,flex)
+    p['hip']=-.03-bob*math.cos(2*TAU*ph); p['lean']=lean; p['sway']=.035*a; p['twist']=.10*c*arm*1.4; p['head']=(-lean*.6,-.06*c,-.03*a); p.update(k); return p
 CAST=dict(
  girl=dict(skin=0,hair='braids',hairc='#5a3018',style='coat',top='#f2b233',trim='#c9822a',legs='#3b4a7a',shoe='#c8402f',scarf='#2f9a94',k=.70,hs=1.22,look=dict(lash=3,freckles=9,blush=.75,nose=(.085,.070,.085),eyec='#8a4c28',eye=1.06)),
  man=dict(skin=2,hair='short',hairc='#20151a',hat='beanie',hatc='#e8703a',style='coat',top='#23707e',trim='#17505c',legs='#3a3350',shoe='#6a3d28',scarf='#f2c45a',girth=1.04,look=dict(jaw=1.05,chin=1.20,nose=(.118,.098,.130),brow=1.35,eyec='#6a3f22',blush=.35)),

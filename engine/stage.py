@@ -1,6 +1,6 @@
 """staging helpers: people who meet, hug and stand close without passing through each other"""
 from film import *
-from people import PROF,_prof,HATR,HAIRR,Person
+from people import PROF,_prof,HATR,HAIRR,AL,Person
 def Rt(P,y): ys,rs=PROF[P.style if P.style in PROF else 'shirt']; return _prof(ys,rs,y/P.k)*P.k*P.girth
 def headc(P): return (1.155+.255*P.hs*.93)*P.k,.255*P.hs*P.k*max(HATR.get(P.hat,0),HAIRR.get(P.hair,1.04))
 def gapdist(A,B,o=0.,m=.015):
@@ -38,29 +38,49 @@ def clear(SA,SB,m=.012):
         a=xfp(SA.B,(0,y,0)); q=xfp(SB.Bi,a); ra=_prof(SA.ys,SA.rs,y)*SA.bs/SB.bs; rb=_prof(SB.ys,SB.rs,q[1])
         if ra>0 and rb>0 and (q[0]/(ra+rb+m))**2+(q[2]/(.86*(ra+rb)+m))**2<1: return False
     return True
-def hug(s,A,B,x,z,th,k,D0=1.5,o=.15,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,part=.5,zA=0.,draw=True,soft=()):
+def around(Q,SQ,h,sx,f,off):
+    """a spot on somebody's clothes, f radians round from the front of their chest on side sx, off above the cloth -> point, outward direction, direction further round. h: height as a share of their size"""
+    r=max(_prof(SQ.ys,SQ.rs,h),.12)+off*Q.k/SQ.bs; R=SQ.B[:3,:3]/SQ.bs; c,q=math.cos(f),math.sin(f); return xfp(SQ.B,(sx*q*r,h,.86*c*r)),nrm(R@np.array([sx*q,0,c/.86])),nrm(R@np.array([sx*c,0,-.86*q]))
+_wa={}
+def hug(s,A,B,x,z,th,k,D0=1.5,o=.11,y=0.,pa=None,pb=None,ha=.96,hb=.74,reach=1.,part=.5,zA=0.,draw=True,soft=(),tilt=.18):
     """A at the tail of direction th, B at its head. k 0 = D0 apart, 1 = in each other's arms. ha/hb: height of the arms (share of own height).
+    Both step a little to their left (o) and lean that way (tilt), so their heads pass each other and their chests meet. Each hand lies flat on the other's back, as far round as the arm comfortably goes.
     soft: k a few frames before and after this one. The arms are then the mean of all of them, so a hand that has to slip past an arm takes a few frames, not one"""
     near={}
     for q in soft:
-        hug(None,A,B,x,z,th,q,D0,o,y,pa,pb,ha,hb,reach,part,zA,None)
+        hug(None,A,B,x,z,th,q,D0,o,y,pa,pb,ha,hb,reach,part,zA,None,(),tilt)
         for P in (A,B): [near.setdefault((P is A,sd),[]).append((P.arms[sd][1].a-P.arms[sd][0].a,P.arms[sd][1].a+P.arms[sd][1].d)) for sd in 'LR']
-    pa=dict(pa or {}); pb=dict(pb or {}); u=np.array([math.sin(th),0,math.cos(th)]); v=np.array([u[2],0,-u[0]]); c=np.array([x,y,z],float)
+    pa=dict(pa or {}); pb=dict(pb or {}); u=np.array([math.sin(th),0,math.cos(th)]); v=np.array([u[2],0,-u[0]]); c=np.array([x,y,z],float); lk=tilt*sm(.35,1.,k)
+    for p in (pa,pb): p['sway']=p.get('sway',0.)-lk
     def place(d): PA=c-u*d*part+v*o; PB=c+u*d*(1-part)-v*o; return PA,PB,T(PA)@RY(th),T(PB)@RY(th+math.pi)
-    lo=gd(A,B,o)-.06; hi=lo+.5
-    for _ in range(9):
-        d=(lo+hi)/2; _,_,MA,MB=place(d)
-        if clear(A.solid(MA,pa),B.solid(MB,pb)): hi=d
-        else: lo=d
-    PA,PB,MA,MB=place(lerp(D0,hi,k)); SA=A.solid(MA,pa); SB=B.solid(MB,pb)
-    def wrap(P,Q,MP,MQ,SQ,p,h,up,extra=()):
-        yy=h*P.k; R=max(Rt(Q,yy),.15*Q.k); p['avoid']=(SQ,)+tuple(extra); kk=reach*sm(.25,.95,k)
+    def meet(pa,pb):
+        """how close they get before anything touches"""
+        lo,hi=.15,1.2
+        for _ in range(11):
+            d=(lo+hi)/2; _,_,MA,MB=place(d)
+            if clear(A.solid(MA,pa),B.solid(MB,pb)): hi=d
+            else: lo=d
+        return hi
+    key=(id(A),id(B),o,ha,hb,tilt)
+    if key not in _wa: # how far round each arm goes: worked out once, for the embrace itself
+        qa,qb=dict(sway=-tilt,lean=.04),dict(sway=-tilt,lean=.04); _,_,MA,MB=place(meet(qa,qb)); SA,SB=A.solid(MA,qa),B.solid(MB,qb); w={}
+        for P,Q,SP,SQ,h in ((A,B,SA,SB,ha),(B,A,SB,SA,hb)):
+            for sd,sx in (('L',-1),('R',1)):
+                sh=xfp(SP.B,(-sx*.175,1.045,0)); lo,hi=.6,2.6
+                for _ in range(14):
+                    f=(lo+hi)/2; q=around(Q,SQ,h*P.k/Q.k,sx,f,.030)[0]; lo,hi=(f,hi) if np.linalg.norm(q-sh)<(1.80*AL+.045)*P.k else (lo,f)
+                w[(P is A,sd)]=lo
+        _wa[key]=w
+    PA,PB,MA,MB=place(lerp(D0,meet(pa,pb),k)); SA=A.solid(MA,pa); SB=B.solid(MB,pb)
+    def wrap(P,Q,MP,SQ,p,h,extra=()):
+        yy=h*P.k; p['avoid']=(SQ,)+tuple(extra); kk=reach*sm(.25,.95,k); fl=sm(.55,.95,kk)
         for sd,sx in (('L',-1),('R',1)): # my left hand goes to the side of them that is on my left
-            w=xfp(MQ,(sx*(R+.070),0,-.06)); w[1]=y+yy; mine=xfp(MP,(-sx*.32,yy,.40*P.k)); p['w'+sd]=mine*(1-kk)+w*kk; p['p'+sd]=(-sx*1.,.55 if up else -.75,-.15)
+            w,n,d=around(Q,SQ,yy/Q.k,sx,_wa[key][(P is A,sd)]*lerp(.72,1.,kk),.030); mine=xfp(MP,(-sx*.30,yy*.92,.30*P.k)); p['w'+sd]=mine*(1-kk)+w*kk; fw=MP[:3,2]; side=MP[:3,0]*(-sx)
+            p['n'+sd]=nrm(-n*fl-side*(1-fl)); p['d'+sd]=nrm(d*fl+fw*(1-fl)); p['g'+sd]='lay' if kk>.5 else 'relax'; p['c'+sd]=lerp(.06,.028,fl)
     def settle(P,M,p):
         for sd in 'LR' if near else '': e,w=np.mean(near[(P is A,sd)],0); p['w'+sd]=w; p['p'+sd]=tuple(np.linalg.inv(M[:3,:3])@e); p['free']=True
-    wrap(B,A,MB,MA,SA,pb,hb,False); settle(B,MB,pb); B.parts(MB,pb); B.draw(s,MB,pb) if draw else None; arms=[c_ for sd in 'LR' for c_ in B.arms[sd]]
-    wrap(A,B,MA,MB,SB,pa,ha,True,arms); settle(A,MA,pa); A.draw(s,MA,pa) if draw else A.parts(MA,pa) if draw is None else None; return PA,PB
+    wrap(B,A,MB,SA,pb,hb); settle(B,MB,pb); B.parts(MB,pb); B.draw(s,MB,pb) if draw else None; arms=[c_ for sd in 'LR' for c_ in B.arms[sd]]
+    wrap(A,B,MA,SB,pa,ha,arms); settle(A,MA,pa); A.draw(s,MA,pa) if draw else A.parts(MA,pa) if draw is None else None; return PA,PB
 
 from scipy.spatial import cKDTree
 def apart(x,z,dmin,it=14,w=None):

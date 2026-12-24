@@ -4,20 +4,7 @@ from sc_a import _xfi,sprout,flowers5,eback_v
 from sc_b import room_env,put_room,outside,POT
 from sc_c import heart,lampjar
 import town as TN, rooms as RM
-IDLE=dict(hL=(.27,.62,.06),hR=(-.27,.62,.06),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
 SITF=dict(hip=-.475,hL=(.17,.72,.27),hR=(-.17,.72,.27),fL=(.11,-.005,.46),fR=(-.11,-.005,.46),kL=(.1,1.,.2),kR=(-.1,1.,.2),tL=-1.1,tR=-1.1) # sitting on the floor, legs out in front
-def mixp(a,b,w):
-    if w<=0: return dict(a)
-    if w>=1: return dict(b)
-    o={}
-    for k in set(a)|set(b):
-        u,v=a.get(k,IDLE.get(k)),b.get(k,IDLE.get(k))
-        if isinstance(u,str) or isinstance(v,str): o[k]=v if w>.5 else u
-        elif u is None or v is None: o[k]=v if u is None else u
-        elif np.isscalar(u): o[k]=u+(v-u)*w
-        else: o[k]=tuple(np.asarray(u,float)*(1-w)+np.asarray(v,float)*w)
-        if o[k] is None: del o[k]
-    return o
 class Walk:
     """waypoints (t,x): position, walked distance, facing, how much it is moving"""
     def __init__(s,pts,ez=.16): s.p=pts; s.ez=ez
