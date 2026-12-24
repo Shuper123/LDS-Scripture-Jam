@@ -22,7 +22,21 @@ class Walk:
         return p[-1][1],d,dr,0.
 def stride(n,d,st=.25): return d/(4*st*CAST[n].get('k',1.))
 def orange(): return memo('orng',lambda:merge([sphere(.062,18,12,'#f58a24'),sphere(.012,8,6,'#5a7a34').xf(T(0,.06,0)@S(1,.5,1)),leafm(.06,.6,.4,'#4f9a4f','#8fca6f',3,3).xf(T(.004,.062,0)@RZ(-1.1))]))
-def bag(): return memo('bag',lambda:merge([rbox(.36,.36,.25,.02,'#c79a66',True),rbox(.325,.02,.215,.005,'#7a5634').xf(T(0,.352,0)),*[tube([(.08*math.cos(a),.33+.15*math.sin(a)**.8,z) for a in np.linspace(0,math.pi,15)],.007,6,'#a87a48') for z in(-.132,.132)]]))
+def bag_():
+    """an open paper bag: outside, rim, inside, and the tissue paper that the oranges lie on"""
+    def loop(q,n=7):   # the outline, q further in than the outside
+        a=np.linspace(0,math.pi/2,n); r=.020-q; o=[]
+        for k,(x,z) in enumerate(((1,1),(-1,1),(-1,-1),(1,-1))): b=a+k*math.pi/2; c=np.c_[x*.160+r*np.cos(b),z*.105+r*np.sin(b)]; o.append(c)
+        o=np.concatenate(o); return o,np.concatenate([np.c_[np.cos(a+k*math.pi/2),np.sin(a+k*math.pi/2)] for k in range(4)])
+    def strip(P,N,c):   # one ring of points per (distance inwards, height, how far the surface looks up, in or out)
+        X,L=[],[]
+        for q,y,up,o in P: a,b=loop(q); X.append(np.c_[a[:,0],np.full(len(a),y),a[:,1]]); L.append(np.c_[b[:,0]*o,np.full(len(b),up),b[:,1]*o])
+        V=np.stack(X,1).reshape(-1,3); M_=np.stack(L,1).reshape(-1,3); F=grid_faces(len(X[0]),len(P),True); return Mesh(vtx(V,M_/np.linalg.norm(M_,axis=1,keepdims=True),c),F[:,::-1])
+    r=rnd(5); u,v=np.meshgrid(np.linspace(-1,1,29),np.linspace(-1,1,21),indexing='ij'); y=np.zeros_like(u)
+    for _ in range(26): a,b,g=r.uniform(-1.1,1.1),r.uniform(-1.1,1.1),r.uniform(0,math.pi); d=np.abs((u-a)*math.cos(g)*1.4+(v-b)*math.sin(g)); y=np.maximum(y,(1-np.clip(d/.30,0,1))*np.exp(-((u-a)**2+(v-b)**2)*2.)*r.uniform(.5,1.))   # creases
+    X=np.stack([u*.172,.309+.017*y,v*.117],-1); du,dv=np.gradient(X,axis=0),np.gradient(X,axis=1); N=np.cross(dv,du); N/=np.linalg.norm(N,axis=2,keepdims=True); c=np.asarray(col('#f1e4ca'))*(.72+.28*y[...,None]); f=grid_faces(29,21); paper=Mesh(vtx(X.reshape(-1,3),N.reshape(-1,3),c.reshape(-1,3)),f[:,::-1])
+    return merge([rbox(.36,.02,.25,.009,'#c79a66',True),strip([(.004,.004,-.3,1),(0,.012,0,1),(0,.120,0,1),(0,.240,0,1),(0,.359,0,1)],0,'#c79a66'),strip([(0,.359,1,1),(.0045,.359,1,-1)],0,'#d9b182'),strip([(.0045,.359,0,-1),(.006,.29,0,-1)],0,'#a87c4c'),paper,*[tube([(.08*math.cos(a),.33+.15*math.sin(a)**.8,z) for a in np.linspace(0,math.pi,15)],.007,6,'#a87a48') for z in(-.132,.132)]])
+def bag(): return memo('bag',bag_)
 OR=.052 # radius of an orange in the street
 SLOTS=[np.array([.106*(i%3-1),.372+.010*(i%2),.053*(2*(i//3)-1)]) for i in range(6)] # how the six oranges lie in the top of the bag
 def box_(c='#c89a68'): return memo(('bx',c),lambda:merge([rbox(.42,.28,.34,.02,c,True),rbox(.06,.285,.345,.004,'#e8d4a8',True),rbox(.43,.02,.35,.005,col(c)*.85).xf(T(0,.275,0))]))
