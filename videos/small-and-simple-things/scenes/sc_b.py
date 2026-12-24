@@ -62,7 +62,7 @@ def s5b(t):
     tip=sprout(s,.62,t,T(POT[0],POT[1]+.105,POT[2])@S(.72)); c=hp+np.array([.115,.115,.0]); pw=.10+.40*k; orb(s,c,pw,.015,.010,2.6,lit=.30-.12*k); e.light((1.78,1.02,.02),np.array([1.,.62,.30])*(.11+.05*k),.10,.0,1.7)
     # breath of light rises and leaves through the window
     n=240; r=memo('pry',lambda:rnd(16).uniform(0,1,(n,5))); a=np.clip((t-32.9-r[:,1]*2.6)/(1.7+.5*r[:,0]),0,1); w=np.array([WX+.05,1.75,-2.0]); a2=a*a*(3-2*a); P=c+(w-c)*a2[:,None]+np.c_[np.sin(a*math.pi)*((r[:,2]-.5)*.55+.16),np.sin(a*math.pi)*(.35+.35*r[:,3]),np.sin(a*math.pi)*(r[:,4]-.5)*.4]+np.array([0,.6,-2.2])*(np.clip(a-.96,0,1)*25*.2)[:,None]; s.parts.append(parts(P,np.outer(((a>0)&(a<1))*np.sin(np.clip(a*1.05,0,1)*math.pi)**.6,(4.2,2.5,.9)),.009)); e.light(w+np.array([0,-.1,.25]),GOLD*.8*sm(34.2,35.8,t),.1,.010,2.5)
-    s.parts.append(dust(t,60,((-2,.2,-1.8),(2.2,2.2,1.2)),9,(.5,.6,.9),.004)); s.ly=lambda L,t:L.line(10,t,960,985,70,out=36.3,shade=1.8); return s
+    s.parts.append(dust(t,60,((-2,.2,-1.8),(2.2,2.2,1.2)),9,(.5,.6,.9),.004)); s.ly=lambda L,t:L.line(10,t,960,985,70,out=35.66,shade=1.8); return s
 # ================================================================ eternal plans: the stars join into a tree (36.5 - 43.46)
 def _constel():
     r=rnd(44); seg=[]; pts=[]

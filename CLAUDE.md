@@ -29,7 +29,7 @@ Read `README.md` for the layout and commands, and the README in the video's fold
 - Preview stills first (`film.py sheet`, `checks/zoom.py` for a full-size crop). A 1080p frame takes 1 to 2 s; a full render takes hours.
 - A render process keeps the code it started with. After an edit, start a new one.
 - Redraw only the pieces a change touches, then join. Check that the frames on both sides of each join match.
-- After moving anyone, run `checks/feet.py` (feet on the ground), `popscan.py` and `runclip.py` for that shot. `handsheet.py` shows every hand in close-up, `facecover.py` finds hands that hide a face.
+- After moving anyone, run `checks/feet.py` (feet on the ground), `popscan.py` and `runclip.py` for that shot. `handsheet.py` shows every hand in close-up, `facecover.py` finds hands that hide a face, `lyricface.py` finds sung words that cross one.
 - `out/` is not in git. Commit code as soon as it works, because a cloud workspace is temporary.
 
 ## Mistakes already made, so they need not be repeated
