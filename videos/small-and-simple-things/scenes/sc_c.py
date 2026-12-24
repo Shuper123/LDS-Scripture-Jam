@@ -48,13 +48,41 @@ def greatwords(s,li,t,z=13.,k=1.,y0=0.,rows=None,out=None,em=.22,M=I4,c='#ffcf7a
             q=slam(t,W_[i]['s']); dx=x+w/2; x+=w+gap; f=1. if out is None else 1-ein(lin(out,out+.35,t))
             if q<=.001: s.draw(m,np.zeros((1,16),f4),POL); continue
             s.draw(m,M@T(dx,y0+y+1.3*k*(1-min(q,1)),z)@RX(-.10*(1-min(q,1)))@S(max(q*f,1e-4)),mat(spec=.35,gloss=40,rim=.8,wrap=.35,em=.12+.40*hitd(t,W_[i]['s'],.35),namp=.12,nscale=3))
-@shot(45.42,bar(27)-.03,8)
+FLY=(47.45,bar(27)-.03,1.85) # the camera takes off, the cut, how hard it speeds up
+def _flight():
+    """the way up: over the words, through the leaves without touching a branch, out at the top of the crown and on into the sky"""
+    from scipy.interpolate import CubicSpline
+    C=np.array([(2.,2.6,58.),(1.5,5.,44.),(-.78,10.5,31.),(-1.56,15.2,21.5),(-2.23,18.62,15.),(-5.9,19.81,4.89),(-2.72,27.62,-2.86),(-1.13,38.55,-8.29),(.14,52.6,-12.16)]); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1)**.7)]; f=CubicSpline(d,C); q=f(np.linspace(0,d[-1],3000)); a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; g=CubicSpline(a,q); return g,a[-1]
+def fly(q):
+    """the way at q metres; past its end it goes straight on"""
+    g,L=memo('flight',_flight); q=np.asarray(q,float); return g(np.clip(q,0,L))+np.multiply.outer(np.maximum(q-L,0),nrm(g(L)-g(L-.5)))
+def flyat(t): return memo('flight',_flight)[1]*.94*lin(FLY[0],FLY[1],t)**FLY[2]
+def flywhen(q): return FLY[0]+(FLY[1]-FLY[0])*(q/(memo('flight',_flight)[1]*.94))**(1/FLY[2])
+def around(q,a,r):
+    """points at distance r from the way, at the angle a round it"""
+    f=fly(q+.3)-fly(q-.3); f/=np.linalg.norm(f,axis=-1,keepdims=True); x=np.cross(f,(1.,0,0)); x/=np.linalg.norm(x,axis=-1,keepdims=True); return fly(q)+(x*np.cos(a)[:,None]+np.cross(f,x)*np.sin(a)[:,None])*np.asarray(r)[:,None]
+def upstream(s,t,eye):
+    """sparks and loose leaves that stream up out of the crown with the camera"""
+    L=memo('flight',_flight)[1]; n=1500; r=memo('upst',lambda:rnd(26).uniform(0,1,(n,5))); q=58+(L+52)*r[:,0]*.62+3.*(t-50); Q=around(q,r[:,1]*TAU+t*.5,1.5+15*r[:,2]**1.3); s.parts.append(parts(Q,np.outer((.35+r[:,3]**2)*sm(48.9,49.8,t),(4.6,2.7,.95))*nearfade(Q,eye,.7,2.4),.035+.055*r[:,4]))
+    m=110; r=memo('upleaf',lambda:rnd(27).uniform(0,1,(m,8))); a=t-flywhen(60+6*r[:,0]); k=np.clip(a/.06,0,1); b=np.maximum(a,0); Q=around(66+8*r[:,0]+(26+24*r[:,1])*b,r[:,2]*TAU+(1.5+2*r[:,3])*b,1.3+2.2*r[:,4]+(1+5*r[:,5])*b); g=t*(5+6*r[:,6])+r[:,7]*TAU
+    if k.max()>0: s.draw(LEAF,insts(Q,(.26+.20*r[:,3])*np.maximum(k,1e-4),g,np.outer(.8+.6*r[:,5],(.10,.34,.10)),0,up=np.c_[np.sin(g*.7+r[:,2]*9),np.cos(g*.9+r[:,1]*9),np.sin(g*1.1)]),mat(flags=TWO,trans=.7,wrap=.5,em=.03))
+def _parted(sc):
+    """the leaves of the great tree near the camera's way, apart from the others, so that they can swing aside"""
+    from scipy.spatial import cKDTree
+    b=TN.neartree(); m=b.leaf; k=8; n=len(m.V)//k; c=m.V[:,:3].reshape(n,k,3).mean(1)*sc; L=memo('flight',_flight)[1]; q=np.linspace(0,L,1600); d,i=cKDTree(fly(q)).query(c,distance_upper_bound=3.2); near=d<3.2; e=np.where(near)[0]; F=m.F.reshape(-1,n,3).transpose(1,0,2).astype(np.int64); sub=lambda j:Mesh(m.V.reshape(n,k,-1)[j].reshape(-1,m.V.shape[1]),(F[j]-j[:,None,None]*k+np.arange(len(j))[:,None,None]*k).reshape(-1,3),m.cen.reshape(n,k,3)[j].reshape(-1,3))
+    r=(c[e]-fly(q[i[e]]))/np.maximum(d[e],1e-6)[:,None]; o=sub(e); return sub(np.where(~near)[0]),o,o.V.copy(),q[i[e]],d[e],r/sc
+def flown(s,P,t,sc,at,em,wide=1.25):
+    """the great tree for a camera that flies through it: the leaves part a moment before it comes"""
+    b=TN.neartree(); M=P.M@S(sc); far,m,V,q,d,r=memo(('parted',sc),lambda:_parted(sc)); x=np.clip((at+7.5-q)/6.,0,1); w=x*x*(3-2*x); m.V[:]=V; m.V[:,:3]+=np.repeat(r*((np.sqrt(d*d+wide*wide)-d)*w)[:,None],8,0); m.update(); mt=gmat(TN.MATS['leaf'],g=1.2,gw=.05,wamp=.018,wfreq=1.1,em=em); s.draw(b.wood,M,gmat(TN.MATS['bark'],g=1.2,gw=.05,nscale=3.)); s.draw(far,M,mt); s.draw(m,M,mt)
+@shot(45.42,bar(27)-.03,16)
 def s6b(t):
-    P=TN.place('tree'); t0=45.42; u=(t-t0)/(bar(27)-.03-t0); W_=LINES[13]['words']; sc=TN.GS*(.94+.06*eback(lin(45.40,46.3,t),1.6)); sh=sum(hitd(t,w['s'],.16)*(1.2 if i in(1,2) else .5) for i,w in enumerate(W_)); kk=eio(lin(48.0,50.80,t)); a=.16-.34*eio(u)-.50*kk; R=lerp(49,58,eout(u))*(1-kk)+18.5*kk; hh=lerp(-1.2,3.2,eio(u))*(1-kk**.60)+23.5*kk**.60; cam=Cam(np.array([math.sin(a)*R,hh,math.cos(a)*R])+shake(t,.12*sh),(0,lerp(10.4,12.2,u)*(1-kk)+21.0*kk,0),lerp(46,58,kk),roll=-.10*math.sin(kk*math.pi),focus=(R-21)*(1-kk)+R*.75*kk,ap=.05*(1-.6*kk))
-    e=TN.night_env(P,shc=(0,8,6),shr=40,keycol=(.62,.56,.72),keydir=nrm((-.45,.55,.85))); TN.treelight(s_:=Shot(cam,e),P,t,lerp(.45,1.0,eout(lin(45.4,46.6,t)))); s=s_; s.post.update(exposure=1.05+.025*pulse(t,.3,2)+.12*ein(lin(50.35,50.78,t),2),bloom=.46,vig=.40,contrast=1.05,knee=1.15)
-    TN.draw(s,P,t,[(8,0,50),(0,4,57),(-9,20,30),(-13,24,13)],night=1.,tree=None,lamplight=6,hi=30,mid=85); hillgrass(s,t,24+60*eout(lin(45.4,47.6,t))); TN.put_ruin(s,P); TN.put_tree(s,P,t,'near' if t>49.2 else 'green',1.2,1.5+.25*pulse(t,.35,2),.03,P.M@S(sc),sc,1.15)
+    """the great words before the tree. Then the camera takes off: over the words, through the leaves and out into the stars, faster and faster until the cut"""
+    P=TN.place('tree'); t0=45.42; u=(t-t0)/(FLY[1]-t0); W_=LINES[13]['words']; sc=TN.GS*(.94+.06*eback(lin(45.40,46.3,t),1.6)); sh=sum(hitd(t,w['s'],.16)*(1.2 if i in(1,2) else .5) for i,w in enumerate(W_)); L=memo('flight',_flight)[1]; go=flyat(t); k=go/L
+    eye=fly(go)+(np.array([7.8,-1.2,48.4])-fly(0))*(1-eout(lin(t0,FLY[0]+.5,t),2)); a=nrm(np.array([0,lerp(10.4,12.6,u),0])-eye); b=nrm(fly(go+9.)-eye); w=sm(.10,.50,k); cam=Cam(eye+shake(t,.12*sh*(1-w)),eye+10*nrm(a*(1-w)+b*w),lerp(46,64,sm(.05,.6,k)),roll=-.14*math.sin(math.pi*sm(.08,.72,k))+.9*max(k-.60,0)**1.4,focus=lerp(38,8.,sm(.15,.42,k))+40*sm(.66,.85,k),ap=.05*(1-.6*sm(.1,.4,k)))
+    e=TN.night_env(P,shc=(0,8,6),shr=40,keycol=(.62,.56,.72),keydir=nrm((-.45,.55,.85))); TN.treelight(s_:=Shot(cam,e),P,t,lerp(.45,1.0,eout(lin(45.4,46.6,t)))); s=s_; s.post.update(exposure=1.05+.025*pulse(t,.3,2)+.22*ein(lin(50.35,FLY[1],t),2),bloom=.46,vig=.40,contrast=1.05,knee=1.15); upstream(s,t,eye)
+    TN.draw(s,P,t,[(8,0,50),(0,4,57),(-3,20,20),(-3,32,-3),tuple(eye)],night=1.,tree=None,lamplight=6,hi=30,mid=85); hillgrass(s,t,24+60*eout(lin(45.4,47.6,t))); TN.put_ruin(s,P); flown(s,P,t,TN.GS,go,.03); b_=TN.neartree(); G=b_.gp*TN.GS; r_=b_.gr; s.parts.append(parts(G,np.outer((1.5+.25*pulse(t,.35,2))*(.30+.9*r_*(.75+.25*np.sin(t*2.3+r_*40))),(2.6,1.5,.52))*nearfade(G,eye,1.2,4.),(.028+.05*r_)*TN.GS/2.75*1.15))
     greatwords(s,13,t,z=20.,k=1.6,y0=float(TN.h1(0,20.))-.1); [ringwave(s,t,w['s'],(0,.15,20),v=26 if i in(1,2) else 16,life=1.1) for i,w in enumerate(W_)]; ringwave(s,t,bar(26),v=60,life=1.8,n=420,w=.22)
-    n=700; r=memo('rise',lambda:rnd(24).uniform(0,1,(n,5))); b=((t*.10*(1+r[:,0]))+r[:,1])%1; th=r[:,2]*TAU+t*.12; rr=3+36*r[:,3]; s.parts.append(parts(np.c_[np.cos(th)*rr,b*34,np.sin(th)*rr],np.outer(np.sin(b*math.pi)*(.4+r[:,4]),(4.2,2.4,.8)),.07+.07*r[:,4])); s.parts.append(stars(t,900,3,420,eye=cam.eye,lo=.02)); s.ly=None; return s
+    n=700; r=memo('rise',lambda:rnd(24).uniform(0,1,(n,5))); b=((t*.10*(1+r[:,0]))+r[:,1])%1; th=r[:,2]*TAU+t*.12; rr=3+36*r[:,3]; Q=np.c_[np.cos(th)*rr,b*34,np.sin(th)*rr]; s.parts.append(parts(Q,np.outer(np.sin(b*math.pi)*(.4+r[:,4]),(4.2,2.4,.8))*nearfade(Q,eye,1.,4.),.07+.07*r[:,4])); s.parts.append(stars(t,900,3,420,eye=cam.eye,lo=.02)); s.parts.append(stars(t,2600,8,420,eye=cam.eye,lo=.3,a=.75*sm(49.7,50.3,t),s=.7)); s.ly=None; return s
 # ================================================================ small acts, two beats each (50.8 - 58.1)
 def cyc(c1,c2,key=(1.9,1.55,1.2),sky_=(.36,.36,.46),n=''):
     sl=sky('cyc'+c1,lambda d: grad(d,[(-.3,c2,.72),(0.02,c2,.80),(.45,c1,.75),(1,c1,.5)])); e=Env(keydir=nrm((-.5,.75,.6)),keycol=key,sky=sky_,gnd=tuple(hexc(c2)*.35),rimcol=tuple(hexc(c2)*1.2+.15),shc=(0,.6,0),shr=3.4,soft=.07,fogd=.0,skyA=sl,shn=1024); return e
