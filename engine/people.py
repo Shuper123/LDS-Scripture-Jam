@@ -18,7 +18,7 @@ def ball():
     global _ball
     if _ball is None: _ball=sphere(1,26,18)
     return _ball
-import figure as FG
+import figure as FG,drape as DR
 from figure import SK,PROF,SKM,CLOTH,shoem,limbm,handm
 def _open(m,f,w=.07):
     """sink vertices inside the opening under the skin for a clean edge (f>0 = open)"""
@@ -111,7 +111,7 @@ def arm(a,w,K,pole,solid,side,rh=.060,aim=None):
 class Person:
     """look: face shape (see figure.LOOK), girth: how broad the body is"""
     def __init__(s,skin=1,hair='short',hairc='#3a2418',hat=None,hatc='#e8783a',style='coat',top='#2f8f9a',trim=None,legs='#34406e',shoe='#5a3326',scarf=None,k=1.,hs=1.,beard=None,glasses=False,sleeve=None,apron=None,buttons=True,look=None,girth=1.):
-        s.__dict__.update(locals()); del s.s; s.sk=SK[skin] if isinstance(skin,int) else skin; s.slc=col(sleeve or top)*.97; tr=col(trim) if trim is not None else s.slc*.70; s.cuff=np.clip(tr/np.maximum(s.slc,.004),0,8); s._h={}; s._b=None
+        s.__dict__.update(locals()); del s.s; s.sk=SK[skin] if isinstance(skin,int) else skin; s.slc=col(sleeve or top)*.97; tr=col(trim) if trim is not None else s.slc*.70; s.cuff=np.clip(tr/np.maximum(s.slc,.004),0,8); s._h={}; s._b=s._w=None; s._cp=[]
     def head(s,f):
         if f not in s._h: s._h[f]=FG.headset(s.sk,s.hair,s.hairc,s.hat,s.hatc,f,s.beard,s.glasses,s.look,hood)
         return s._h[f]
@@ -124,13 +124,14 @@ class Person:
     def hw(s,M,p,sd):
         """where this pose's hand target sits in the world (it rides on the leaning body)"""
         x=1 if sd=='L' else -1; return xfp(s.solid(M,p).B,p.get('h'+sd,IDLE['h'+sd]))
-    def parts(s,M,p):
-        """returns list of (mesh,matrix,material,tint). M: root matrix (feet on ground, +z forward). p: pose dict"""
+    def parts(s,M,p,slot=None):
+        """returns list of (mesh,matrix,material,tint). M: root matrix (feet on ground, +z forward). p: pose dict. slot: which set of clothes to hang over the legs (None: leave them stiff)"""
         g=p.get; K=s.k; B=M@S(K); hip=g('hip',0.); lean=g('lean',0.); sway=g('sway',0.); tw=g('twist',0.); hy=.52
         Bd=B@T(g('dx',0.),hip,g('dz',0.))@T(0,hy,0)@RY(tw)@RZ(sway)@RX(lean)@T(0,-hy,0)
         sq=g('sq',1.); Bt=Bd@T(0,.5,0)@S(1/math.sqrt(sq),sq,1/math.sqrt(sq))@T(0,-.5,0); Bg=Bt@S(s.girth,1,s.girth); out=[(m,Bg,mt,(1,1,1)) for m,mt in s.body()]
+        legs=s.joints(M,B,Bd,p); s.cloth(out,M,Bg,p,legs,slot)
         hp,hyw,hr=g('head',(0,0,0)); hr_=.255*s.hs; H=Bt@T(0,1.155,0)@RY(hyw)@RZ(hr)@RX(hp)@T(0,hr_*.93,.012)@S(hr_); out+=[(m,H,mt,(1,1,1)) for m,mt in s.head(g('face','open'))]
-        sol=_Solid(Bg,H,s.style,max(HATR.get(s.hat,0.),HAIRR.get(s.hair,1.04)),K); av=g('avoid',()); sol=_Many(sol,av) if len(av) else sol; Fr=Bt[:3,:3]/np.maximum(np.linalg.norm(Bt[:3,:3],axis=0),1e-9)
+        sol=_Solid(Bg,H,s.style,max(HATR.get(s.hat,0.),HAIRR.get(s.hair,1.04)),K); av=list(g('avoid',()))+[Cap(a,k,.088*K) for a,k,n,l in legs.values() if (k-a)@M[:3,2]>.45*l*np.linalg.norm(M[:3,2])]; sol=_Many(sol,av) if len(av) else sol; Fr=Bt[:3,:3]/np.maximum(np.linalg.norm(Bt[:3,:3],axis=0),1e-9)
         for sd,x in (('L',1),('R',-1)):
             sh=xfp(Bt,(x*(.175+.17*(s.girth-1)),1.045,0)); w=g('w'+sd)
             if w is None: h=g('h'+sd,IDLE['h'+sd]); w=xfp(Bt if g('local',True) else B,h)
@@ -140,19 +141,47 @@ class Person:
             n=g('n'+sd)
             if n is None: u=clamp(f[1]*1.25); n=R@np.array([-x*(1-u),0.,u])
             n=np.asarray(n,float); n=n-f*(n@f); n=n if np.linalg.norm(n)>1e-3 else np.cross(f,[0,1.,.01]); n=nrm(n); Hm=np.eye(4); Hm[:3,0]=np.cross(f,n)*K; Hm[:3,1]=f*K; Hm[:3,2]=n*K; Hm[:3,3]=hd; out.append((handm(g('g'+sd,'relax'),x),Hm,SKM,col(s.sk))); s.handM=getattr(s,'handM',{}); s.handM[sd]=Hm; s.hands=getattr(s,'hands',{}); s.hands[sd]=hd; s.arms=getattr(s,'arms',{}); s.arms[sd]=(Cap(sh,e,.064*K),Cap(e,hd,.058*K)); s.fore=getattr(s,'fore',{}); s.fore[sd]=fa
-        if (s.style!='robe' or g('legs')) and not g('nolegs'):
-            for sd,x in (('L',1),('R',-1)):
-                hy_,l_={'coat':(.42,.185),'dress':(.30,.125)}.get(s.style,(.53,.245)); hy_=g('hipy',hy_); l_=max(l_,(hy_-.07)*.5+.002); a=xfp(Bd,(x*.095,hy_,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); lk=min(max(float(np.linalg.norm(ft-a))/1.989,.92*l_*K),l_*K); kn,an=ik(a,ft,lk,lk,pole); lc=col(s.legs)   # a standing leg is almost straight, a long step still reaches
-                out.append((limbm(.082,.0745,l_,'leg'),align_y(a,kn,.082*K/.2),CLOTH,lc)); out.append((limbm(.0745,.066,l_,'shin'),align_y(kn,an,.0745*K/.2),CLOTH,lc)); fp=g('t'+sd,0.); out.append((shoem(),T(an)@_rot(M)@RX(fp)@S(K),FG.LEATHER,col(s.shoe)))
+        for sd,(a,kn,an,l_) in legs.items():
+            lc=col(s.legs); out.append((limbm(.082,.0745,l_/K,'leg'),align_y(a,kn,.082*K/.2),CLOTH,lc)); out.append((limbm(.0745,.066,l_/K,'shin'),align_y(kn,an,.0745*K/.2),CLOTH,lc)); out.append((shoem(),T(an)@_rot(M)@RX(g('t'+sd,0.))@S(K),FG.LEATHER,col(s.shoe)))
         s.headM=H; s.bodyM=Bt; return out
+    def joints(s,M,B,Bd,p):
+        """-> {'L': (hip, knee, ankle, length of a thigh), 'R': ...} in the world"""
+        g=p.get; K=s.k; o={}
+        if (s.style=='robe' and not g('legs')) or g('nolegs'): return o
+        for sd,x in (('L',1),('R',-1)):
+            hy,l=LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002); a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); lk=l*K if g('bent') else min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent: keep the full length (kneeling, sitting)
+        return o
+    def cloth(s,out,M,Bg,p,legs,slot):
+        """hang the coat, dress or robe over the legs, on the ground (floor: its height in the world) and on a seat (seat: its height above the person's own ground, and how far it reaches in front of the person)"""
+        if slot is None or not legs or s.style not in DR.TOP: return
+        ms=[m for m,_ in s.body()]
+        if s._w is None: s._w=DR.Weave(ms,s.style)
+        while len(s._cp)<=slot: s._cp.append([Mesh(m.V.copy(),m.F) for m in ms])
+        K=s.k; g=p.get; sc=np.linalg.norm(Bg[:3,:3],axis=0); R=Bg[:3,:3]/sc; t=Bg[:3,3]; q=lambda v:(np.asarray(v)-t)@R/K; L,R_=legs['L'],legs['R']; up=R[1]; m=M[:3,:3]/np.maximum(np.linalg.norm(M[:3,:3],axis=0),1e-9); fw=m[:,2]; se=g('seat'); se=None if se is None else ((M[1,3]+se[0]-t[1])/K,float((M[:3,3]-t)@fw+se[1])/K); G=R.T@m@RY(g('twist',0.))[:3,:3]
+        DR.apply(s._w,ms,s._cp[slot],sc/K,DR.Legs((q(L[0]),q(R_[0])),(q(L[1]),q(R_[1])),(q(L[2]),q(R_[2])),(g('floor',M[1,3])-t[1])/K,up,se,fw@R),lambda v,k:v*(1-.6*k)+v@G.T*(.6*k)); out[:]=[(c,*o[1:]) for c,o in zip(s._cp[slot],out)]
     def draw(s,shot,M,p):
-        for m,X,mt,tn in s.parts(M,p): shot.draw(m,X,mt,tn)
+        d=shot.__dict__.setdefault('slots',{}); k=d[id(s)]=d.get(id(s),-1)+1   # someone who is drawn twice in one picture needs two sets of clothes
+        for m,X,mt,tn in s.parts(M,p,k): shot.draw(m,X,mt,tn)
 def _rot(M): R=np.eye(4); q=M[:3,:3]; R[:3,:3]=q/np.maximum(np.linalg.norm(q,axis=0),1e-9); return R
 def plant(p,M,K,h):
     """set both feet on uneven ground: h(x,z) is the ground height"""
     for k in ('fL','fR'):
         f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); p[k]=(f[0],f[1]+(float(h(w[0],w[2]))-w[1])/K,f[2])
     return p
+LEG=dict(coat=(.42,.185),dress=(.30,.125),shirt=(.53,.245))   # height of the hip joint, length of the thigh and of the shin
+def kneel(P,low=1.,x=.095,toe=2.62):
+    """the legs of someone who kneels. low 1: sitting back on the heels, 0: upright on the knees. The body stays above the root, the knees come forward"""
+    hy,l=LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=True)
+    for sd,q in (('L',1),('R',-1)): o['f'+sd]=(q*x,-.012,z-l); o['k'+sd]=(q*.12,-.45,1.); o['t'+sd]=toe
+    return o
+def sit(P,top,front=.2,kick=(0.,0.),x=.095,floor=0.,toe=.12):
+    """the legs of someone who sits. top: height of the seat above the root, front: how far it reaches in front of the body, floor: height of the ground under the feet (all in the measure of the world), kick: how far each lower leg swings forward"""
+    hy,l=LEG.get(P.style,LEG['shirt']); K=P.k; y=top/K+.086; o=dict(hip=y-hy,bent=True,seat=(top,front))
+    for sd,q,a in (('L',1,kick[0]),('R',-1,kick[1])):
+        if front/K>l+.05: f=np.array([q*x,y-.02,1.97*l])                                                      # a deep seat: the legs lie straight out on it
+        else: f=np.array([q*x,max(y-l*math.cos(a),floor/K+.075),l+l*math.sin(a)-.004])
+        o['f'+sd]=(f[0],f[1]-.075,f[2]); o['k'+sd]=(q*.10,1.,.30); o['t'+sd]=toe if f[1]>floor/K+.08 else 0.
+    return o
 IDLE=dict(hL=(.27,.56,.10),hR=(-.27,.56,.10),fL=(.10,0,0),fR=(-.10,0,0),hip=0.,lean=0.,sway=0.,twist=0.,head=(0,0,0),tL=0.,tR=0.)
 def mixp(a,b,w):
     """blend two poses, so nobody ever snaps from standing to walking"""

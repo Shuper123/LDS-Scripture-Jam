@@ -27,6 +27,13 @@ void mesh_free(int id){ if(MESH[id]){ MESH[id]->a.clear();MESH[id]->a.shrink_to_
 void sky_set(int slot,const float* d,int N){ skbuf[slot].assign(d,d+(size_t)N*N*6); skn[slot]=N; }
 void frame_begin(int w,int h){ W=w;H=h; ND=0; size_t P=(size_t)W*H; acc.need(P*3+64); fillf(acc.p,P*3,0.f); pac.need(P*3+64); fillf(pac.p,P*3,0.f); coc.need(P+64); fillf(coc.p,P,0.f); sub.need(P*3+64); psub.need(P*3+64); havep=false; subn=0; zb.need(P+64); vb.need(P+64); }
 void draws_reset(){ ND=0; }
+// cloth over legs (drape.py): push n points out of m capsules (from A along D, radius r0 to r1) grown by c, then up from the floor and off the seat. up: x,y,z,height; seat: forward x,y,z, height, front edge
+void cloth_out(double* Q,int n,const double* c,const double* A,const double* D,const double* l2,const double* r0,const double* r1,int m,const double* up,const double* seat){
+  for(int i=0;i<n;i++){ double x=Q[i*3],y=Q[i*3+1],z=Q[i*3+2],C=c[i];
+    for(int it=0;it<2&&m;it++){ double best=-1e9,bx=0,by=0,bz=0,bl=1; for(int k=0;k<m;k++){ double dx=x-A[k*3],dy=y-A[k*3+1],dz=z-A[k*3+2],u=(dx*D[k*3]+dy*D[k*3+1]+dz*D[k*3+2])/l2[k]; u=u<0?0:u>1?1:u; dx-=D[k*3]*u; dy-=D[k*3+1]*u; dz-=D[k*3+2]*u; double l=sqrt(dx*dx+dy*dy+dz*dz),g=r0[k]+(r1[k]-r0[k])*u-l; if(g>best){ best=g;bx=dx;by=dy;bz=dz;bl=l; } }
+      double h=best+C; if(h<=0) break; h/=bl>1e-6?bl:1e-6; x+=bx*h; y+=by*h; z+=bz*h; }
+    if(seat){ double a=seat[3]+C-(x*up[0]+y*up[1]+z*up[2]),b=seat[4]+C-(x*seat[0]+y*seat[1]+z*seat[2]); if(a>0&&b>0){ if(a<=b){ x+=a*up[0];y+=a*up[1];z+=a*up[2]; } else { x+=b*seat[0];y+=b*seat[1];z+=b*seat[2]; } } }
+    double f=up[3]+C-(x*up[0]+y*up[1]+z*up[2]); if(f>0){ x+=f*up[0];y+=f*up[1];z+=f*up[2]; } Q[i*3]=x;Q[i*3+1]=y;Q[i*3+2]=z; } }
 int draw_add(int mesh,const float* inst,int n,const float* mf){ if((int)DR.size()<=ND) DR.resize(ND+64); Draw&d=DR[ND]; d.mesh=mesh;d.inst=inst;d.n=n; memcpy(&d.m,mf,sizeof(GMat)); d.m.flags=(int)mf[0]; d.dirty=true; return ND++; }
 void draw_update(int k,const float* inst,const float* mf){ Draw&d=DR[k]; d.inst=inst; if(mf){ memcpy(&d.m,mf,sizeof(GMat)); d.m.flags=(int)mf[0]; } d.dirty=true; }
 }
