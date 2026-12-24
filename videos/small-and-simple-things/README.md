@@ -24,8 +24,8 @@ To change the moment at 1:18, find the row that covers 1:18, then the function o
 |---|---|---|---|---|
 | 0:00 | `s1a` | `sc_a` | Tree Hill | The glowing tree up close, title, a light falls |
 | 0:08 | `s1b` | `sc_a` | Tree Hill | Down through the clouds |
-| 0:12 | `s2a` | `sc_a` | Tree Hill | The girl finds the light, busy men pass |
-| 0:15 | `s2b` | `sc_a` | Tree Hill | She plants it while they look on |
+| 0:12 | `s2a` | `sc_a` | Tree Hill | The girl finds a glowing seed and picks it up, busy men pass |
+| 0:15 | `s2b` | `sc_a` | Tree Hill | She plants it with her own hands while they walk on |
 | 0:19 | `s3a` | `sc_a` | under Tree Hill | Roots spread underground |
 | 0:21 | `s3b` | `sc_a` | Tree Hill | The bare hill blooms, the young tree bursts out of the old tower |
 | 0:25 | `s4` | `sc_a` | Tree Hill | The tree grows out of the stone tower |
@@ -33,31 +33,31 @@ To change the moment at 1:18, find the row that covers 1:18, then the function o
 | 0:32 | `s5b` | `sc_b` | the girl's bedroom | Prayer beside the bed |
 | 0:36 | `s5c` | `sc_b` | over the roofs | The prayer rises over the town |
 | 0:43 | `s6a` | `sc_c` | Tree Hill | The tree bursts into light |
-| 0:45 | `s6b` | `sc_c` | Tree Hill | GREAT THINGS |
+| 0:45 | `s6b` | `sc_c` | Tree Hill | GREAT THINGS; the camera takes off through the leaves into the stars |
 | 0:50 | `s6c` | `sc_c` | eight places in the town | Eight quick acts of kindness |
 | 0:57 | `s6d` | `sc_c` | Main Street | The light flies from the hill down to the lake |
 | 1:01 | `s6e` | `sc_c` | the farm fields | The clouds break |
 | 1:05 | `s7a` | `sc_c` | Pine Wood | A traveler in the snow, lights show the way |
-| 1:09 | `s7b` | `sc_c` | the girl's door | Welcomed home |
+| 1:09 | `s7b` | `sc_c` | the girl's door | Out of the door and into each other's arms |
 | 1:12 | `s8` | `sc_d` | Main Street, then the square | A man turns back to help, and it passes on |
 | 1:27 | `s9a` | `sc_d` | long ago | A record keeper engraves the plates |
 | 1:30 | `s9b` | `sc_d` | long ago | A cabinet of three stages: the record is written, buried in the hill, read by a pioneer family |
 | 1:34 | `s10` | `sc_d` | the girl's bedroom | The giant pop-up book: her own town in paper |
-| 1:41 | `s11a` | `sc_e` | the lake | Alone in a boat, from storm to calm |
+| 1:41 | `s11a` | `sc_e` | the lake | A traveler in a boat, from storm to calm |
 | 1:51 | `s11b` | `sc_e` | the girl's garden | The garden fills with people |
 | 1:54 | `s12a` | `sc_e` | the lake | One light touches the lake |
 | 1:56 | `s12b` | `sc_e` | the lake | GREAT THINGS over the water |
 | 2:01 | `s12c` | `sc_e` | the dock | The girl lets her lantern go |
 | 2:09 | `s13` | `sc_e` | the eastern pass | Among the lanterns, up the river valley and over the crest |
 | 2:16 | `s14` | `sc_e` | the landing | The boats come home, the embrace on the dock |
-| 2:23 | `s15` | `sc_f` | the lake before the town | Small steps, rings of light |
+| 2:23 | `s15` | `sc_f` | the lake before the town | The girl hops from light to light over the water |
 | 2:36 | `s16a` | `sc_f` | Tree Hill | The crowd around the tree |
 | 2:38 | `s16b` | `sc_f` | Tree Hill | The tree inside a dewdrop |
 | 2:45 | `s17` | `sc_f` | Main Street | Color returns to the street and runs up the hill |
 | 2:52 | `s18` | `sc_f` | Tree Hill | Seven paths of people lead to the tree |
 | 2:59 | `s19` | `sc_f` | by the square | The long table |
 | 3:07 | `s21` | `sc_g` | the girl's garden | The girl, then the whole town curls up into a little planet, then the tree of light |
-| 3:40 | `s22` | `sc_g` | | The hands, then the scripture card |
+| 3:40 | `s22` | `sc_g` | | Two hands and the light between them, then the scripture card |
 
 ## Files
 

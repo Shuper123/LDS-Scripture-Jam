@@ -29,10 +29,10 @@ def s15(t):
     roll=math.pi*eio(lin(153.45,155.45,t)); cam=Cam(eye+shake(t,.05*sm(155.6,156.2,t)),tg,lerp(40,47,sm(150,153,t)),roll=roll,focus=float(np.linalg.norm(eye-np.array([0,.4,gz]))) if t<152 else float(eye[1]),ap=.030*(1-sm(149.5,152.,t))+.001,up=(0,1,-upk))
     kf_=1-sm(149.8,151.6,t); e=Env(keydir=nrm((-.4,.8,.35)),keycol=(.13*kf_,.17*kf_,.36*kf_),sky=(.020,.027,.065),gnd=(.01,.012,.026),rimcol=(.16,.20,.42),shc=(0,.4,gz),shr=4.,skyA=deepsky(),hasrefl=1,refl=.5,wdeep=(.003,.005,.014),wshal=(.006,.010,.024),wamp=.020,wscale=.8,wrefl=1.0,fogd=.0009,fogcol=(.030,.040,.095),fogsun=(.03,.04,.09),aon=512); s=Shot(cam,e,exposure=1.2+.25*grow,bloom=.55,vig=.55); TN.draw(s,TN.place('water'),t,[(0,1,9)],night=1.,lit=.26,lk=1.9,em=.16,hi=30.,mid=110.,lamplight=0,treemat=dict(lm=3.2)) # the still lake before the town: the tree shines on its hill beyond her
     st=stars(t,1100,4,400,eye=(eye[0],0,eye[2]),lo=.02,a=.9); s.parts.append(st); s.parts.append(mirror(st,.35)) if eye[1]<12 else None
-    fl=flotm(); H_=hitd(t,154.42,.35); P,q=memo('hpath',hpath); ti=151.62+q*1.82; k=eback_v((t-ti)/.22); hot=np.exp(-np.maximum(t-ti,0)/.35)*(t>ti)
+    fl=flotm(); H_=hitd(t,154.42,.35); P,q=memo('hpath',hpath); ti=151.62+q*1.82; k=eback_v((t-ti)/.24)*np.clip((t-ti)/.10,0,1); hot=np.exp(-np.maximum(t-ti,0)/.35)*(t>ti)
     M=insts(P+[0,.02,0],.95*np.maximum(k,1e-5),q*40,np.outer(.8+1.5*hot+.4*H_,(1,1,1))); s.draw(fl,M,mat(flags=TWO|NOSH,em=.40,trans=.6)); g=np.clip(k,0,1)*(.8+1.6*hot+.5*H_+.08*grow*pulse(t,.35,1)); G_=parts(P+[0,.16,0],np.outer(g,(4.6,2.6,.95)),.30); s.parts.append(G_); s.parts.append(mirror(G_,.45))
     for i,(ts,z) in enumerate(STEPS):
-        a=t-ts+.30; kk=eback(lin(0,.32,a),2.)
+        a=t-ts+.33; kk=eback(lin(0,.36,a),2.)*sm(0,.15,a)   # it opens over a few frames, never in one
         if kk<=0: continue
         ht=hitd(t,ts,.35); on_=sm(ts-.25,ts,t)*(1-(sm(STEPS[i+1][0]-.40,STEPS[i+1][0]-.10,t) if i<len(STEPS)-1 else 0)) # while she stands on a light it is low and soft, so that we see her shoes on it
         s.draw(fl,T(0,.02-.03*ht,z)@RY(i*.7)@S(max(kk,1e-4)*1.05),mat(flags=TWO|NOSH,em=.40+(.5-.3*on_)*ht,trans=.6)); o=parts(np.array([[0,lerp(.16,.06,on_),z]]),np.array([4.6,2.6,.95])*((.8*min(kk,1)+1.3*ht)*(1-.74*on_)),lerp(.32,.40,on_)); s.parts.append(o); s.parts.append(mirror(o,.45)); 
@@ -49,7 +49,7 @@ def s15(t):
     for (ts,z,sd,ob) in ((143.68,9.,-1,0),(145.49,7.4,1,1),(147.31,5.8,-1,2)):
         a=t-ts-.05; 
         if not 0<a<2.2: continue
-        kk=eback(lin(0,.35,a))*(1-sm(1.5,2.1,a)); p=np.array([sd*(.46+.06*a),.34+.40*eout(a/2.),z+.10]); m=(note_(),memo('bunI',bun_),memo('hrt',heart))[ob]; s.draw(m,T(p)@RY(-.2*sd+.5*math.sin(a*2))@S((1.25,1.35,.15)[ob]*max(kk,1e-4)),mat(em=(.015,.03,.05)[ob],rim=.5,spec=.3)); s.parts.append(part(p,np.array([.5,.28,.11])*kk,.42))
+        kk=eback(lin(0,.38,a))*sm(0,.15,a)*(1-sm(1.5,2.1,a)); p=np.array([sd*(.46+.06*a),.34+.40*eout(a/2.),z+.10]); m=(note_(),memo('bunI',bun_),memo('hrt',heart))[ob]; s.draw(m,T(p)@RY(-.2*sd+.5*math.sin(a*2))@S((1.25,1.35,.15)[ob]*max(kk,1e-4)),mat(em=(.015,.03,.05)[ob],rim=.5,spec=.3)); s.parts.append(part(p,np.array([.5,.28,.11])*kk,.42))
     g2=sm(153.4,156.2,t)
     if g2>0:
         def inh():

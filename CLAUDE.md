@@ -7,10 +7,11 @@ Read `README.md` for the layout and commands, and the README in the video's fold
 - The film is a pure function of song time. `@shot(t0,t1)` registers a scene function; it gets `t` in song seconds and returns a `Shot` (camera, light, things drawn). Never keep state between frames: motion blur calls each scene 8 times per frame, pieces render in any order, and two processes run at once.
 - Build expensive meshes inside `memo(key, fn)`.
 - Helpers to know: `sm` `lin` `eout` `eio` (easing), `pulse` `beat_t` `bar` `ev` (the song), `T RX RY RZ S` and `xfp` (transforms), `cast(name)` and `Person.draw(shot, M, pose)`, `hug`, `Walk`, `walkp`, `orb`, `dust`, `LY.line` (lyrics).
-- A pose is a dict: `lean twist hip head face wL wR` (hand targets in world space) `fL fR` (feet) `avoid` (solids to keep arms out of).
+- A pose is a dict: `lean twist hip head face wL wR` (hand targets in world space) `fL fR` (feet) `avoid` (solids to keep arms out of). **Read `engine/PEOPLE.md` before you move anyone**: all pose keys, arms, steps, hands on things, hugs and clothes.
+- What `memo` keeps must not depend on which frame came first. A function made in a loop binds the loop's variables: `def run(yf=yf):`.
 - A person or a tree is several meshes, and how many can change with the face. Use `pieces()` and `bones()` from `checks/_start.py` to find a head, a hand or a foot; never count on mesh numbers.
 - A hand that writes: `gR='write'` closes the fingers on a pen, `FG.PEN` is the point they pinch and the direction of the pen. `scribe_()` in `sc_d.py` shows how to keep its tip on the line.
-- `hug(..., soft=moments)` averages nearby moments, so a hand that slides past an arm never flicks.
+- `hug(..., soft=moments)` averages nearby moments, so a hand that slides past an arm never flicks. `Steps` plans the footprints of someone who runs or walks somewhere and stops there.
 - After a person is drawn, `P.bodyM`, `P.headM` and `P.hands` hold where they ended up. Attach lights and props to those, never to a fixed height, or they float when the person bends.
 
 ## One map for every outdoor shot ("Small and Simple Things")
@@ -29,25 +30,44 @@ Read `README.md` for the layout and commands, and the README in the video's fold
 - Preview stills first (`film.py sheet`, `checks/zoom.py` for a full-size crop). A 1080p frame takes 1 to 2 s; a full render takes hours.
 - A render process keeps the code it started with. After an edit, start a new one.
 - Redraw only the pieces a change touches, then join. Check that the frames on both sides of each join match.
-- After moving anyone, run `checks/feet.py` (feet on the ground), `popscan.py` and `runclip.py` for that shot. `handsheet.py` shows every hand in close-up, `facecover.py` finds hands that hide a face, `lyricface.py` finds sung words that cross one.
+- After moving anyone, run the checks below for that shot, then look at the worst spots they name.
 - `out/` is not in git. Commit code as soon as it works, because a cloud workspace is temporary.
+- After an edit to `engine/lumen.cpp`, `lumen.ispc` or `checks/geomq.cpp` run `./setup.sh` again: both are compiled there. A check that says `libgeomq.so` is missing needs the same.
+
+## Checks
+
+Times are seconds of the film. They take a minute or two each; four can run at once.
+
+| To find | Run |
+|---|---|
+| anything that goes through anything | `checks/clash.py 3 T0 T1 a.json`, then `checks/summ.py 8 a.json` for the list and `checks/see.py sheet.jpg 8 a.json - 12 4 400` for pictures of the worst spots |
+| stick-straight or folded arms, hands that fall short | `checks/arms.py T0 T1` |
+| anything that jumps in one frame, or pops up | `checks/popscan.py T0 T1` |
+| elbows, hands and knees that twitch | `checks/jit.py a.pkl s8:72.5-76`, then `checks/jitsum.py 2 20 a.pkl` |
+| feet off the ground | `checks/feet.py T0 T1` |
+| hands or lyrics in front of a face | `checks/facecover.py .1 T0 T1`, `checks/lyricface.py .1 T0 T1` |
+| lyrics that cross each other or go too fast | `checks/lyrfix.py`, `checks/wordtime.py` |
+| things that depend on what was drawn before | `checks/pure.py T0 T1` |
+
+To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/look.py` shows a moment from the side or from above, `checks/handsheet.py` shows every hand.
 
 ## Mistakes already made, so they need not be repeated
 
 - **Held objects facing the camera instead of the person.** A book's pages face the reader; we see its cover.
 - **Hands:** rounded shapes pushed through each other look broken. Put a hand on an object's edge or fully on one side of it, never halfway through a surface.
-- **Characters overlapping:** use `hug` and `apart` from `stage.py`, then measure with `runclip.py` and `summ.py`. Under about 25 px in an embrace is normal contact.
+- **Characters overlapping:** use `hug`, `clasp`, `cling` and `apart` from `stage.py`, then measure with `clash.py`. In an embrace, a hand or a sleeve up to about 25 px into a coat is normal contact.
+- **Arms like sticks:** the hand's target was too far away. Move the person or the thing closer; never let an arm stretch.
+- **Things that fly into a hand, or cross a gap by themselves:** whoever gives and whoever takes must both touch the thing at one moment.
+- **Feet that slide or run through a step:** `Steps` with `h=P.floor`, or `plant` for people who stand.
+- **People who float over a seat or sink into it:** `sit` and `kneel`, with `seat` and `floor` in the pose so the clothes lie on it.
+- **Drifting petals and sparks:** keep them off faces (`Shot.faces`) and round people (`petals(away=...)`).
 - **Flicker:** strobing lightning, beat flashes that jump in one frame, and lights that swell at the lens. Use `swell` and `pulse`, which rise over three frames, and fade anything near the lens with `nearfade`.
-- **Snaps:** blend poses with `mixp` when someone goes from standing to walking. `popscan.py` finds one-frame jumps of bodies, heads, hands and props; `jit.py` with `jitsum.py` also finds elbows and knees.
+- **Snaps:** blend poses with `mixp` when someone goes from standing to walking, and let things grow over three frames or more.
 - **Rings of light seen from the side** turn into a bar across the picture. Start them when the camera looks down on them.
 - **Light from below** leaves dark smudges round a nose. Add a soft `fillcol` from the camera.
 - **Surface patterns** (`BARK`, `PLASTER` and the rest) fade by size in the world. On something drawn thousands of times larger, divide `nscale` by that scale or it looks like plastic.
 - **Faces:** keep lights, petals, waving hands and lyrics off them.
 - **Lyrics:** each word lights up exactly when sung. `wordtime.py` checks reading time; run `lyrfix.py` after moving lyrics so two lines never share a spot.
-
-## Known and left alone in "Small and Simple Things"
-
-- Some elbows and knees twitch by a few pixels while people walk or run.
 
 ## Do not commit
 
