@@ -1,5 +1,5 @@
 from film import *
-from stage import hug,clear,clasp,cling,upto,Way
+from stage import hug,clear,clasp,cling,upto,Way,Steps
 from sc_a import _xfi,put_trees,put_village,eback_v,scaled,flowers5,sprout,night_sky,_nightland,CURV,_hill
 import town as TN
 # ================================================================ the great tree
@@ -204,6 +204,9 @@ def _hall():
     P+=[rbox(.40,.05,.80,.015,'#7a4a30').xf(T(L_+.26,.74,.92)),*[rbox(.05,.74,.05,.01,'#7a4a30',True).xf(T(L_+.26+a*.15,0,.92+b*.34)) for a in(-1,1) for b in(-1,1)],lathe([(0,0),(.07,0),(.05,.05),(.03,.14),(0,.15)],16,'#3f8f94').xf(T(L_+.26,.765,.72)),lathe([(.16,0),(.10,.17),(0,.17)],18,'#ffe2a0').xf(T(L_+.26,.90,.72)),lathe([(0,0),(.05,0),(.065,.09),(.04,.13),(0,.12)],14,'#d8584a').xf(T(L_+.26,.765,1.12)),*[sphere(.05,10,7,q).xf(T(L_+.26+u,.765+.20+v,1.12+w)) for u,v,w,q in((0,.03,0,'#ffd25e'),(.05,0,.04,'#ff9ab0'),(-.03,.01,.06,'#fff0f4'),(.01,.02,-.06,'#ff9ab0'))]]
     P+=[rbox(.03,.60,.48,.01,'#7a4a30').xf(T(L_+.035,1.62,1.05)),rbox(.034,.52,.40,.005,'#a8d0c8').xf(T(L_+.037,1.62,1.05)),sphere(.12,14,9,'#4f9f6a').xf(T(L_+.054,1.70,1.05)@S(.12,1,1.1)),rbox(.036,.16,.035,.004,'#7a4a30').xf(T(L_+.039,1.52,1.05)),rbox(.04,.09,1.0,.01,'#7a4a30').xf(T(x,1.72,.16)@RY(math.pi/2))]+[rbox(.26,.62,.10,.05,q,True).xf(T(x-.34+.34*j,1.08,.22)) for j,q in enumerate(('#c8483f','#3f6f94','#e0a53a'))] # a small table with a lamp and flowers, a picture of the tree, coats on their hooks
     return merge(P)
+def _porch(q):
+    """height of what one walks on in front of the door of her home, q in front of its middle: the rug in the hall, the stone step, the low slab under the snow, the ground"""
+    return .024*(1-sm(-.62,-.50,q))+.094*sm(-.24,-.15,q)*(1-sm(.42,.52,q))+.029*sm(.42,.52,q)*(1-sm(.93,1.03,q))
 def case_(): return memo('case',lambda:merge([rbox(.16,.30,.42,.03,'#8a5a38'),rbox(.165,.31,.03,.008,'#5a3820').xf(T(0,0,.12)),rbox(.165,.31,.03,.008,'#5a3820').xf(T(0,0,-.12)),tube([(0,.15,-.06),(0,.20,-.05),(0,.20,.05),(0,.15,.06)],.010,6,'#5a3820')]))
 def lampjar(): return merge([lathe([(0,0),(.075,0),(.085,.02),(.085,.17),(.065,.20),(.07,.215),(0,.215)],16,'#ffc878',em=.9)])
 @shot(65.30,bar(37)-.05,8)
@@ -223,19 +226,23 @@ def s7b(t):
     a=t-bar(37); op=eio(lin(-.02,.50,a)); cam=Cam((3.35-.16*a,1.36-.02*a,2.35-.10*a),(-.50,1.12,.02),38,focus=4.35-.18*a,ap=.035); P=DOORWAY(); e=TN.night_env(P,shc=(-.4,.8,0.),shr=7.,keycol=(.30,.37,.74),fogd=.006,fogstart=8.,fogcol=(.075,.095,.215)); s=Shot(cam,e,exposure=1.02,bloom=.42,vig=.5); TN.draw(s,P,t,[(3.3,1.4,2.3)],night=1.,lit=.24,snow=True,lk=1.1,home=False,hi=24.,mid=70.,lamplight=2)
     hd=put_home(s,P,.14,op,t); dx=hd[0]; e.light((dx,1.05,hd[2]+.55),np.array([1.,.60,.27])*2.3*op,.95,.0016,11.); e.light((dx-.35,1.5,hd[2]-.75),np.array([1.,.64,.32])*3.0*op,.6,.0,3.0); e.light(hd+np.array([.95,.95,.55]),GOLD*.50,.14,.0010,5.)
     # she is already behind the door, and only comes out once it stands open
-    om,gr=cast('oldman'),cast('gran'); k=eio(lin(.34,1.42,a)); lk=sm(1.05,1.5,a); D0=2.95; zc=hd[2]+2.02; gp=mixp({},walkp((1-k)*(D0-.5)/(4*.30*gr.k),.30,.10,.4,.02,.08*(1-k)),1-sm(.84,.99,k)); gp.update(head=(.02*lk,.30*lk,-.03*lk),sway=.016*math.sin(t*3)*lk,face='closed' if a>1.5 else 'happy')
-    H_=dict(D0=D0,o=.115,ha=.95,hb=.80,part=0.)
+    om,gr=cast('oldman'),cast('gran'); k=eio(lin(.34,1.42,a)); lk=sm(1.05,1.5,a); D0=2.95; zc=hd[2]+2.02; H_=dict(D0=D0,o=.115,ha=.95,hb=.80,part=0.); porch=lambda x,z:_porch(z-hd[2])
     def ends():
         """where the two children end up: she at his back, he at her back, both seen from the side"""
         pa,pb={},{}; A,B=hug(None,om,gr,dx-.02,zc,math.pi,1.,draw=None,**H_); SO,SG=om.solid(T(A)@RY(math.pi),dict(sway=-.18)),gr.solid(T(B),dict(sway=-.18)); rods=[c for q in (om,gr) for sd in 'LR' for c in q.arms[sd]]; f={}
         for nm,to,u in (('girl',A,(-.30,0,-.95)),('boy',B,(-.55,0,.84))): f[nm]=upto(cast(nm),dict(head=(-.18,0,0)),to,nrm(u),(SO,SG),rods),nrm(u)
-        return f,SO,SG
-    fin,SO,SG=memo(('homehug',round(dx,3),round(zc,3)),ends); PA,PB=hug(s,om,gr,dx-.02,zc,math.pi,k,pa=dict(lean=.05*lk,sway=.016*math.sin(t*3)*lk,head=(.10*lk,.22*lk,-.04*lk),face='closed' if a>1.5 else 'happy'),pb=gp,**H_)
+        return f,SO,SG,B
+    fin,SO,SG,B1=memo(('homehug',round(dx,3),round(zc,3)),ends); z1=zc-D0; gw=Steps(lambda r:np.array([B1[0],0,z1+r]),lambda r:0.,B1[2]-z1,gr.k,.32,.42,hd[2]+.12-z1,porch,start=True)
+    gp=gw.body(k*gw.L,.4,.75,.02,.08); gp.update(head=(.02*lk,.30*lk,-.03*lk),sway=gp['sway']+.016*math.sin(t*3)*lk,face='closed' if a>1.5 else 'happy',feet=lambda M,p:gw.feet(float(M[2,3]-z1),M,p,.10))
+    hug(s,om,gr,dx-.02,zc,math.pi,k,pa=dict(lean=.05*lk,sway=.016*math.sin(t*3)*lk,head=(.10*lk,.22*lk,-.04*lk),face='closed' if a>1.5 else 'happy'),pb=gp,floor=lambda x,z:gw.ground(z-z1),**H_)
     arms=[c for q in (om,gr) for sd in 'LR' for c in q.arms[sd]]
     # the children run out after her and hold on to both of them
     for nm,t0,t1,Q,SQ,h in (('girl',.66,2.10,om,SO,.60),('boy',1.02,2.24,gr,SG,.60)):
-        K_=cast(nm); (F,u),z0=fin[nm],hd[2]; W_=[(dx+(.36 if nm=='girl' else -.36),0,z0-1.35),(dx+.06,0,z0+.05)]+([(dx+.72,0,zc-.78),(dx+.86,0,zc+.10)] if nm=='girl' else [(dx+.42,0,zc-1.05)])+[F]; w=Way(W_); r=eio(lin(t0,t1,a))*w.L; bl=sm(.80,1.,r/w.L); yf=math.atan2(u[0],u[2]); yaw=w.yaw(r); yaw+=((yf-yaw+math.pi)%TAU-math.pi)*bl; m=1-bl
-        p=walkp(r/(4*.34*K_.k),.34*m,.10*m,.55*m,.02*m,.12*m,flex=.65+.8*m); p.update(head=(-.20*bl,0,.04),face='happy' if a<t1+.35 else 'closed'); M=T(w.at(r))@RY(yaw); hg=sm(t1-.16,t1+.30,a)
+        K_=cast(nm); (F,u),z0=fin[nm],hd[2]; yf=math.atan2(u[0],u[2])
+        def run():
+            w=Way([(dx+(.36 if nm=='girl' else -.36),0,z0-1.35),(dx+.06,0,z0+.05)]+([(dx+.72,0,zc-.78),(dx+.86,0,zc+.10)] if nm=='girl' else [(dx+.42,0,zc-1.05)])+[F]); yaw=lambda r:(lambda y:y+((yf-y+math.pi)%TAU-math.pi)*sm(.80,1.,r/w.L))(w.yaw(r))
+            return Steps(w.at,yaw,w.L,K_.k,.34,.33,next(r for r in np.linspace(0,w.L,400) if w.at(r)[2]>z0+.12),porch)
+        w=memo(('homerun',nm,round(dx,3)),run); r=eio(lin(t0,t1,a))*w.L; bl=sm(.80,1.,r/w.L); p=w.body(r); p.update(face='happy' if a<t1+.35 else 'closed'); p['head']=(p['head'][0]-.20*bl,p['head'][1],p['head'][2]+.04); M=T(w.at(r)+np.array([0,w.ground(r),0]))@RY(w.yaw(r)); w.feet(r,M,p); hg=sm(t1-.16,t1+.30,a)
         if hg>0: cling(K_,M,p,Q,SQ,h,hg); p['avoid']=(SO,SG)+tuple(arms)
         K_.draw(s,M,p)
     s.draw(case_(),T(dx+.33,.17,zc+.98)@RY(.5),CL); orb(s,(dx,1.98+.04*math.sin(t*3),zc-.24),.5*lk+.001,.022,.003,3.); snowfall(s,t,340,((-5,-.2,-5),(5,5,4.2))); s.ly=lambda L_,t:L_.line(19,t,960,160,70,out=71.9); return s

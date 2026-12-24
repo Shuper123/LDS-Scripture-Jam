@@ -5,7 +5,7 @@ from sc_b import room_env,put_room,outside,POT
 from sc_c import heart,lampjar
 import town as TN, rooms as RM
 from stage import Way,cruise,stops,inhand,palmto,clasp
-from people import kneel,sit,perch,Box,_rot
+from people import onknees,kneel,sit,perch,Box,_rot
 SITF=dict(hip=-.475,hL=(.17,.72,.27),hR=(-.17,.72,.27),fL=(.11,-.005,.46),fR=(-.11,-.005,.46),kL=(.1,1.,.2),kR=(-.1,1.,.2),tL=-1.1,tR=-1.1) # sitting on the floor, legs out in front
 class Walk:
     """waypoints (t,x): position, walked distance, facing, how much it is moving"""
@@ -75,19 +75,21 @@ def s8(t):
     stand=dict(IDLE,hL=(.21,.84,.28),hR=(-.21,.84,.28),face='sad'); bow=dip(74.05,74.98,76.78,77.06); low=dict(IDLE,**kneel(gr,1.7,leg=(.42,.185))); low.update(lean=.30+.40*bow-.26*up1,head=(.30-.34*bow-.42*sm(76.15,76.4,t)*(1-sm(76.5,76.7,t))-.40*up1,.22*sm(76.1,76.4,t)*(1-sm(76.5,76.7,t))+.10*up1,0),hL=(.11,.46,.23),hR=(-.11,.46,.23),face='sad' if t<76.4 else 'smile')
     p=mixp(dict(stand,face='happy') if t>78.6 else stand,low,kn)
     if t>ga: p=mixp(dict(stand,face='happy'),walkp(stride('gran',gd),.25,.09,.15,.02,.05,face='happy'),gm)
+    if 0<kn: onknees(gr,gM,p,kn)
     giv=sm(81.5,81.9,t)*(1-sm(82.25,82.7,t)); p['lean']=p.get('lean',0.)+.20*giv
     if giv>0: p['head']=(.16*giv,-.05*giv,0)
     slot=lambda i,h=0.:xfp(BM,SLOTS[i]+np.array([0,h,0])); reach_=lambda c,y:palmto(gr,c,face_(y)+.35*dn,dn,OR); side=lambda x:xfp(BM,(x*.206,.25,.0)); bd=xfd(BM,(0,.35,1.)); GIVE=on(6.41,Z+.25,.83)
     take=lambda a,i,g='cup':(a,a+.10,reach_(lie[i],y0),f0+.35*dn,dn,g,.05); drop=lambda a,i:(a,a+.10,reach_(slot(i,.115),y0),f0+.35*dn,dn,'cup',.10); rest=lambda a,b:(a,b,None,None,None,'relax',.04)
     stops(gr,gM,p,'R',t,[rest(0,73.62),take(74.0,0),drop(74.62,0),rest(75.1,76.42),take(76.72,1),drop(77.14,1),rest(77.52,78.30),(78.62,81.28,side(-1),bd,xfd(BM,(1.,0,0)),'lay',.03),(81.55,81.64,palmto(gr,slot(3),bd-1.1*up_,-up_,OR),bd-1.1*up_,dn,'cup',.14),(81.94,82.10,palmto(gr,GIVE,(1.,-.1,.1),dn,OR),(1.,-.1,.1),dn,'cup',.09),(82.62,999.,side(-1),bd,xfd(BM,(1.,0,0)),'lay',.10)])
     stops(gr,gM,p,'L',t,[rest(0,74.55),take(74.92,2),drop(75.5,2),rest(76.0,76.72),take(77.02,4),drop(77.44,4),rest(77.80,78.30),(78.60,81.35,side(1),bd,xfd(BM,(-1.,0,0)),'lay',.03),(81.48,81.50,xfp(BM,(.250,-.03,-.02)),xfd(BM,(-.3,-.2,1.)),xfd(BM,(-1.,.8,0)),'lay',.0),(81.64,82.35,xfp(BM,(.10,-.024,-.02)),xfd(BM,(-.75,0,.65)),up_,'lay',.0),(82.50,82.52,xfp(BM,(.250,-.03,-.02)),xfd(BM,(-.3,-.2,1.)),xfd(BM,(-1.,.8,0)),'lay',.0),(82.70,999.,side(1),bd,xfd(BM,(-1.,0,0)),'lay',.0)])
-    if t>78.45: p['avoid']=(Box(BM@T(0,.18,0),(.18,.18,.125)),)
+    if t>78.32: q_=sm(78.32,78.60,t); p['avoid']=(Box(BM@T(0,.18*q_,0),(.18*q_,.18*q_,.125*q_)),)
     gr.draw(s,gM,p); s.draw(bag(),BM,CL)
     # --- the man: hurries past behind her, slows, turns back, helps
     mn=cast('man'); w1=memo('s8man',lambda:Way([(-4.1,0,Z-.20),(-2.,0,Z-.20),(-.7,0,Z-.22),(.9,0,Z-.68),(2.,0,Z-.74),(3.12,0,Z-.66)])); w2=memo('s8man2',lambda:Way([(3.12,0,Z-.66),(3.06,0,Z-.20),Mm0])); u1,u2=lin(71.6,75.6,t),lin(76.38,77.18,t); d1,d2=w1.L*cruise(u1,.10),w2.L*cruise(u2,.2); md=d1+d2; mm=min(sm(0,.16,t-71.6),sm(0,.16,75.6-t)) if t<76 else min(sm(0,.16,t-76.38),sm(0,.16,77.18-t))
     mp=w1.at(d1) if t<76.2 else w2.at(d2); look=sm(75.0,75.45,t)*(1-sm(75.8,76.2,t)); km=sm(77.12,77.60,t)*(1-sm(78.62,79.08,t)); my=lerp(lerp(lerp(w1.yaw(d1),-.30,eio(lin(75.75,76.35,t))),ym,sm(76.85,77.3,t)),math.pi/2-.3,sm(79.0,79.4,t)); mM=T(mp[0],fy(mp[0],mp[2]),mp[2])@RY(my)
     fc='open' if t<75.6 else 'wow' if t<76.25 else 'happy' if t>79. else 'smile'; rs=dict(IDLE,face=fc,head=(-.02,-.95*look,0)); mbow=sm(77.5,77.78,t)*(1-.60*sm(77.90,78.12,t))*(1-sm(78.30,78.55,t)); lw=dict(IDLE,**kneel(mn,1.7)); lw.update(lean=.12+.56*mbow,head=(.10-.40*mbow,-.05,0),face=fc,hL=(.13,.56,.24),hR=(-.13,.56,.24)); w=walkp(stride('man',md),.27,.10,.45,.028,.07,face=fc); w['head']=(-.03,-1.0*look,0); p=mixp(mixp(rs,lw,km),w,mm)
     mt=lambda c:palmto(mn,c,fm+.35*dn,dn,OR); mtake=lambda a,i:(a,a+.10,mt(lie[i]),fm+.35*dn,dn,'cup',.05); mdrop=lambda a,i:(a,a+.12,mt(slot(i,.115)),fm+.35*dn,dn,'cup',.20)
+    if 0<km: onknees(mn,mM,p,km)
     stops(mn,mM,p,'L',t,[rest(0,77.42),mtake(77.80,3),mdrop(78.30,3),(78.52,78.53,mt(slot(3,.20))+.12*(-fm),fm+.2*dn,dn,'relax',.0),rest(78.80,999.)]); stops(mn,mM,p,'R',t,[rest(0,77.42),mtake(77.78,5),mdrop(78.22,5),(78.46,78.47,mt(slot(5,.20))+.12*(-fm),fm+.2*dn,dn,'relax',.0),rest(78.74,999.)])
     if t>79.9: wv=sm(80.25,80.65,t); a=.32*math.sin(t*8.5)*wv; p.update(head=(-.05*wv,.1*wv,0)); f_=mM[:3,2]; l_=mM[:3,0]; stops(mn,mM,p,'L',t,[rest(0,80.2),(80.65,999.,xfp(mM,(.36+.05*math.sin(t*8.5),1.27,.17)),up_+l_*a,f_,'open',.0)])
     mn.draw(s,mM,p); mh=chest(mn,.95,.30); ks=sm(75.3,76.1,t); glow(mh,ks*(1-.55*sm(79.0,79.6,t)))
@@ -131,7 +133,7 @@ def s8(t):
     if tk>0: Bx[1]=T(b1[:3,3]*(1-tk)+lp[:3,3]*tk+up_*.12*math.sin(math.pi*tk))@RY(lerp(a0,a1,tk))
     kf=xfd(lM,(0,-.12,1.)); tf=face_(yw+p['twist'])
     for sd,x in (('L',-1),('R',1)): stops(ol,lM,p,sd,t,[(0,85.72,xfp(lM@S(ol.k),(-x*.105,.755,.245)),kf,-up_,'lay',.0),(86.10,999.,xfp(Bx[1],(x*.198,.10,-.02)),tf+.1*up_,xfd(Bx[1],(-x,0,0)),'lay',.06)])
-    if t>85.95: p['avoid']=(Box(Bx[1]@T(0,.111,0),(.168,.111,.137)),)
+    if t>85.70: q_=sm(85.70,86.02,t); p['avoid']=(Box(Bx[1]@T(0,.111*q_,0),(.168*q_,.111*q_,.137*q_)),)
     ol.draw(s,lM,p)
     for k,c in enumerate(('#c89a68','#d8b078','#b88a5a')): s.draw(box_(c),Bx[k]@S(BS),CL)
     oh=chest(mo,.95,.26); j3=lin(84.15,84.5,t); 

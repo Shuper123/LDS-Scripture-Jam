@@ -5,7 +5,7 @@ from stage import apart,scatter,cKDTree
 from sc_e import water,flotm,traveler,traveler2,father,lanm
 from sc_d import mixp,IDLE,palms,pates
 from people import sit,perch,kneel,Box,plant
-from stage import inhand,palmto,stops
+from stage import inhand,palmto,stops,Steps
 import town as TN
 def mirror(P,k=.5): q=P.copy(); q[:,1]*=-1; q[:,3:6]*=k; q[:,8]=1; return q
 def kv(t,pts): return np.array(spline(t,[(a,np.array(b,float)) for a,b in pts]),float)
@@ -42,7 +42,8 @@ def s15(t):
     if t>153.45: [e.rings.append((0,-4.6,1+9*(t-b),.25*math.exp(-(t-b)),.4,.7*math.exp(-(t-b)*1.1))) for b in (153.51,154.42,155.35) if t>b]
     e.rings=e.rings[-14:]; lk=sm(149.6,151.,t); dip=-.03*max([hitd(t,ts,.35) for ts,_ in STEPS]+[0])*(gy<.02)
     # she hops from light to light like over stones in a brook: knees bend, arms go back, she leaps with one leg first, lands softly and finds her balance
-    i=min(sum(t>ts+.40 for ts,_ in STEPS),len(STEPS)-1); ts=STEPS[i][0]; w=t-ts; x=(1,-1)[i%2]; cr=sm(-.70,-.50,w)*(1-sm(-.46,-.36,w)); fly=4*u*(1-u) if 0<u<1 else 0.; ld=sm(-.03,.05,w)*(1-sm(.08,.40,w)); air=sm(-.48,-.32,w)*(1-sm(.02,.36,w)); bal=.05*math.sin(w*11)*ld; g_=1-cr-air
+    i=min(sum(t>ts+.05 for ts,_ in STEPS),len(STEPS)-1); x=(1,-1)[i%2]; fly=4*u*(1-u) if 0<u<1 else 0.; W_=[t-ts for ts,_ in STEPS]; soft=lambda w: sm(-.03,.05,w)*(1-sm(.08,.40,w))   # where the hops follow each other quickly, one landing goes over into the next crouch
+    cr=sum(sm(-.70,-.50,w)*(1-sm(-.46,-.36,w)) for w in W_); ld=sum(soft(w) for w in W_); air=sum(sm(-.48,-.32,w)*(1-sm(.02,.36,w)) for w in W_); bal=.05*sum(math.sin(w*11)*soft(w) for w in W_); n_=max(cr+air,1.); cr,air=cr/n_,air/n_; g_=1-cr-air
     arm=lambda sd: tuple(np.array(IDLE['h'+('L' if sd>0 else 'R')])*g_+np.array([sd*.24,.66,-.10])*cr+np.array([sd*.43,1.00-.14*ld+sd*bal,.08])*air)
     cast('girl').draw(s,T(0,.168+gy+dip,gz)@RY(math.pi+(.55-.45*lk)),dict(IDLE,hip=-.09*cr-.085*ld,head=(.34-.60*lk-.10*cr,-.20*(1-lk),.05*math.sin(t*1.3)),face='open' if t<146 else 'smile' if t<150.8 else 'wow',lean=.05+.12*cr+.07*fly+.06*ld,sway=.5*bal,hL=arm(1),hR=arm(-1),gL='open' if air>.5 else 'relax',gR='open' if air>.5 else 'relax',fL=(.10,.05*fly,(.21 if x>0 else -.21)*fly),fR=(-.10,.05*fly,(-.21 if x>0 else .21)*fly),tL=(-.2 if x>0 else .6)*fly,tR=(.6 if x>0 else -.2)*fly))
     for (ts,z,sd,ob) in ((143.68,9.,-1,0),(145.49,7.4,1,1),(147.31,5.8,-1,2)):
@@ -270,7 +271,7 @@ def s19(t):
     for i,(nm,z) in enumerate((('oldman',1.80),('dad',.95),('gran',.10),('boy',-.75),('man',-1.60),('girl',-2.66),('father',-4.05),('mom',-5.0),('scribe',-5.83),('teen',-6.70))): guest(nm,-1,z,i)
     for i,(nm,z) in enumerate((('pio',-4.15),('wise',-5.02),('wise2',-6.10),('kid2',-7.0))): guest(nm,1,z,i+20)
     # the traveler comes in through the gap and stands among them, a hand on his father's shoulder and one on the girl's
-    u=eio(lin(180.7,182.40,t)); x=lerp(-4.3,-1.02,u); so=traveler2(); M=T(x,P_.floor(x,SEAT),SEAT)@RY(math.pi/2); lk=lerp(.36,-.55,sm(183.45,184.15,t))*sm(182.2,182.7,t); p=mixp(dict(IDLE,lean=.03),walkp((x+4.3)/(4*.28),.28,.10,.55,.03,.05),1-sm(.88,1.,u)); p.update(legs=1,floor=M[1,3],face='smile' if t<182.2 else 'happy',head=(-.04+.12*abs(lk),lk,.05*math.sin(t*3)),twist=.2*lk); plant(p,M,so.k,P_.floor); (fa,Mf,pf),(gi,Mg,pg)=posed['father'],posed['girl']; p['avoid']=[fa.solid(Mf,pf),gi.solid(Mg,pg)]; B=fa.bodyM; a=fa.arms['R'][0]; n=nrm(B[:3,0]-a.d*(a.d@B[:3,0])/a.l2); f=np.cross(n,nrm(a.d))   # n: from his palm into the sleeve, f: his fingers go round it
+    r=3.28*eio(lin(180.7,182.40,t)); x=r-4.3; so=traveler2(); W=Steps(lambda r:np.array([r-4.3,0,SEAT]),lambda r:math.pi/2,3.28,so.k,.30,.46,.2,P_.floor); M=T(x,W.ground(r),SEAT)@RY(math.pi/2); lk=lerp(.36,-.55,sm(183.45,184.15,t))*sm(182.2,182.7,t); p=W.body(r,.55,.65,.03,.05); p.update(lean=p['lean']+.03,legs=1,floor=M[1,3],face='smile' if t<182.2 else 'happy',head=(-.04+.12*abs(lk),lk,.05*math.sin(t*3)),twist=p['twist']+.2*lk); W.feet(r,M,p,.10); (fa,Mf,pf),(gi,Mg,pg)=posed['father'],posed['girl']; p['avoid']=[fa.solid(Mf,pf),gi.solid(Mg,pg)]; B=fa.bodyM; a=fa.arms['R'][0]; n=nrm(B[:3,0]-a.d*(a.d@B[:3,0])/a.l2); f=np.cross(n,nrm(a.d))   # n: from his palm into the sleeve, f: his fingers go round it
     stops(so,M,p,'L',t,[(-9,182.36,None,None,None,'relax',0.),(182.86,1e4,a.a+.34*a.d-n*(a.r+.036),f*(1 if f[0]>0 else -1),n,'cup',.10)])
     B=gi.bodyM; stops(so,M,p,'R',t,[(-9,182.36,None,None,None,'relax',0.),(182.90,1e4,xfp(B,(.02,.90,-.265)),-B[:3,0]+.25*B[:3,1],B[:3,2],'lay',.05)])
     so.draw(s,M,p); orb(s,(-1.0,1.98+.05*math.sin(t*3),SEAT+.02),.5*sm(182.9,183.1,t)*(1-dk)+.5*hitd(t,182.98,.3)*(t>182.98)+1e-4,.020,.002,3.)
