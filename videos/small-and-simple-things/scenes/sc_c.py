@@ -242,7 +242,7 @@ def s7b(t):
     # the children run out after her and hold on to both of them
     for nm,t0,t1,Q,SQ,h in (('girl',.66,2.10,om,SO,.60),('boy',1.02,2.24,gr,SG,.60)):
         K_=cast(nm); (F,u),z0=fin[nm],hd[2]; yf=math.atan2(u[0],u[2])
-        def run():
+        def run(yf=yf):   # yf: kept as it is now, the loop goes on to the next child
             w=Way([(dx+(.36 if nm=='girl' else -.36),0,z0-1.35),(dx+.06,0,z0+.05)]+([(dx+.72,0,zc-.78),(dx+.86,0,zc+.10)] if nm=='girl' else [(dx+.42,0,zc-1.05)])+[F]); yaw=lambda r:(lambda y:y+((yf-y+math.pi)%TAU-math.pi)*sm(.80,1.,r/w.L))(w.yaw(r))
             return Steps(w.at,yaw,w.L,K_.k,.34,.33,next(r for r in np.linspace(0,w.L,400) if w.at(r)[2]>z0+.12),porch)
         w=memo(('homerun',nm,round(dx,3)),run); r=eio(lin(t0,t1,a))*w.L; bl=sm(.80,1.,r/w.L); p=w.body(r); p.update(face='happy' if a<t1+.35 else 'closed'); p['head']=(p['head'][0]-.20*bl,p['head'][1],p['head'][2]+.04); M=T(w.at(r)+np.array([0,w.ground(r),0]))@RY(w.yaw(r)); w.feet(r,M,p); hg=sm(t1-.16,t1+.30,a)
