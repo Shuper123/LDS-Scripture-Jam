@@ -41,6 +41,11 @@ class EndCard:
         a = s.t0 + s.fade * .75 + i * .9
         return _sm(a, a + 1.3, t)
 
+    @property
+    def still(s):
+        """the second from which nothing on the page moves any more"""
+        return s.t0 + max(s.fade, s.fade * .75 + len(s.verses) * .9 + 1.3)
+
     # ---------------------------------------------------------------- the page
     def background(s):
         """warm gold, a touch lighter in the middle, with a faint still paper grain (the same every frame, so it never crawls)"""

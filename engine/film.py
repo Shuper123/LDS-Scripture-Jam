@@ -183,8 +183,13 @@ def sheet(ts,out,w=640,cols=3,sub=5,lab=True):
         ims.append(im)
     while len(ims)%cols: ims.append(np.zeros_like(ims[0]))
     cv2.imwrite(out,np.vstack([np.hstack(ims[i:i+cols]) for i in range(0,len(ims),cols)])); print('sheet',out,f'{(time.time()-tt)/len(ts):.2f}s/frame')
+STILL=math.ceil(video_t(CARD.still)*FPS) if CARD else NFRAMES   # the first frame of the finished scripture page: from here to the end the picture stands still
+def ranges(n=113):
+    """the film cut into pieces of n frames; the page that stands still is one long piece"""
+    e=STILL//n*n; return [(a,a+n) for a in range(0,e,n)]+[(a,NFRAMES) for a in (e,) if e<NFRAMES]
 def clip(f0,f1,out,w=1920,sub=None,crf=14,preset='veryfast'):
-    R=Renderer(w,w*9//16); tmp=out[:-4]+'.part.mp4'; p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{w*9//16}','-r',str(FPS),'-i','-','-c:v','libx264','-preset',preset,'-crf',str(crf),*(['-maxrate','32M','-bufsize','64M'] if w>=1920 else []),'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60',tmp],stdin=subprocess.PIPE); t0=time.time()
+    # a key frame every 2 s, but none while the page stands still: there each one would show as a tiny pulse
+    R=Renderer(w,w*9//16); tmp=out[:-4]+'.part.mp4'; p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{w}x{w*9//16}','-r',str(FPS),'-i','-','-c:v','libx264','-preset',preset,'-crf',str(crf),*(['-maxrate','32M','-bufsize','64M'] if w>=1920 else []),'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','9999','-force_key_frames',','.join(f'{(f-f0)/FPS:.4f}' for f in range(f0,f1,60) if f==f0 or f<STILL),tmp],stdin=subprocess.PIPE); t0=time.time()
     for f in range(f0,f1):
         v=f/FPS; p.stdin.write(frame(R,film_t(v),sub,rate=film_rate(v)).tobytes())   # frames count in video time
         if (f-f0)%60==0: print(f'{f} ({f/FPS:.1f}s) {f-f0}/{f1-f0} {(time.time()-t0)/(f-f0+1):.2f}s/f',flush=True)

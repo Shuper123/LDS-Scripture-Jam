@@ -4,7 +4,7 @@ import film; from film import *
 load(MODS); D=f'{OUTDIR}/pieces'; P=113; Q=[]
 for q in A:
     if '_' in q: Q.append(tuple(map(int,q.split('_'))))
-    else: a,b=q.split('-'); a=float(a); b=NFRAMES/FPS if b=='end' else float(b); Q+=[(i,min(i+P,NFRAMES)) for i in range(0,NFRAMES,P) if i<b*FPS and i+P>a*FPS]   # 'end' for b means to the last frame
+    else: a,b=q.split('-'); a=float(a); b=NFRAMES/FPS if b=='end' else float(b); Q+=[(i,j) for i,j in ranges(P) if i<b*FPS and j>a*FPS]   # 'end' for b means to the last frame
 Q=list(dict.fromkeys(Q)); print('pieces',Q,flush=True); [os.makedirs(f'{D}/{x}',exist_ok=True) for x in ('new','previous')]
 for a,b in Q:
     n=f's{a:05d}_{b:05d}.mp4'; t=time.time(); clip(a,b,f'{D}/new/{n}',1920,None,18,'medium')
