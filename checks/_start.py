@@ -15,3 +15,8 @@ def names():
         if isinstance(v,people.Person): d[id(v)]=k if isinstance(k,str) else '_'.join(map(str,k))
         if isinstance(v,dict): d.update({id(q):n for n,q in v.items() if isinstance(q,people.Person)})
     return d
+PN=['body','head','upperarmL','forearmL','handL','upperarmR','forearmR','handR','thighL','shinL','shoeL','thighR','shinR','shoeR']
+def pieces(P,pr,p):
+    """what Person.parts drew, by body part: [(name, [parts])] in the order of PN. The body and the head are several meshes, and how many depends on the clothes and on the face"""
+    a=len(P.body()); b=a+len(P.head(p.get('face','open'))); return list(zip(PN,[pr[:a],pr[a:b],*[[x] for x in pr[b:]]]))
+def bones(P,pr,p): """one matrix per body part, in the order of PN"""; return [x[0][1] for _,x in pieces(P,pr,p)]

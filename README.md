@@ -4,17 +4,17 @@ Animated lyric videos for scripture songs, drawn entirely in code. Every frame c
 
 | Video | Scripture | Length |
 |---|---|---|
-| [Small and Simple Things](videos/small-and-simple-things) | Alma 37:6-8 | 3:46 |
+| [Small and Simple Things](videos/small-and-simple-things) | Alma 37:6-8 | 4:11 |
 
 ## What is where
 
 | Folder | Holds |
 |---|---|
-| `engine/` | shared by every video: the renderer (`lumen`), shapes (`geo`), houses, trees and props (`world`), the characters (`people`, `stage`, `hands`), and song timing, lyrics and rendering (`film`) |
+| `engine/` | shared by every video: the renderer (`lumen`), shapes (`geo`, `sculpt`), houses, trees and props (`village`, `treewood`, `landmarks`, `world`), the characters (`figure`, `people`, `stage`, `hands`), and song timing, lyrics and rendering (`film`) |
 | `videos/<name>/` | one video: `scenes/`, `song.json` (timing), `video.json` (title, audio file, gold words, the closing scripture card), `audio/`, `assets/` |
 | `videos/_starter/` | the smallest possible scene, to copy for a new video |
 | `render/` | draw the film in pieces, redo changed pieces, join them with the song |
-| `checks/` | tools that measure clipping, jumps, flicker, lyric timing and audio sync |
+| `checks/` | tools that measure clipping, jumps, flicker, feet on the ground, lyric timing and audio sync |
 
 Songs and finished videos are not in git. GitHub refuses files over 100 MB, and a finished video is about 200 MB. Put the song at `videos/<name>/audio/song.m4a` before joining.
 

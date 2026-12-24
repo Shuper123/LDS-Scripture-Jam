@@ -14,7 +14,7 @@ struct Draw{ int mesh; const float* inst; int n; GMat m; int vb0; int tb0; vecto
 static vector<Draw> DR; static int ND=0;
 static Buf<float> wx,wy,wz,ox,oy,oz,emv,sx,sy,rw; static Buf<u32> nrm,col,tri,surv,clipl; static Buf<uint16_t> tmat;
 static size_t NV=0,NT=0; static int W=0,H=0;
-static Buf<float> pac,acc,sub,zb,rz,refl,kmap,amap,coc,tmpb,bl; static Buf<u32> vb,rvb;
+static Buf<float> pac,acc,sub,psub,zb,rz,refl,kmap,amap,coc,tmpb,bl; static bool havep=false; static int subn=0; static Buf<u32> vb,rvb;
 static const GMat* LM=0;
 static float* SKY[2]={0,0}; static int SKN=0; static vector<float> skbuf[8]; static int skn[8];
 extern "C" {
@@ -25,7 +25,7 @@ int mesh_new(const float* v,int nv,const u32* idx,int nt,const float* cen){ Mesh
 void mesh_update(int id,const float* v){ Mesh*m=MESH[id]; for(int k=0;k<12;k++) for(int i=0;i<m->nv;i++) m->a[(size_t)k*m->nv+i]=v[i*12+k]; }
 void mesh_free(int id){ if(MESH[id]){ MESH[id]->a.clear();MESH[id]->a.shrink_to_fit();MESH[id]->idx.clear();MESH[id]->idx.shrink_to_fit();MESH[id]->nv=MESH[id]->nt=0; } }
 void sky_set(int slot,const float* d,int N){ skbuf[slot].assign(d,d+(size_t)N*N*6); skn[slot]=N; }
-void frame_begin(int w,int h){ W=w;H=h; ND=0; size_t P=(size_t)W*H; acc.need(P*3+64); fillf(acc.p,P*3,0.f); pac.need(P*3+64); fillf(pac.p,P*3,0.f); coc.need(P+64); fillf(coc.p,P,0.f); sub.need(P*3+64); zb.need(P+64); vb.need(P+64); }
+void frame_begin(int w,int h){ W=w;H=h; ND=0; size_t P=(size_t)W*H; acc.need(P*3+64); fillf(acc.p,P*3,0.f); pac.need(P*3+64); fillf(pac.p,P*3,0.f); coc.need(P+64); fillf(coc.p,P,0.f); sub.need(P*3+64); psub.need(P*3+64); havep=false; subn=0; zb.need(P+64); vb.need(P+64); }
 void draws_reset(){ ND=0; }
 int draw_add(int mesh,const float* inst,int n,const float* mf){ if((int)DR.size()<=ND) DR.resize(ND+64); Draw&d=DR[ND]; d.mesh=mesh;d.inst=inst;d.n=n; memcpy(&d.m,mf,sizeof(GMat)); d.m.flags=(int)mf[0]; d.dirty=true; return ND++; }
 void draw_update(int k,const float* inst,const float* mf){ Draw&d=DR[k]; d.inst=inst; if(mf){ memcpy(&d.m,mf,sizeof(GMat)); d.m.flags=(int)mf[0]; } d.dirty=true; }
@@ -38,13 +38,16 @@ static void add_clipped(Mesh*m,u32 base,int k,const GView&v,size_t&nv,size_t&nt,
       float x=wx.p[q]-v.eye[0],y=wy.p[q]-v.eye[1],z=wz.p[q]-v.eye[2]; float ca=x*v.R[0]+y*v.R[1]+z*v.R[2],cb=x*v.U[0]+y*v.U[1]+z*v.U[2],cc=x*v.F[0]+y*v.F[1]+z*v.F[2]; float w=1.f/cc; sx.p[q]=v.cx+ca*w*v.f+v.lensx; sy.p[q]=v.cy-cb*w*v.f-v.lensy; rw.p[q]=w; if(np<4) poly[np++]=(u32)q; } }
   for(int i=1;i+1<np;i++){ tri.need((nt+1)*3+64); tmat.need(nt+64); tri.p[nt*3]=poly[0];tri.p[nt*3+1]=poly[i];tri.p[nt*3+2]=poly[i+1]; tmat.p[nt]=(uint16_t)mi; nt++; } }
 static const u32 IDENT3[3]={0,1,2};
+static float bendc(const GEnv&e,float&X,float&Y,float&Z){ // the same curling as bendp() in lumen.ispc, for the middle of a whole object; returns how much bigger it may look
+  float k=e.bend[0],x=X-e.bend[1],y=Y-e.bend[2],z=Z-e.bend[3],r=sqrtf(x*x+z*z)+1e-6f,th=std::min(r*k,3.10f),h=y*std::min(std::max((3.10f-r*k)*3.f,0.f),1.f),q=(1.f/k+h)*sinf(th)/r; X=e.bend[1]+x*q; Z=e.bend[3]+z*q; Y=e.bend[2]+h*cosf(th)-(1.f-cosf(th))/k; return 1.f+std::max(h,0.f)*k; }
 static void render_view(const GView&v,const GEnv&e,const GShadow&ks,const GShadow&as,float* Z,u32* V,float* out,int pass,float* rf,int rWw,int rHh,vector<GMat>&mats){ size_t P=(size_t)v.W*v.H; fillf(Z,P,0.f); memset(V,0,P*4); size_t nv=NV,nt=NT;
   sx.need(NV+64);sy.need(NV+64);rw.need(NV+64); project((int)NV,wx.p,wy.p,wz.p,v,sx.p,sy.p,rw.p);
   for(int k=0;k<ND;k++){ Draw&d=DR[k]; int fl=d.m.flags; if(pass==0&&(fl&4)) continue; if(pass==1&&(fl&(8|16))) continue; Mesh*m=MESH[d.mesh]; surv.need(m->nt+64);clipl.need(m->nt+64);
-    for(int q=0;q<d.nvis;q++){ u32 base=d.vb0+q*m->nv; int nc=0; int cull=(fl&1)?0:((pass==1)?-1:1); int ns=tri_setup(m->idx.data(),base,m->nt,sx.p,sy.p,rw.p,v.W,v.H,cull,surv.p,clipl.p,nc);
+    for(int q=0;q<d.nvis;q++){ u32 base=d.vb0+q*m->nv; int nc=0; int cull=(fl&1)?0:1; int ns=tri_setup(m->idx.data(),base,m->nt,sx.p,sy.p,rw.p,v.W,v.H,cull,surv.p,clipl.p,nc);
+      if(pass==1&&ns){ int k2=0; for(int i=0;i<ns;i++){ const u32*t=m->idx.data()+(size_t)surv.p[i]*3; if(std::max(wy.p[t[0]+base],std::max(wy.p[t[1]+base],wy.p[t[2]+base]))>e.watery) surv.p[k2++]=surv.p[i]; } ns=k2; }   // the mirror picture shows nothing that lies under water
       if(ns) raster(m->idx.data(),base,surv.p,ns,sx.p,sy.p,rw.p,v.W,v.H,Z,V,(u32)(d.tb0+q*m->nt)+1,true);
       if(nc){ for(int i=0;i<nc;i++){ size_t t0=nt; add_clipped(m,base,clipl.p[i],v,nv,nt,k); for(size_t t=t0;t<nt;t++){ u32 one=0; raster(tri.p+t*3,0,&one,1,sx.p,sy.p,rw.p,v.W,v.H,Z,V,(u32)t+1,true); } } } } }
-  shade(v,e,ks,kmap.p,as,amap.p,V,Z,tri.p,tmat.p,mats.data(),sx.p,sy.p,rw.p,nrm.p,col.p,emv.p,ox.p,oy.p,oz.p,SKY[0],SKY[1],SKN,rf,rWw,rHh,out); }
+  shade(v,e,ks,kmap.p,as,amap.p,V,Z,tri.p,tmat.p,mats.data(),sx.p,sy.p,rw.p,nrm.p,col.p,emv.p,ox.p,oy.p,oz.p,SKY[0],SKY[1],SKN,rf,rWw,rHh,psub.p,havep&&pass==0,subn,out); }
 static void render_shadow(const GShadow&s,float* M){ size_t P=(size_t)s.N*s.N; fillf(M,P,0.f); static Buf<float> a,b,c; a.need(NV+64);b.need(NV+64);c.need(NV+64); project_sh((int)NV,wx.p,wy.p,wz.p,s,a.p,b.p,c.p);
   for(int k=0;k<ND;k++){ Draw&d=DR[k]; if(d.m.flags&(2|4|16)) continue; Mesh*m=MESH[d.mesh]; surv.need(m->nt+64);clipl.need(m->nt+64); for(int q=0;q<d.nvis;q++){ u32 base=d.vb0+q*m->nv; int nc=0; int ns=tri_setup(m->idx.data(),base,m->nt,a.p,b.p,c.p,s.N,s.N,0,surv.p,clipl.p,nc); if(ns) raster(m->idx.data(),base,surv.p,ns,a.p,b.p,c.p,s.N,s.N,M,(u32*)0,0,false); } } }
 extern "C" {
@@ -54,7 +57,7 @@ void sub_render(const GView* view,const GEnv* env,const GShadow* ksh,const GShad
   // world stage
   size_t nv=0,nt=0; static vector<GMat> mats; mats.clear(); float fl2=sqrtf((float)(W*W+H*H))*.5f/v.f; float cosd=1.f/sqrtf(1+fl2*fl2),sind=fl2*cosd; bool any=false;
   for(int k=0;k<ND;k++){ Draw&d=DR[k]; Mesh*m=MESH[d.mesh]; mats.push_back(d.m); if(d.dirty){ any=true; d.vis.clear(); bool c=d.n>6; float mg=d.m.wamp*2;
-      for(int i=0;i<d.n;i++){ const float*M=d.inst+i*16; float s0=sqrtf(std::max({M[0]*M[0]+M[4]*M[4]+M[8]*M[8],M[1]*M[1]+M[5]*M[5]+M[9]*M[9],M[2]*M[2]+M[6]*M[6]+M[10]*M[10]})); if(s0<1e-6f) continue; if(c){ float X=M[0]*m->c[0]+M[1]*m->c[1]+M[2]*m->c[2]+M[3],Y=M[4]*m->c[0]+M[5]*m->c[1]+M[6]*m->c[2]+M[7],Zz=M[8]*m->c[0]+M[9]*m->c[1]+M[10]*m->c[2]+M[11]; float r=m->r*s0+mg; float cr=r+((d.m.flags&2)?0.f:std::max(1.5f,r*2)); if(d.m.curv!=0){ float qx=X-e.curvx,qz=Zz-e.curvz; Y-=(qx*qx+qz*qz)*d.m.curv; }
+      for(int i=0;i<d.n;i++){ const float*M=d.inst+i*16; float s0=sqrtf(std::max({M[0]*M[0]+M[4]*M[4]+M[8]*M[8],M[1]*M[1]+M[5]*M[5]+M[9]*M[9],M[2]*M[2]+M[6]*M[6]+M[10]*M[10]})); if(s0<1e-6f) continue; if(c){ float X=M[0]*m->c[0]+M[1]*m->c[1]+M[2]*m->c[2]+M[3],Y=M[4]*m->c[0]+M[5]*m->c[1]+M[6]*m->c[2]+M[7],Zz=M[8]*m->c[0]+M[9]*m->c[1]+M[10]*m->c[2]+M[11]; float r=m->r*s0+mg; float cr=r+((d.m.flags&2)?0.f:std::max(1.5f,r*2)); if(d.m.curv!=0){ float qx=X-e.curvx,qz=Zz-e.curvz; Y-=(qx*qx+qz*qz)*d.m.curv; } if(e.bend[0]>0&&!(d.m.flags&32768)) cr*=bendc(e,X,Y,Zz)*1.2f;
             float x=X-v.eye[0],y=Y-v.eye[1],z=Zz-v.eye[2]; float dz=x*v.F[0]+y*v.F[1]+z*v.F[2]; if(dz<-cr) continue; if(e.hasrefl==0){ float l2=x*x+y*y+z*z; float lat=sqrtf(std::max(l2-dz*dz,0.f)); if(lat*cosd-dz*sind>cr) continue; } } d.vis.push_back(i); } d.nvis=(int)d.vis.size(); }
     if((int)nv!=d.vb0||(int)nt!=d.tb0) any=true; d.vb0=(int)nv; d.tb0=(int)nt; nv+=(size_t)d.nvis*m->nv; nt+=(size_t)d.nvis*m->nt; }
   NV=nv;NT=nt; size_t q=nv+65536; wx.need(q);wy.need(q);wz.need(q);ox.need(q);oy.need(q);oz.need(q);emv.need(q);nrm.need(q);col.need(q);sx.need(q);sy.need(q);rw.need(q); tri.need(nt*3+65536);tmat.need(nt+65536);
@@ -66,8 +69,8 @@ void sub_render(const GView* view,const GEnv* env,const GShadow* ksh,const GShad
       size_t t=(size_t)d.tb0+(size_t)i*m->nt; for(int j=0;j<m->nt*3;j++) tri.p[t*3+j]=m->idx[j]+(u32)b; for(int j=0;j<m->nt;j++) tmat.p[t+j]=(uint16_t)k; } d.dirty=false; }
   GShadow ks=*ksh,as=*ash; kmap.need((size_t)std::max(ks.N,4)*std::max(ks.N,4)+64); amap.need((size_t)std::max(as.N,4)*std::max(as.N,4)+64); if(ks.on) render_shadow(ks,kmap.p); if(as.on) render_shadow(as,amap.p);
   int rW=4,rH=4; refl.need(64); if(e.hasrefl){ rW=(int)(W*refl_scale); rH=(int)(H*refl_scale); size_t P=(size_t)rW*rH; refl.need(P*3+64); rz.need(P+64); rvb.need(P+64); GView m=v; m.eye[1]=2*e.watery-v.eye[1]; m.R[1]=-v.R[1]; m.U[0]=-v.U[0];m.U[2]=-v.U[2]; m.F[1]=-v.F[1]; // mirrored basis: image is vertically flipped copy
-      m.f=v.f*refl_scale; m.W=rW;m.H=rH; m.cx=v.cx*refl_scale; m.cy=rH-v.cy*refl_scale; m.lensx=v.lensx*refl_scale; m.lensy=-v.lensy*refl_scale; GEnv e2=e; e2.hasrefl=0; GShadow none=as; none.on=0; render_view(m,e2,ks,none,rz.p,rvb.p,refl.p,1,refl.p,4,4,mats); }
-  LM=mats.data(); render_view(v,e,ks,as,zb.p,vb.p,sub.p,0,refl.p,rW,rH,mats); size_t P=(size_t)W*H; addbuf(acc.p,sub.p,P*3,weight); if(cocscale>0) coc_acc(zb.p,P,cocscale,focus,cocmax,weight,coc.p); }
+      m.f=v.f*refl_scale; m.W=rW;m.H=rH; m.cx=v.cx*refl_scale; m.cy=rH-v.cy*refl_scale; m.lensx=v.lensx*refl_scale; m.lensy=-v.lensy*refl_scale; GEnv e2=e; e2.hasrefl=0; e2.ssa=0; GShadow none=as; none.on=0; render_view(m,e2,ks,none,rz.p,rvb.p,refl.p,1,refl.p,4,4,mats); }
+  LM=mats.data(); render_view(v,e,ks,as,zb.p,vb.p,sub.p,0,refl.p,rW,rH,mats); size_t P=(size_t)W*H; addbuf(acc.p,sub.p,P*3,weight); if(cocscale>0) coc_acc(zb.p,P,cocscale,focus,cocmax,weight,coc.p); std::swap(sub.p,psub.p); std::swap(sub.cap,psub.cap); havep=true; subn++; }
 // particles: n x 9 : x y z r g b size disc streakflag ; pv/pp = previous sub-sample view+data (or null)
 void particles(const GView* view,const float* p,const GView* pview,const float* pp,int n,float weight,float focus,float cocscale,float cocmax){ const GView&v=*view; const GView&w0=pview?*pview:*view; size_t P=(size_t)W*H; float*R=pac.p,*G=R+P,*B=G+P;
   for(int i=0;i<n;i++,p+=9,pp=pp?pp+9:0){ float x=p[0]-v.eye[0],y=p[1]-v.eye[1],z=p[2]-v.eye[2]; float c=x*v.F[0]+y*v.F[1]+z*v.F[2]; if(c<v.nearz*2) continue; float mxc=std::max(p[3],std::max(p[4],p[5])); if(mxc<1e-5f) continue; float w=1/c; float X=v.cx+(x*v.R[0]+y*v.R[1]+z*v.R[2])*w*v.f,Y=v.cy-(x*v.U[0]+y*v.U[1]+z*v.U[2])*w*v.f; float r=p[6]*w*v.f; float cc=cocscale>0?std::min(fabsf(w*focus-1)*cocscale,cocmax):0; float k=weight; if(r<.85f){ k*=(r*r)/(.85f*.85f); r=.85f; } float disc=p[7]; if(cc>.5f){ float r2=sqrtf(r*r+cc*cc); k*=(r*r)/(r2*r2)*(1+.6f*std::min(cc/(r+1.f),1.f)); disc=std::max(disc,std::min(1.f,cc/(r*1.2f+2.f))); r=r2; } if(k*mxc<1e-5f) continue;
@@ -88,8 +91,8 @@ void frame_end(const uint8_t* ov,const float* pp,const float* ex,uint8_t* out){ 
   addbuf(src,pac.p,(int)(P*3),1.f);
   if(ov&&pp[17]>0) ov_glow(ov,(int)P,pp[17],src);
   bl.need(P*3*2+4096); int L=7; int ws[9],hs[9]; size_t off[9]; ws[0]=W;hs[0]=H;off[0]=0; size_t o=P; for(int l=1;l<=L;l++){ ws[l]=std::max(1,(ws[l-1]+1)/2);hs[l]=std::max(1,(hs[l-1]+1)/2);off[l]=o;o+=(size_t)ws[l]*hs[l]; } static Buf<float> pyr; pyr.need(o+4096);
-  static const float wt[9]={0,.30f,.26f,.20f,.16f,.14f,.13f,.12f}; 
-  for(int c=0;c<3;c++){ const float* s=src+c*P; for(int l=1;l<=L;l++) down2(l==1?s:pyr.p+off[l-1],ws[l-1],hs[l-1],pyr.p+off[l],ws[l],hs[l]); 
+  static const float wt[9]={0,.30f,.26f,.20f,.16f,.14f,.13f,.12f}; const float* bsrc=src; if(ex[5]>0){ static Buf<float> kn; kn.need(P*3+64); knee(src,(int)P,ex[5],kn.p); bsrc=kn.p; } 
+  for(int c=0;c<3;c++){ const float* s=bsrc+c*P; for(int l=1;l<=L;l++) down2(l==1?s:pyr.p+off[l-1],ws[l-1],hs[l-1],pyr.p+off[l],ws[l],hs[l]); 
     { size_t n=(size_t)ws[L]*hs[L]; for(size_t i=0;i<n;i++) pyr.p[off[L]+i]*=wt[L]; } for(int l=L-1;l>=1;l--) up2add(pyr.p+off[l+1],ws[l+1],hs[l+1],pyr.p+off[l],ws[l],hs[l],1.f,wt[l]);
     float* d=bl.p+c*P; fillf(d,(int)P,0.f); up2add(pyr.p+off[1],ws[1],hs[1],d,W,H,1.f,0.f); }
   if(ex[1]>0){ int l=2; int w=ws[l],h=hs[l]; static Buf<float> q,q2; q.need((size_t)w*h*3+64);q2.need((size_t)w*h+64); static Buf<float> t1; t1.need((size_t)ws[1]*hs[1]+64); for(int c=0;c<3;c++){ down2(src+c*P,W,H,t1.p,ws[1],hs[1]); down2(t1.p,ws[1],hs[1],q.p,w,h); radial(q.p,w,h,ex[2]*w,ex[3]*h,.955f,36,ex[4],q2.p); up2add(q2.p,w,h,bl.p+c*P,W,H,ex[1],1.f); } }

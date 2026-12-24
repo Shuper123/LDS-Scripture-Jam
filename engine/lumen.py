@@ -57,9 +57,10 @@ def insts(pos,scale=1.,yaw=0.,tint=(1,1,1),ph=0.,sy=None,up=None):
 # ------------------------------------------------------------------ engine structs
 view_dt=np.dtype([('eye','f4',3),('R','f4',3),('U','f4',3),('F','f4',3),('f','f4'),('cx','f4'),('cy','f4'),('nearz','f4'),('W','i4'),('H','i4'),('lensx','f4'),('lensy','f4')])
 shad_dt=np.dtype([('on','i4'),('persp','i4'),('N','i4'),('eye','f4',3),('R','f4',3),('U','f4',3),('F','f4',3),('s','f4'),('zfar','f4'),('bias','f4'),('nbias','f4')])
-env_dt=np.dtype([('time','f4'),('keydir','f4',3),('keypos','f4',3),('keycol','f4',3),('keytype','i4'),('cone0','f4'),('cone1','f4'),('keyrange','f4'),('sky','f4',3),('gnd','f4',3),('aostr','f4'),('aodir','f4',3),('fogcol','f4',3),('fogsun','f4',3),('fogsunp','f4'),('fogd','f4'),('fogh','f4'),('fogy','f4'),('fogstart','f4'),('fogmax','f4'),('rimcol','f4',3),('rimp','f4'),('skymix','f4'),('skygain','f4'),('sund','f4',3),('suncol','f4',3),('sunsize','f4'),('sunhalo','f4'),('sunhp','f4'),('nl','i4'),('lp','f4',96),('lc','f4',96),('lr','f4',32),('lf','f4',32),('lrange','f4',32),('watery','f4'),('wdeep','f4',3),('wshal','f4',3),('wamp','f4'),('wscale','f4'),('wspeed','f4'),('wrefl','f4'),('nring','i4'),('ring','f4',96),('curvx','f4'),('curvz','f4'),('hasrefl','i4'),('farz','f4')])
+env_dt=np.dtype([('time','f4'),('keydir','f4',3),('keypos','f4',3),('keycol','f4',3),('keytype','i4'),('cone0','f4'),('cone1','f4'),('keyrange','f4'),('sky','f4',3),('gnd','f4',3),('aostr','f4'),('aodir','f4',3),('fogcol','f4',3),('fogsun','f4',3),('fogsunp','f4'),('fogd','f4'),('fogh','f4'),('fogy','f4'),('fogstart','f4'),('fogmax','f4'),('rimcol','f4',3),('rimp','f4'),('skymix','f4'),('skygain','f4'),('sund','f4',3),('suncol','f4',3),('sunsize','f4'),('sunhalo','f4'),('sunhp','f4'),('nl','i4'),('lp','f4',96),('lc','f4',96),('lr','f4',32),('lf','f4',32),('lrange','f4',32),('watery','f4'),('wdeep','f4',3),('wshal','f4',3),('wamp','f4'),('wscale','f4'),('wspeed','f4'),('wrefl','f4'),('nring','i4'),('ring','f4',96),('curvx','f4'),('curvz','f4'),('hasrefl','i4'),('farz','f4'),('ssr','f4'),('ssa','f4'),('ssg','f4'),('filldir','f4',3),('fillcol','f4',3),('wave','f4',4),('wavecol','f4',3),('bend','f4',4),('gap','f4',5)])
 assert [_L.sizes(i) for i in range(4)]==[view_dt.itemsize,shad_dt.itemsize,80,env_dt.itemsize],([_L.sizes(i) for i in range(4)],view_dt.itemsize,shad_dt.itemsize,env_dt.itemsize)
-TWO,NOSH,REFLONLY,NOREFL,WATER,UNLIT,NOKEY,SEA=1,2,4,8,16,32,64,128
+TWO,NOSH,REFLONLY,NOREFL,WATER,UNLIT,NOKEY,SEA,SOFTN,GLASS,KEEP,STRAIGHT=1,2,4,8,16,32,64,128,256,8192,16384,32768   # KEEP: stays in colour outside the colour wave; STRAIGHT: stays as it is when the world is bent into a ball
+GRAIN,PLASTER,MEADOW,COBBLE,BARK,KNIT,BRICK,STRATA,WEAVE,GRAINX,GRAINZ=[(i+1)<<9 for i in range(11)]   # surface patterns: use as a flag together with namp (colour) and nbump (relief), nscale 6 = natural size
 def mat(flags=0,tint=(1,1,1),em=0.,wrap=.25,spec=0.,gloss=24.,rim=.35,trans=0.,namp=0.,nscale=6.,nbump=0.,wamp=0.,wfreq=1.6,g=0.,gw=0.,curv=0.,fogk=1.,aok=1.):
     t=col(tint); return np.array([flags,t[0],t[1],t[2],em,wrap,spec,gloss,rim,trans,namp,nscale,nbump,wamp,wfreq,g,gw,curv,fogk,aok],f4)
 class Mesh:
@@ -99,7 +100,7 @@ class Cam:
         d=np.asarray(p,float)-s.eye; f=H*.5/math.tan(math.radians(s.fov)/2); z=d@s.F; return W/2+s.shift[0]*H+f*(d@s.R)/z, H/2+s.shift[1]*H-f*(d@s.U)/z, f/z
 class Env:
     """scene lighting; plain attributes, converted on submit"""
-    D=dict(time=0.,keydir=(.4,.8,.3),keypos=(0,3,0),keycol=(1,1,1),keytype=0,cone0=.9,cone1=.6,keyrange=1e3,sky=(.2,.25,.4),gnd=(.08,.07,.1),aostr=.85,fogcol=(.1,.12,.2),fogsun=(.3,.2,.15),fogsunp=6.,fogd=0.,fogh=.0,fogy=0.,fogstart=0.,fogmax=1.,rimcol=(.3,.35,.5),rimp=3.,skymix=0.,skygain=1.,sund=(0,.1,-1),suncol=(1,.8,.5),sunsize=0.,sunhalo=0.,sunhp=40.,watery=0.,wdeep=(.01,.02,.04),wshal=(.02,.05,.07),wamp=.05,wscale=.6,wspeed=1.,wrefl=1.,curvx=0.,curvz=0.,hasrefl=0,farz=900.)
+    D=dict(time=0.,keydir=(.4,.8,.3),keypos=(0,3,0),keycol=(1,1,1),keytype=0,cone0=.9,cone1=.6,keyrange=1e3,sky=(.2,.25,.4),gnd=(.08,.07,.1),aostr=.85,fogcol=(.1,.12,.2),fogsun=(.3,.2,.15),fogsunp=6.,fogd=0.,fogh=.0,fogy=0.,fogstart=0.,fogmax=1.,rimcol=(.3,.35,.5),rimp=3.,skymix=0.,skygain=1.,sund=(0,.1,-1),suncol=(1,.8,.5),sunsize=0.,sunhalo=0.,sunhp=40.,watery=0.,wdeep=(.01,.02,.04),wshal=(.02,.05,.07),wamp=.05,wscale=.6,wspeed=1.,wrefl=1.,curvx=0.,curvz=0.,hasrefl=0,farz=900.,ssr=.6,ssa=0.,ssg=0.,filldir=(0,1,0),fillcol=(0,0,0),wave=(0,0,0,0),wavecol=(0,0,0),bend=(0,0,0,0),gap=(0,0,0,0,0))
     def __init__(s,**k): s.__dict__.update(Env.D); s.lights=[]; s.rings=[]; s.soft=.035; s.shc=(0,0,0); s.shr=12.; s.shn=1536; s.aon=768; s.aor=None; s.aoc=None; s.ao=True; s.keyon=True; s.keyfov=110.; s.skyA=0; s.skyB=0; s.refl=.5; s.__dict__.update(k)
     def light(s,p,c,r=.1,fog=0.,rng=40.): s.lights.append((p,c,r,fog,rng))
     def rec(s):
@@ -133,7 +134,7 @@ class Renderer:
                 kp=env.keypos; tg=np.array(env.shc,float); dd=tg-np.array(kp,float); R,U,_=_basis(dd); p2=np.array(kp,float)+(R*a[0]+U*a[1])*env.soft; env.keypos=tuple(p2); env.keydir=tuple(nrm(-dd)); ks=_shadowp(p2,tg,env.keyfov,env.shn)
             if not env.keyon: ks['on']=0
             u=(k+.5)/sub; ph=k*2.399963+.4; sy=math.sqrt(1-u*.94); cr=math.sqrt(max(0,1-sy*sy)); ad=(cr*math.cos(ph),sy,cr*math.sin(ph)); ash=_shadow(env.aoc or env.shc,env.aor or env.shr,ad,env.aon,nb=2.2); ash['on']=1 if env.ao else 0
-            e=env.rec(); e['aodir']=ad
+            e=env.rec(); e['aodir']=ad; e['ssg']=env.ssg*(sub/(sub-1.) if k else 0.)  # bounced light comes from the sub-sample before, so the first has none
             if env.keytype==0: env.keydir=kd
             else: env.keypos=kp
             sig=[(d[0],len(d[1])) for d in sh.draws]
@@ -155,9 +156,9 @@ class Renderer:
             prev=(vc,cur)
             for p in sh.lines:
                 if len(p): p=np.ascontiguousarray(p,f4); _L.lines(vc.ctypes.data_as(C.c_void_p),_p(p),len(p),C.c_float(w))
-        pp=dict(exposure=1.,contrast=1.04,sat=1.06,shadow=(0,0,0),high=(0,0,0),vig=.35,grain=.013,fadecol=(0,0,0),fade=0.,bloom=.55,ovglow=0.,lift=0.,rays=0.,rx=.5,ry=.4,rthr=.8); pp.update(mid.post); pp.update(post or {})
+        pp=dict(exposure=1.,contrast=1.04,sat=1.06,shadow=(0,0,0),high=(0,0,0),vig=.35,grain=.013,fadecol=(0,0,0),fade=0.,bloom=.55,ovglow=0.,lift=0.,rays=0.,rx=.5,ry=.4,rthr=.8,knee=0.); pp.update(mid.post); pp.update(post or {})
         P=np.array([pp['exposure'],pp['contrast'],pp['sat'],*pp['shadow'],*pp['high'],pp['vig'],pp['grain'],*pp['fadecol'],pp['fade'],pp['bloom'],int(t*1000)%100000,pp['ovglow'],pp['lift'],.5,.5],f4)
-        X=np.array([1.35/math.sqrt(sub) if mid.cam.ap>0 else 0.,pp['rays'],pp['rx'],pp['ry'],pp['rthr']],f4)
+        X=np.array([1.35/math.sqrt(sub) if mid.cam.ap>0 else 0.,pp['rays'],pp['rx'],pp['ry'],pp['rthr'],pp['knee']],f4)
         ov=None if overlay is None else overlay.ctypes.data_as(C.c_void_p)
         _L.frame_end(ov,_p(P),_p(X),s.out.ctypes.data_as(C.c_void_p)); return s.out
     def stats(s): a=(C.c_long*3)(); _L.stats(a); return list(a)

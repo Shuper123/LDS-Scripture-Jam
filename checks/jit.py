@@ -2,7 +2,7 @@
 import pickle,time,collections; from _start import *
 REC=[]; op=people.Person.parts
 def parts(s,M,p):
-    o=op(s,M,p); REC.append((s,np.array([x[1][:3,3] for x in o]),float(np.linalg.norm(o[0][1][:3,1])))); return o
+    o=op(s,M,p); b=bones(s,o,p); REC.append((s,np.array([x[:3,3] for x in b]),float(np.linalg.norm(b[0][:3,1])))); return o
 people.Person.parts=parts
 nop=lambda *a,**k: None
 lumen.Shot.draw=nop; film.Shot.draw=nop

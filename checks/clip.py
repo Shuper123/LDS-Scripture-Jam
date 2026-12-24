@@ -18,13 +18,12 @@ def comps(m):
     _C[k]=(m,o); return o
 REC=[]; 
 class PR: pass
-PN=['body','head','upperarmL','forearmL','handL','upperarmR','forearmR','handR','thighL','shinL','shoeL','thighR','shinR','shoeR']
 _od=lumen.Shot.draw; _pd=people.Person.draw; INP=[False]
 def sd(s,mesh,M,mt,tint=(1,1,1),ph=0.,static=False):
     if not INP[0]: REC.append(('prop',mesh,np.asarray(M,float),mt))
     return _od(s,mesh,M,mt,tint,ph,static)
 def pd(s,shot,M,p):
-    pr=s.parts(M,p); REC.append(('person',s,[(m,np.asarray(X,float)) for m,X,_,_ in pr],p)); INP[0]=True
+    pr=s.parts(M,p); REC.append(('person',s,[(nm,m,np.asarray(X,float)) for nm,x in pieces(s,pr,p) for m,X,_,_ in x],p)); INP[0]=True
     try:
         for m,X,mt,tn in pr: shot.draw(m,X,mt,tn)
     finally: INP[0]=False
@@ -32,7 +31,7 @@ lumen.Shot.draw=sd; people.Person.draw=pd; film.Shot.draw=sd
 def wparts(parts):
     """world space closed components for each body part"""
     o=[]
-    for (m,X),nm in zip(parts,PN):
+    for nm,m,X in parts:
         for j,c in enumerate(comps(m)):
             if c['n']<30: continue
             v=c['V']@X[:3,:3].T+X[:3,3]; o.append(dict(part=nm,j=j,V=v,F=c['F'],lo=v.min(0),hi=v.max(0),closed=c['closed'],S=v[np.linspace(0,len(v)-1,min(len(v),70 if nm in('body','head') else 40)).astype(int)]))
