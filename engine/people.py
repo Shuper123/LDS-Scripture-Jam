@@ -149,7 +149,7 @@ class Person:
         Bd=B@T(g('dx',0.),hip,g('dz',0.))@T(0,hy,0)@RY(tw)@RZ(sway)@RX(lean)@T(0,-hy,0)
         sq=g('sq',1.); Bt=Bd@T(0,.5,0)@S(1/math.sqrt(sq),sq,1/math.sqrt(sq))@T(0,-.5,0); Bg=Bt@S(s.girth,1,s.girth); out=[(m,Bg,mt,(1,1,1)) for m,mt in s.body()]
         legs=s.joints(M,B,Bd,p); s.cloth(out,M,Bg,p,legs,slot)
-        hp,hyw,hr=g('head',(0,0,0)); hr_=.255*s.hs; H=Bt@T(0,1.155,0)@RY(hyw)@RZ(hr)@RX(hp)@T(0,hr_*.93,.012)@S(hr_); out+=[(m,H,mt,(1,1,1)) for m,mt in s.head(g('face','open'))]
+        hp,hyw,hr=g('head',(0,0,0)); hr_=.255*s.hs; H=Bt@T(0,1.155,0)@RY(hyw)@RZ(hr)@RX(hp)@T(0,hr_*.93,.012)@S(hr_); sh_=g('shine',1.); out+=[(m,H,mt if sh_==1. or mt is not FG.EYEM else np.r_[mt[:6],mt[6]*sh_,mt[7:]].astype(f4),(1,1,1)) for m,mt in s.head(g('face','open'))]   # shine: how strongly a light mirrors in the eyes (less when it is right in front of them)
         sol=_Solid(Bg,H,s.style,max(HATR.get(s.hat,0.),HAIRR.get(s.hair,1.04)),K); av=list(g('avoid',()))+[Cap(a,k,.088*K) for a,k,n,l in legs.values() if (k-a)@M[:3,2]>.45*l*np.linalg.norm(M[:3,2])]; sol=_Many(sol,av) if len(av) else sol; Fr=Bt[:3,:3]/np.maximum(np.linalg.norm(Bt[:3,:3],axis=0),1e-9)
         for sd,x in (('L',1),('R',-1)):
             sh=xfp(Bt,(x*(.175+.17*(s.girth-1)),1.045,0)); w=g('w'+sd)
@@ -187,6 +187,7 @@ class Person:
     def draw(s,shot,M,p):
         d=shot.__dict__.setdefault('slots',{}); k=d[id(s)]=d.get(id(s),-1)+1   # someone who is drawn twice in one picture needs two sets of clothes
         for m,X,mt,tn in s.parts(M,p,k): shot.draw(m,X,mt,tn)
+        shot.faces.append((s.headM[:3,3].copy(),1.05*float(np.linalg.norm(s.headM[:3,0]))))
 def _rot(M): R=np.eye(4); q=M[:3,:3]; R[:3,:3]=q/np.maximum(np.linalg.norm(q,axis=0),1e-9); return R
 def plant(p,M,K,h):
     """set both feet on uneven ground, and tip the shoes the way it slopes: h(x,z) is the ground height"""

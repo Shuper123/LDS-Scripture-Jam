@@ -121,6 +121,19 @@ def _shadow(center,rad,d,N,bias=.02,nb=1.6):
 def _shadowp(pos,tgt,fov,N):
     s=np.zeros((),shad_dt); s['on']=1; s['persp']=1; s['N']=N; s['eye']=pos; R,U,F=_basis(np.array(tgt,float)-np.array(pos,float)); s['R'],s['U'],s['F']=R,U,F; s['s']=N*.5/math.tan(math.radians(fov)/2); s['zfar']=1; s['bias']=.012; s['nbias']=.012; return s
 def _disc(n,k): r=math.sqrt((k+.5)/n); a=k*2.399963; return r*math.cos(a),r*math.sin(a)
+def offface(p,cam,faces):
+    """a spark that is a large soft disc fades out while it passes in front of a face; small sharp ones may cross"""
+    if len(p)<4 or not faces: return p
+    P=p[:,:3]-cam.eye; w=P@cam.F; k=np.ones(len(p))
+    for c,r in faces:
+        d=c-cam.eye; D=float(d@cam.F)
+        if D<.2: continue
+        i=np.flatnonzero((w>.02)&(w<D-.4*r))
+        if not len(i): continue
+        z=w[i]; off=np.linalg.norm(P[i]/z[:,None]-d/D,axis=1)*D/r; R=(p[i,6]+(cam.ap*np.abs(z-cam.focus)/cam.focus if cam.ap>0 else 0.))/z*D/r   # both in face radii, seen from the camera
+        a=np.clip((off-R-.95)/.35,0,1); b=np.clip((R-.08)/.14,0,1); k[i]*=1-(1-a*a*(3-2*a))*b*b*(3-2*b)
+    if k.min()>.999: return p
+    p=np.array(p,f4); p[:,3:6]*=k[:,None]; return p
 class Renderer:
     def __init__(s,W,H): s.W,s.H=W,H; s.out=np.empty((H,W,3),np.uint8); s.sig=None
     def frame(s,build,t,sub=8,shutter=.5/30,overlay=None,post=None):
@@ -150,7 +163,7 @@ class Renderer:
             vc=cam.view(W,H,jx,jy)
             cur=[]
             for j,p in enumerate(sh.parts):
-                p=np.ascontiguousarray(p,f4); cur.append(p)
+                p=np.ascontiguousarray(offface(p,cam,sh.faces),f4); cur.append(p)
                 if len(p):
                     q=prev[1][j] if prev is not None and j<len(prev[1]) and len(prev[1][j])==len(p) else None
                     _L.particles(vc.ctypes.data_as(C.c_void_p),_p(p),prev[0].ctypes.data_as(C.c_void_p) if q is not None else None,_p(q) if q is not None else None,len(p),C.c_float(w),C.c_float(cam.focus),C.c_float(cs),C.c_float(cmx))
@@ -164,6 +177,6 @@ class Renderer:
         _L.frame_end(ov,_p(P),_p(X),s.out.ctypes.data_as(C.c_void_p)); return s.out
     def stats(s): a=(C.c_long*3)(); _L.stats(a); return list(a)
 class Shot:
-    def __init__(s,cam,env,**post): s.cam,s.env=cam,env; s.draws=[]; s.parts=[]; s.lines=[]; s.post=post
+    def __init__(s,cam,env,**post): s.cam,s.env=cam,env; s.draws=[]; s.parts=[]; s.lines=[]; s.faces=[]; s.post=post   # faces: center and radius of every head in the picture
     def draw(s,mesh,M,mt,tint=(1,1,1),ph=0.,static=False):
         M=np.asarray(M); i=M if M.ndim==2 and M.shape[1]==16 else inst(M,tint,ph); s.draws.append((mesh.id,i if i.dtype==f4 and i.flags['C_CONTIGUOUS'] else np.ascontiguousarray(i,f4),mt,static))

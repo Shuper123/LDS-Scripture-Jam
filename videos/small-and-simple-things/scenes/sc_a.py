@@ -208,13 +208,13 @@ def girl3b(t):
     """she kneels by the sprout, leans in to look, then springs up and hops on every beat -> where she stands, her pose"""
     g=cast('girl'); ar=sm(22.56,22.90,t); e=eio(lin(22.50,23.05,t)); q=[clamp((t-b)/.42) for b in HOPS]; j=.20*sum(math.sin(math.pi*x) for x in q); a=clamp(j/.05); w=math.sin(t*6.8); c=sm(21.75,22.15,t)
     pk=dict(kneel(g,1.7),lean=.42-.10*c,head=(.16-.10*c,.02+.05*math.sin(t*1.3),.05*math.sin(t*1.1)),hL=(.085,.62+.20*c,.28),hR=(-.085,.62+.20*c,.28),dL=(-.45,.45+.4*c,.5),dR=(.45,.45+.4*c,.5))
-    pj=dict(hip=-.085+.075*a,lean=-.03,head=(-.14,.1,.08*w),sway=.04*w,hL=(.42,1.42+.03*w,.06),hR=(-.42,1.42-.03*w,.06),dL=(.25,1.,.1),dR=(-.25,1.,.1),gL='open',gR='open',fL=(.10,0,-.03*a),fR=(-.10,0,-.03*a),tL=.35*a,tR=.35*a)
-    return T(-.62-.10*e,j*ar,-1.20+.42*e)@RY(.47-.12*ar),dict(mixp(pk,pj,ar),face='happy' if t>22.7 else 'wow')
+    pj=dict(hip=-.085+.075*a,lean=-.03,head=(-.14,.1,.08*w),sway=.04*w,hL=(.48,1.33+.03*w,-.03),hR=(-.48,1.33-.03*w,-.03),pL=(.55,-.35,-.75),pR=(-.55,-.35,-.75),dL=(.25,1.,.1),dR=(-.25,1.,.1),gL='open',gR='open',fL=(.10,0,-.03*a),fR=(-.10,0,-.03*a),tL=.35*a,tR=.35*a)
+    return T(-.62-.10*e,j*ar,-1.20+.42*e)@RY(.47-.12*ar),dict(mixp(pk,pj,ar),face='happy' if t>22.7 else 'wow',shine=.10)
 def _faceclear():
-    """which flowers never stand between the moving camera and her face"""
+    """which flowers never stand between the moving camera and her face, nor where she kneels, hops and waves"""
     _,_,Fl,_,kind=memo('bloomf',_bloomfield); sc=np.linalg.norm(Fl[:,4:7],axis=1); top=Fl[:,[3,7,11]]+np.c_[0*sc,(.34+.05*(kind%3))*sc,0*sc]; ok=np.ones(len(Fl),bool)
     for t in np.arange(21.3,24.9,.1):
-        dz=eio(lin(21.2,24.9,t)); a=-.35+.75*dz; R=lerp(1.0,3.7,dz); eye=np.array([math.sin(a)*R+.1,.16+1.0*dz,math.cos(a)*R]); hd=xfp(cast('girl').solid(*girl3b(t)).H,(0,0,0)); d=hd-eye; D=np.linalg.norm(d); d/=D; v=top-eye; w=v@d; off=np.linalg.norm(v-w[:,None]*d,axis=1)*D/np.maximum(w,1e-3); ok&=~((w>.05)&(w<D-.1)&(off<.235+.15*sc*D/np.maximum(w,1e-3)))
+        dz=eio(lin(21.2,24.9,t)); a=-.35+.75*dz; R=lerp(1.0,3.7,dz); eye=np.array([math.sin(a)*R+.1,.16+1.0*dz,math.cos(a)*R]); M,p=girl3b(t); hd=xfp(cast('girl').solid(M,p).H,(0,0,0)); ok&=(np.linalg.norm(top-hd,axis=1)>.25+.19*sc)&(np.hypot(top[:,0]-M[0,3],top[:,2]-M[2,3])>.24+.15*sc); d=hd-eye; D=np.linalg.norm(d); d/=D; v=top-eye; w=v@d; off=np.linalg.norm(v-w[:,None]*d,axis=1)*D/np.maximum(w,1e-3); ok&=~((w>.05)&(w<D-.1)&(off<.235+.15*sc*D/np.maximum(w,1e-3)))
     return ok
 def put_bloom(s,t,rad,pop=1.,face=False):
     G,q,Fl,q2,kind=memo('bloomf',_bloomfield); ok=memo('bloomfc',_faceclear) if face else None; Fl,q2,kind=(Fl[ok],q2[ok],kind[ok]) if face else (Fl,q2,kind); k=eback_v((rad-q)/.9); i=k>.01; gp=memo('gpatch',lambda:grass_patch(42,1,.26,('#2f8a5f','#86d08a'),.42,.022)); s.draw(gp,scaled(G[i],k[i]) if i.any() else G[:1]*0,GRASSM)
