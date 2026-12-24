@@ -88,6 +88,21 @@ def _models():
     M={k:[VG.cottage(**v,lod=l) for l in range(3)] for k,v in KINDS.items()}; return M
 def houses3(): return memo('town_models',_models)
 def houselist(): return memo('town_houses',_houses)
+def _backs():
+    out={}
+    for k,v in KINDS.items():
+        K=VG.Kit(); w,d,h,up,n=v['w'],v['d'],v['h'],v.get('up',0.),v.get('seed',0); fr=v.get('frame','#f3ead8'); zu=-d/2-(.22 if up else 0); B=lambda x,y,z: T(x,y,z)@RY(math.pi)
+        VG.window(K,B(-w*.22,1.52,-d/2),.92,1.05,fr,v.get('shut'),n%5,n+31); VG.window(K,B(w*.24,1.62,-d/2),.60,.78,fr,None,None,n+32)
+        if up: [VG.window(K,B(q*w*.24,h+up*.54,zu),.78,1.0,fr,None,None,n+34+q) for q in (-1,1)]
+        if v.get('ridge','z')=='z': VG.window(K,B(0,h+up+v.get('rh',2.6)*.30,zu),.54,.68,fr,None,None,n+37)
+        out[k]={('misc' if a=='goods0' else a):m for a,m in K.done().items()}
+    return out
+def backs(s,P,c,lit,R=60.):
+    """windows on the walls that turn away from the street, for shots that see the houses from behind: all houses within R of the stage point c"""
+    c=P.map(c)
+    for k,ms in memo('town_backs',_backs).items():
+        M=[P.M@T(h[1],h1(h[1],h[2])-.06,h[2])@RY(h[3]) for h in houselist() if h[0]==k and math.hypot(h[1]-c[0],h[2]-c[2])<R]
+        if M: VG.put(s,ms,rows(M),lit)
 def housetree():
     L=houselist(); P=[(h[1],h[2]) for h in L]; R=[.62*math.hypot(KINDS[h[0]]['w'],KINDS[h[0]]['d']) for h in L]
     for k,q in (('chapel',7.4),('school',5.2),('mill',4.),('fountain',3.6),('bridge',5.)): P.append(SPECIAL[k][:2]); R.append(q)
