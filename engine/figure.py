@@ -171,6 +171,12 @@ def hair(sk,style,c,hatted=False):
     return H.mesh()
 def _frame(d):
     d=np.asarray(d,float)/np.linalg.norm(d); a=np.array([1.,0,0]) if abs(d[0])<.8 else np.array([0,0,1.]); x=np.cross(a,d); x/=np.linalg.norm(x); return x,np.cross(d,x),d
+def combed(H,sk,reach,drop,off,tone):
+    """a moustache: five combed strands a side, that meet under the nose and sweep out to a point"""
+    u=np.linspace(0,1,16); w=np.minimum(1,.72+.9*u)*np.sqrt(np.clip((1-u)/.62,0,1))
+    for k in (0,4,1,3,2):
+        q=(k-2)/2; X=sk.on(dirv(np.array([.0,.11,.25,reach-.035*abs(q+.25)]),np.array([-.292-.030*q,-.312-.036*q,-.292-drop*.42-.036*q,-.292-drop-.022*q])),off+.020*(1-q*q))[0]
+        H.add(bez(X,16),.0335*w,.040*w,(0,0,1),9,tone*(1.04-.05*q),1.14); m=H.P[-1]; V=m.V.copy(); V[:,0]*=-1; V[:,3]*=-1; H.P.append(Mesh(V,m.F[:,::-1].copy()))
 def beard(sk,c,full=1.):
     """one soft carved shape: grooves flow down it like combed wool, with a ragged lower edge"""
     H=Hair(sk,c,7); c=H.c; lw=.30*full
@@ -180,8 +186,7 @@ def beard(sk,c,full=1.):
         g=groove(P); y=P[:,1]; d=sk.bare(P)-.075; d=smin(d,ell(P,(0,-.78-lw*.35,.50),(.64,.40+lw*.75,.52)),.22); side=np.abs(P[:,0]); top=y+.36+.66*np.exp(-((side-1.02)/.26)**2); d=d-.050*(g-.6)*np.clip((-.02-top)/.22,0,1)*np.clip((P[:,2]-.10)/.25,0,1); d=smax(d,top,.06); d=smax(d,-.02-P[:,2],.12); d=smax(d,-(y+1.10+lw*.55+.10*g*np.clip(P[:,2]/.4,0,1)),.05)
         return smax(d,-ell(P,(0,-.45,.98),(.215,.085,.40)),.05)
     m=sculpt(f,(-1.25,-1.75,-.25),(1.25,.35,1.35),.034,c); g=groove(m.V[:,:3].astype(float)); m.V[:,6:9]*=(.70+.42*g)[:,None]; H.P.append(m)
-    for s in (-1,1): # moustache
-        for k in range(3): X=sk.on(dirv(np.array([.02,.13,.27,.40+.03*k])*s,np.array([-.285,-.315-.022*k,-.385-.034*k,-.50-.034*k])),.085+.012*k)[0]; H.add(bez(X,12),.060*np.sin(np.linspace(.8,math.pi-.10,12)),.050*np.sin(np.linspace(.8,math.pi-.10,12)),(0,0,1),8,1.12-.05*k,1.1)
+    combed(H,sk,.42,.215,.088,1.12)
     return H.mesh()
 def spectacles(sk):
     P=[]; ex=sk.L['eyex']
@@ -291,6 +296,14 @@ def limb(r0,r1,L,kind='up',cuff=None,slim=False):
     m=lathe(pr,20,cols=cols); n=normals(m.V[:,:3].astype(float),m.F); m.V[:,3:6]=np.where((n*m.V[:,3:6]).sum(1,keepdims=True)<0,-n,n); return m
 # ------------------------------------------------------------------ hands: a right hand, fingers along +y, palm facing +z, thumb towards +x, palm centre at the origin
 GRIPS=dict(relax=([.30,.42,.34],[.36,.46,.38],.05,(.55,.35)),open=([.06,.10,.08],[.10,.10,.08],.17,(.75,.10)),grip=([1.15,1.35,.75],[1.15,1.35,.8],.0,(.42,1.0)),cup=([.34,.36,.30],[.40,.40,.34],.02,(.36,.42)),point=([.05,.08,.05],[1.25,1.4,.8],.0,(.40,.9)))
+PEN=(np.array([.042,.056,.044]),np.array([-.10,.62,.78]))   # 'write': where the thumb and first finger pinch a pen (before size), and the way its tip points
+GRIPS['write']=([.6,.6,.3],[1.0,1.25,.8],.0,(.42,1.0))
+def _finger(a,b,L,out):
+    """the joints of a finger from a to its tip b, bent evenly and bulging towards out"""
+    a,b,h=np.asarray(a,float),np.asarray(b,float),np.asarray(out,float); D=np.linalg.norm(b-a); u=(b-a)/D; h=h-u*(h@u); h/=np.linalg.norm(h); lo,hi=0.,2.
+    def pts(q): an=-q*np.arange(len(L)); return np.r_[[[0.,0.]],np.cumsum(np.c_[np.cos(an),np.sin(an)]*np.asarray(L)[:,None],0)]
+    for _ in range(30): q=(lo+hi)/2; lo,hi=(q,hi) if np.linalg.norm(pts(q)[-1])>D else (lo,q)
+    p=pts(lo); e=p[-1]/np.linalg.norm(p[-1]); return [a+u*(x*e[0]+y*e[1])+h*(y*e[0]-x*e[1]) for x,y in p]
 def hand(kind='relax',size=1.12):
     c1,c2,sp,(ta,tb)=GRIPS[kind]; seg_=[]; X=[.0315,.0108,-.0108,-.0310]; Lk=[1.,1.08,1.02,.82]
     for i in range(4):
@@ -298,6 +311,10 @@ def hand(kind='relax',size=1.12):
         for L,b,k in zip((.030,.024,.018),cu,(1.,.94,.86)): an+=b; q=p+np.array([math.sin(az)*math.cos(an),math.cos(az)*math.cos(an),math.sin(an)])*L*Lk[i]; seg_.append((p,q,rr*k,rr*k*.95)); p=q
     p=np.array([.026,-.022,.006]); d=np.array([math.sin(ta),math.cos(ta),0.]); th=[]
     for L,b,r0,r1 in ((.034,.25*tb,.0185,.0165),(.028,.45*tb+.2,.0165,.0150),(.018,.35*tb,.0150,.0128)): d=d+np.array([-.35*b,0,.95*b]); d/=np.linalg.norm(d); q=p+d*L; th.append((p,q,r0,r1)); p=q
+    if kind=='write':   # first finger on the pen, thumb against its side, second finger under it, the others tucked in
+        P,ax=PEN; e1=np.array([1.,0,0])-ax*ax[0]; e1/=np.linalg.norm(e1); e2=np.cross(ax,e1); ad=lambda q,Lf,b,out,rr,k: [(x,y,r*k,r*k*.95) for x,y,r in zip(q[:-1],q[1:],(rr,rr*.94,rr*.86))]
+        J=lambda b,o,L,out: _finger(b,o,L,out); i_=J((X[0],.036,0),P+ax*.006+.0178*(-.72*e1+.69*e2),(.031,.025,.019),(0,.6,-.8)); m_=J((X[1],.036,0),P+ax*.012+.0176*(-.62*e1-.78*e2),(.033,.026,.019),(0,.7,-.7)); t_=J((.026,-.022,.006),P-ax*.004+.0186*(.93*e1-.36*e2),(.036,.030,.021),(1.,-.2,0.))
+        seg_=ad(i_,0,0,0,.0142,1.)+ad(m_,0,0,0,.0142,1.)+seg_[6:]; th=[(a,b,r0,r1) for a,b,r0,r1 in zip(t_[:-1],t_[1:],(.0185,.0165,.0148),(.0165,.0148,.0128))]
     def f(P):
         P=P/size; d=box_(P,(0,.002,0),(.0415,.040,.0165),.0160); d=smin(d,ell(P,(.022,-.018,.010),(.024,.028,.016)),.018); d=smin(d,cone(P,(0,-.038,0),(0,-.12,0),.0285,.0265),.022); g=None
         for a,b,r0,r1 in seg_: e=cone(P,a,b,r0,r1); g=e if g is None else smin(g,e,.0045)
@@ -330,10 +347,7 @@ def headband(sk,c):
     a=np.linspace(0,TAU,49)+math.pi; el=.40+.06*np.cos(a); D=dirv(a,el); R=sk.r(D)+.135; X=D*R[:,None]; q=dirv(np.array(math.pi),np.array(.34)); b=q*(float(sk.r([q])[0])+.17); c=col(c)
     return merge([lock(X,.075,.030,D,8,c),sphere(1,14,10,c*.95).xf(T(b)@S(.075,.07,.06))]+[lock(bez([b,b+np.array([s*.10,-.16,-.07]),b+np.array([s*.16,-.42,-.04])],8),np.linspace(.035,.062,8),.014,(0,0,-1),6,c*.92) for s in (-1,1)])
 def moustache(sk,c):
-    H=Hair(sk,c,9)
-    for s in (-1,1):
-        for k in range(2): X=sk.on(dirv(np.array([.02,.13,.25,.34+.03*k])*s,np.array([-.285,-.30-.02*k,-.345-.03*k,-.41-.03*k])),.035+.01*k)[0]; H.add(bez(X,10),.055*np.sin(np.linspace(.7,math.pi-.08,10)),.042*np.sin(np.linspace(.7,math.pi-.08,10)),(0,0,1),7,1.,1.1)
-    return H.mesh()
+    H=Hair(sk,c,9); combed(H,sk,.36,.140,.040,1.); return H.mesh()
 CLOSE=('braids','bob','long','bun','pony')   # hair that covers the ears
 def headset(skin,h,hc,ht,htc,kind,bd=None,glasses=False,look=None,hood=None):
     """everything on one neck, for one expression -> [(mesh, material)]"""

@@ -1,4 +1,5 @@
 from film import *
+import figure as FG
 from sc_a import _xfi,sprout,flowers5,eback_v
 from sc_b import room_env,put_room,outside,POT
 from sc_c import heart,lampjar
@@ -139,6 +140,12 @@ GOLDM=RM.MATS['gold']
 def bookc(c='#7a2f3a'): return memo(('bkc',c),lambda:merge([rbox(.26,.014,.34,.005,c).xf(T(0,.0,0)),rbox(.245,.05,.325,.004,'#f4e6c8').xf(T(.004,.030,0)),rbox(.26,.014,.34,.005,c).xf(T(0,.060,0)),rbox(.016,.066,.34,.006,col(c)*.8).xf(T(-.128,.030,0)),rbox(.10,.004,.012,.001,'#e8c05a').xf(T(.0,.069,-.05)),rbox(.14,.004,.012,.001,'#e8c05a').xf(T(.0,.069,-.02))]))
 def longago(): return sky('longago',lambda d:grad(d,[(-.2,'#1c2858',.5),(.1,'#2c448c',.6),(.5,'#142058',.6),(1,'#0a1030',.6)]))
 def flicker(t,s=0.): return .96+.022*math.sin(t*3.1+s)+.016*math.sin(t*5.3+s*2)
+def scribe_(s,t,M,pen,x):
+    """the record keeper bends over the plates: the pen sits between thumb and first finger, its tip on the line; x 0..1 = how far along the line"""
+    P=cast('scribe'); q=sm(88.2,89.0,t); Mr=T(-.02,.03,-.575)@RY(.04); f=nrm((.56,-.28,.78)); n=nrm((.46,-.87,-.18)); o,ax=FG.PEN; o,L=o*1.12,.040
+    p=dict(lean=.25,head=(.20+.02*math.sin(t*1.4),.06-.12*(x-.5),0),face='smile',gR='write',dR=f,nR=n,pR=(-1.,.10,-.35),wL=xfp(M,(.128+.062*q,.152-.012*q,-.055)),dL=(-.62+.30*q,-.10-.10*q,.78),nL=(-.10-.35*q,-1.,-.05),pL=(1.,-.1,-.4)); w=pen+np.array([-.08,.09,-.04])
+    for _ in range(5): P.parts(Mr,dict(p,wR=w)); H=P.handM['R']; w=w+pen-xfp(H,o+ax*L)
+    P.draw(s,Mr,dict(p,wR=w)); H=P.handM['R']; a=xfp(H,o+ax*L); d=nrm(xfp(H,o-ax*.15)-a); s.draw(memo('stylus',lambda:tube([(0,0,0),(0,.05,0),(0,.155,0),(0,.168,0),(0,.185,0)],[.0018,.0042,.0050,.0085,.0060],9,'#c8ccd8')),align_y(a,a+d,1.),GOLDM); s.parts.append(part(a,np.array([9,5.,1.8])*.62,.007))
 @shot(87.12,90.55,8)
 def s9a(t):
     u=(t-87.12)/3.43; e=TN.nice(Env(keytype=1,keypos=(.62,1.42,.22),shc=(.0,.8,-.3),keycol=np.array([1.,.60,.29])*1.20*flicker(t),cone0=.2,cone1=-.3,keyfov=140,soft=.02,sky=(.040,.046,.092),gnd=(.045,.030,.022),rimcol=(.17,.21,.44),aoc=(0,.8,-.3),aor=2.6,skyA=longago()),.45); e.light((-1.06,1.62,-1.30),np.array([.34,.48,1.])*.85,.12,.010,3.4); cam=Cam((.62-.75*u,1.50+.02*u,1.35+.62*u),(-.02-.16*u,.95+.10*u,-.16),34+4*u,focus=1.55+.60*u,ap=.026); s=Shot(cam,e,exposure=1.25,bloom=.45,vig=.55); RM.put(s,memo('scr3',RM.scriberoom),inst(I4),0.); s.parts.append(stars(t,700,5,60,lo=-.1,a=.8))
@@ -147,8 +154,7 @@ def s9a(t):
     for r in range(n): 
         w=1. if r<row else ink if r==row else 0.; 
         if w>.02: a=xfp(M,(-.11,.1102,RZ_(r))); b=xfp(M,(-.11+.22*w,.1102,RZ_(r))); m=int(26*w)+1; q=np.linspace(0,1,m)[:,None]; P=a*(1-q)+b*q; P=P+np.c_[0*q,0*q,.006*np.sin(np.arange(m)*2.4+r)[:,None]]; g=.25+.9*np.exp(-((w-q[:,0])*9)**2)*(r==row); s.parts.append(parts(P,np.outer(g,(3.,1.6,.5)),.0034))
-    s.draw(memo('stylus',lambda:tube([(0,0,0),(-.020,.085,-.030),(-.050,.215,-.078)],[.002,.005,.006],7,'#c8ccd8')),T(pen),GOLDM); s.parts.append(part(pen,np.array([9,5.,1.8])*.62,.007))
-    cast('scribe').draw(s,T(-.01,.03,-.635)@RY(.02),dict(lean=.19,head=(.17+.02*math.sin(t*1.4),.06-.10*(fp_-.5),0),face='smile',wR=pen+np.array([-.028,.098,-.052]),wL=xfp(M,(.175,.150,.0)),pL=(1.,-.5,-.2),pR=(-1.,-.5,-.2)))
+    scribe_(s,t,M,pen,fp_)
     s.parts.append(dust(t,90,((-1.5,.3,-1.2),(1.5,2.2,1.2)),51,(1.2,.75,.35),.0045)); s.ly=lambda L,t:L.line(24,t,960,960,70,out=90.45); return s
 def flame_(s,p,t,k=1.,sz=.03):
     from sc_c import flame
