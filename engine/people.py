@@ -94,6 +94,9 @@ def reach(a,w,L,G):
     d=w-a; D=float(np.linalg.norm(d)); s0,s1=.90*L,.975*L
     if D<=s0: return a,w
     C=s1-s0+G; b=.4*C; e=D-s0; c=e if e<=C-b else C if e>=C+b else e-(e-C+b)**2/(4*b); u=d/D; return a+u*(c*G/C),a+u*(s0+c)
+def smax(a,b,w):
+    """the larger of two numbers, with a soft turn where one takes over from the other: a joint that hangs on them doesn't snap"""
+    return max(a,b) if abs(a-b)>=w else b+(a-b+w)**2/(4*w)
 def elbow(r,x):
     """where an elbow points by itself, in the chest's frame, when the hand is in direction r from the shoulder: back when the arm hangs, down when it reaches forward, out to the side when it is raised"""
     u=sm(-.1,.6,r[1]); return nrm(np.array([x*(.35+.65*u),-.75*sm(-.45,.25,r[2]),-.55*(1-.6*u)]))
@@ -174,7 +177,7 @@ class Person:
         g=p.get; K=s.k; o={}
         if (s.style=='robe' and not g('legs')) or g('nolegs'): return o
         for sd,x in (('L',1),('R',-1)):
-            hy,l=g('leg') or LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002) if g('leg') is None else l; a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],max(f[1]+.075,sole(g('t'+sd,0.))-.002) if f[1]>-.03 else f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*be+(1-be)*min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
+            hy,l=g('leg') or LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002) if g('leg') is None else l; a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); e=g('e'+sd); y=f[1]+.075; w=sm(-.06,-.03,f[1]) if e is None else 1.; y+=w*(smax(y,(e or 0.)+sole(g('t'+sd,0.))-.002+.7*max(f[1]-(e or 0.),0.),.006)-y); ft=xfp(B,(f[0],y,f[2])); s.step=getattr(s,'step',{}); s.step[sd]=ft; pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*(be+(1-be)*-smax(-smax(float(np.linalg.norm(ft-a))/(1.989*l*K),.92,.05),-1.12,.04)); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
         return o
     def cloth(s,out,M,Bg,p,legs,slot):
         """hang the coat, dress or robe over the legs, on the ground (floor: its height in the world) and on a seat (seat: its height above the person's own ground, and how far it reaches in front of the person)"""
@@ -193,7 +196,7 @@ def plant(p,M,K,h):
     """set both feet on uneven ground, and tip the shoes the way it slopes: h(x,z) is the ground height"""
     q=.07*K; e=lambda x,z: float(h(x,z))
     for k in ('fL','fR'):
-        f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); x,z=w[0],w[2]; p[k]=(f[0],f[1]+(e(x,z)-w[1])/K,f[2]); p['u'+k[1]]=nrm((e(x-q,z)-e(x+q,z),2*q,e(x,z-q)-e(x,z+q)))
+        f=p.get(k,((.10 if k=='fL' else -.10),0,0)); w=xfp(M@S(K),(f[0],0,f[2])); x,z=w[0],w[2]; p['e'+k[1]]=(e(x,z)-w[1])/K; p[k]=(f[0],f[1]+p['e'+k[1]],f[2]); p['u'+k[1]]=nrm((e(x-q,z)-e(x+q,z),2*q,e(x,z-q)-e(x,z+q)))
     return p
 def tilt(u):
     """the smallest turn that takes straight up to the direction u"""
@@ -204,7 +207,7 @@ def sole(t):
     global _sole
     if _sole is None: V=shoem().V; a=np.linspace(-1.6,3.4,101); _sole=(a,-(np.outer(np.cos(a),V[:,1])-np.outer(np.sin(a),V[:,2])).min(1))
     return float(np.interp(t,*_sole))
-LEG=dict(coat=(.42,.185),dress=(.30,.125),shirt=(.53,.245))   # height of the hip joint, length of the thigh and of the shin
+LEG=dict(coat=(.42,.185),dress=(.42,.185),shirt=(.53,.245))   # height of the hip joint, length of the thigh and of the shin
 def kneel(P,low=1.,x=.095,toe=2.62,leg=None):
     """the legs of someone who kneels. low 1: sitting back on the heels, 0: upright on the knees. The body stays above the root, the knees come forward"""
     hy,l=leg or LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=1.,leg=(hy,l))
@@ -241,13 +244,14 @@ def mixp(a,b,w):
 def swing(f,x,A,flex=.65):
     """hand of an arm that swings from its shoulder. f: -1 behind .. 1 in front, A: how far (radians), flex: the bend of the elbow (.65 walking, 1.5 running)"""
     p=-.10-.12*max(flex-.65,0)+A*f; q=p+flex+.20*f; return (x*.265,1.045-AL*(math.cos(p)+math.cos(q)),AL*(math.sin(p)+math.sin(q)))
-def walkp(ph,st=.26,lift=.10,arm=.5,bob=.028,lean=.05,flex=.65,**k):
-    """ph in cycles (1 = two steps). feet stay planted when root moves st*4 per cycle. arm: how far the arms swing, flex: see swing"""
+ROLL=((-.22,-.16),(0,-.14),(.09,0.),(.27,0.),(.52,.50),(.78,-.16),(1,-.14),(1.09,0.))   # share of the step, how far the toes point down
+def walkp(ph,st=.26,lift=.10,arm=.5,bob=.028,lean=.05,flex=.65,roll=1.,**k):
+    """ph in cycles (1 = two steps). feet stay planted when root moves st*4 per cycle. arm: how far the arms swing, flex: see swing, roll: how much the shoes roll over the ground"""
     p={}; 
     for sd,x,o in (('L',1,0.),('R',-1,.5)):
-        q=(ph+o)%1; 
-        if q<.5: z=st*(1-4*q); y=0.; t=-.0
-        else: u=(q-.5)*2; e=u*u*(3-2*u); z=st*(-1+2*e); y=lift*math.sin(math.pi*u); t=.55*math.sin(math.pi*u)*(1-u*1.6)
+        q=(ph+o)%1; t=roll*spline(q,ROLL)   # lands on the heel, rolls over the shoe and leaves the ground with the toes
+        if q<.5: z=st*(1-4*q); y=0.
+        else: u=(q-.5)*2; z=st*(-1-2*u+12*u*u-8*u**3); y=lift*math.sin(math.pi*u)**2   # no jolt when it leaves the ground and comes back to it
         p['f'+sd]=(x*.085,y,z); p['t'+sd]=t
     a=math.sin(TAU*ph); c=math.cos(TAU*ph)
     for sd,x in (('L',1),('R',-1)): p['h'+sd]=swing(-x*c,x,4*st*arm,flex)
