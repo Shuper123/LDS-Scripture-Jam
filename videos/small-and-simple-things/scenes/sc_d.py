@@ -152,8 +152,8 @@ def flicker(t,s=0.): return .96+.022*math.sin(t*3.1+s)+.016*math.sin(t*5.3+s*2)
 def scribe_(s,t,M,pen,x):
     """the record keeper bends over the plates: the pen sits between thumb and first finger, its tip on the line; x 0..1 = how far along the line"""
     P=cast('scribe'); q=sm(88.2,89.0,t); Mr=T(-.02+.085*sm(87.4,90.4,t),.03,-.580)@RY(.02-.12*sm(87.4,90.4,t)); f=nrm((.56,-.28,.78)); n=nrm((.46,-.87,-.18)); o,ax=FG.PEN; o,L=o*1.12,.040
-    p=dict(lean=.17,head=(.12+.02*math.sin(t*1.4),.16-.12*(x-.5),0),face='smile',avoid=(Box(T(.10,.802,-.03),(.80,.034,.304)),Box(M@T(0,.054,0),(.155,.056,.185))),gR='write',dR=f,nR=n,pR=(-1.,.10,-.35),wL=xfp(M,(.140+.050*q,.150-.010*q,-.045)),dL=(-.62+.30*q,-.10-.10*q,.78),nL=(-.10-.35*q,-1.,-.05),pL=(1.,-.25,-.1)); w=pen+np.array([-.08,.09,-.04])
-    for _ in range(5): P.parts(Mr,dict(p,wR=w)); H=P.handM['R']; w=w+pen-xfp(H,o+ax*L)
+    p=dict(lean=.17,head=(.12+.02*math.sin(t*1.4),.16-.12*(x-.5),0),face='smile',avoid=(Box(T(.10,.802,-.03),(.80,.034,.304)),Box(M@T(0,.054,0),(.155,.056,.185))),gR='write',cR=.028,dR=f,nR=n,pR=(-1.,.10,-.35),cL=.034,mL=1.3,wL=xfp(M,(.140+.050*q,.151,-.045)),dL=(-.62+.30*q,-.10,.78),nL=(-.10-.10*q,-1.,-.05),pL=(1.,-.25,-.1)); w=pen+np.array([-.08,.09,-.04])
+    for _ in range(5): P.parts(Mr,dict(p,wR=w)); H=P.handM['R']; w=P.hands['R']+pen-xfp(H,o+ax*L)   # from where the palm really is, or a palm that is kept off the page sinks through it
     P.draw(s,Mr,dict(p,wR=w)); H=P.handM['R']; a=xfp(H,o+ax*L); d=nrm(xfp(H,o-ax*.15)-a); s.draw(memo('stylus',lambda:tube([(0,0,0),(0,.05,0),(0,.155,0),(0,.168,0),(0,.185,0)],[.0018,.0042,.0050,.0085,.0060],9,'#c8ccd8')),align_y(a,a+d,1.),GOLDM); s.parts.append(part(a,np.array([9,5.,1.8])*.62,.007))
 @shot(87.12,90.55,8)
 def s9a(t):

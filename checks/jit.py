@@ -1,9 +1,8 @@
 """jit.py OUT.pkl shot... : every joint of every person at all 8 sub-samples of every frame (what the motion blur really sees)"""
 import pickle,time,collections; from _start import *
-REC=[]; op=people.Person.parts
-def parts(s,M,p):
-    o=op(s,M,p); b=bones(s,o,p); REC.append((s,np.array([x[:3,3] for x in b]),float(np.linalg.norm(b[0][:3,1])))); return o
-people.Person.parts=parts
+REC=[]
+def draw(s,shot,M,p): b=bones(s,s.parts(M,p),p); REC.append((s,np.array([x[:3,3] for x in b]),float(np.linalg.norm(b[0][:3,1]))))
+people.Person.draw=draw
 nop=lambda *a,**k: None
 lumen.Shot.draw=nop; film.Shot.draw=nop
 SUB=8; OUT={}
