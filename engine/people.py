@@ -166,7 +166,7 @@ class Person:
         g=p.get; K=s.k; o={}
         if (s.style=='robe' and not g('legs')) or g('nolegs'): return o
         for sd,x in (('L',1),('R',-1)):
-            hy,l=LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002); a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],max(f[1]+.075,sole(g('t'+sd,0.))-.002) if f[1]>-.03 else f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*be+(1-be)*min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
+            hy,l=g('leg') or LEG.get(s.style,LEG['shirt']); hy=g('hipy',hy); l=max(l,(hy-.07)*.5+.002) if g('leg') is None else l; a=xfp(Bd,(x*.095,hy,0)); f=g('f'+sd,(x*.10,0,0)); ft=xfp(B,(f[0],max(f[1]+.075,sole(g('t'+sd,0.))-.002) if f[1]>-.03 else f[1]+.075,f[2])); pole=M[:3,:3]@np.array(g('k'+sd,(x*.15,.1,1.)),float); be=g('bent',0.); lk=l*K*be+(1-be)*min(max(float(np.linalg.norm(ft-a))/1.989,.92*l*K),l*K); kn,an=ik(a,ft,lk,lk,pole); o[sd]=(a,kn,an,l*K)   # a standing leg is almost straight, a long step still reaches; bent 1: it keeps its full length (kneeling, sitting)
         return o
     def cloth(s,out,M,Bg,p,legs,slot):
         """hang the coat, dress or robe over the legs, on the ground (floor: its height in the world) and on a seat (seat: its height above the person's own ground, and how far it reaches in front of the person)"""
@@ -192,17 +192,17 @@ def sole(t):
     if _sole is None: V=shoem().V; a=np.linspace(-1.6,3.4,101); _sole=(a,-(np.outer(np.cos(a),V[:,1])-np.outer(np.sin(a),V[:,2])).min(1))
     return float(np.interp(t,*_sole))
 LEG=dict(coat=(.42,.185),dress=(.30,.125),shirt=(.53,.245))   # height of the hip joint, length of the thigh and of the shin
-def kneel(P,low=1.,x=.095,toe=2.62):
+def kneel(P,low=1.,x=.095,toe=2.62,leg=None):
     """the legs of someone who kneels. low 1: sitting back on the heels, 0: upright on the knees. The body stays above the root, the knees come forward"""
-    hy,l=LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=1.)
+    hy,l=leg or LEG.get(P.style,LEG['shirt']); a=low*math.acos(min(.145/l,.97)); z=l*math.sin(a); o=dict(hip=.078+l*math.cos(a)-hy,bent=1.,leg=(hy,l))
     for sd,q in (('L',1),('R',-1)): o['f'+sd]=(q*x,-.012,z-l); o['k'+sd]=(q*.12,-.45,1.); o['t'+sd]=toe
     return o
-def perch(P):
+def perch(P,leg=None):
     """how far a seat may reach in front of someone whose lower legs hang down in front of it: any further and they would go through it"""
-    return (LEG.get(P.style,LEG['shirt'])[1]-.078)*P.k-.012
-def sit(P,top,front=.2,kick=(0.,0.),x=.095,floor=0.,toe=.12):
-    """the legs of someone who sits. top: height of the seat above the root, front: how far it reaches in front of the body, floor: height of the ground under the feet (all in the measure of the world), kick: how far each lower leg swings forward"""
-    hy,l=LEG.get(P.style,LEG['shirt']); K=P.k; y=top/K+.086; o=dict(hip=y-hy,bent=1.,seat=(top,front))
+    return ((leg or LEG.get(P.style,LEG['shirt']))[1]-.078)*P.k-.012
+def sit(P,top,front=.2,kick=(0.,0.),x=.095,floor=0.,toe=.12,leg=None):
+    """the legs of someone who sits. top: height of the seat above the root, front: how far it reaches in front of the body, floor: height of the ground under the feet (all in the measure of the world), kick: how far each lower leg swings forward, leg: another height of the hip joint and length of the thigh than LEG has (longer legs under a long dress)"""
+    hy,l=leg or LEG.get(P.style,LEG['shirt']); K=P.k; y=top/K+.086; o=dict(hip=y-hy,bent=1.,seat=(top,front),leg=(hy,l))
     for sd,q,a in (('L',1,kick[0]),('R',-1,kick[1])):
         if front/K>l+.05: f=np.array([q*x,y-.02,1.97*l])                                                      # a deep seat: the legs lie straight out on it
         else: f=np.array([q*x,max(y-l*math.cos(a),floor/K+.075),l+l*math.sin(a)-.004])

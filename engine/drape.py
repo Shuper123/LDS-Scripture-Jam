@@ -30,7 +30,7 @@ def _frames(S):
 class Legs:
     """the room the cloth can't enter: everything between the two legs, the ground and the seat. All in the body's own directions, in shares of its size"""
     def __init__(s,a,k,n,floor,up,seat=None,fwd=None):
-        t=np.linspace(0,1,5)[:,None]; L=lambda u,v:u*(1-t)+v*t; A=np.concatenate([L(*a),L(*k)]); B=np.concatenate([L(*k),L(*n)]); s.A,s.D=A,B-A; s.l2=np.maximum((s.D**2).sum(1),1e-9); s.r0=np.repeat([.082,.0745],5); s.r1=np.repeat([.0745,.066],5); s.A,s.D=np.ascontiguousarray(s.A),np.ascontiguousarray(s.D); s.upf=np.array([*up,floor],float); s.st=None if seat is None else np.array([*fwd,*seat],float)
+        t=np.linspace(0,1,5)[:,None]; L=lambda u,v:u*(1-t)+v*t; A=np.concatenate([L(*a),L(*k)]); B=np.concatenate([L(*k),L(*n)]); s.A,s.D=A,B-A; s.l2=np.maximum((s.D**2).sum(1),1e-9); s.r0=np.repeat([.082,.0755],5); s.r1=np.repeat([.0755,.0735],5); s.A,s.D=np.ascontiguousarray(s.A),np.ascontiguousarray(s.D); s.upf=np.array([*up,floor],float); s.st=None if seat is None else np.array([*fwd,*seat],float)
     def out(s,P,c):
         """push points out to the clearance c -> points, how far they moved"""
         Q=np.array(P,float); c=np.ascontiguousarray(np.broadcast_to(np.asarray(c,float),Q.shape[:-1])); d=lambda a:a.ctypes.data_as(C.c_void_p); CLOTH_OUT(d(Q),c.size,d(c),d(s.A),d(s.D),d(s.l2),d(s.r0),d(s.r1),len(s.l2),d(s.upf),None if s.st is None else d(s.st)); m=Q-P; return Q,np.sqrt((m*m).sum(-1))

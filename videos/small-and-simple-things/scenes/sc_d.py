@@ -151,8 +151,8 @@ def longago(): return sky('longago',lambda d:grad(d,[(-.2,'#1c2858',.5),(.1,'#2c
 def flicker(t,s=0.): return .96+.022*math.sin(t*3.1+s)+.016*math.sin(t*5.3+s*2)
 def scribe_(s,t,M,pen,x):
     """the record keeper bends over the plates: the pen sits between thumb and first finger, its tip on the line; x 0..1 = how far along the line"""
-    P=cast('scribe'); q=sm(88.2,89.0,t); Mr=T(-.02,.03,-.575)@RY(.04); f=nrm((.56,-.28,.78)); n=nrm((.46,-.87,-.18)); o,ax=FG.PEN; o,L=o*1.12,.040
-    p=dict(lean=.25,head=(.20+.02*math.sin(t*1.4),.06-.12*(x-.5),0),face='smile',gR='write',dR=f,nR=n,pR=(-1.,.10,-.35),wL=xfp(M,(.128+.062*q,.152-.012*q,-.055)),dL=(-.62+.30*q,-.10-.10*q,.78),nL=(-.10-.35*q,-1.,-.05),pL=(1.,-.1,-.4)); w=pen+np.array([-.08,.09,-.04])
+    P=cast('scribe'); q=sm(88.2,89.0,t); Mr=T(-.02+.085*sm(87.4,90.4,t),.03,-.580)@RY(.02-.12*sm(87.4,90.4,t)); f=nrm((.56,-.28,.78)); n=nrm((.46,-.87,-.18)); o,ax=FG.PEN; o,L=o*1.12,.040
+    p=dict(lean=.17,head=(.12+.02*math.sin(t*1.4),.16-.12*(x-.5),0),face='smile',avoid=(Box(T(.10,.802,-.03),(.80,.034,.304)),Box(M@T(0,.054,0),(.155,.056,.185))),gR='write',dR=f,nR=n,pR=(-1.,.10,-.35),wL=xfp(M,(.140+.050*q,.150-.010*q,-.045)),dL=(-.62+.30*q,-.10-.10*q,.78),nL=(-.10-.35*q,-1.,-.05),pL=(1.,-.25,-.1)); w=pen+np.array([-.08,.09,-.04])
     for _ in range(5): P.parts(Mr,dict(p,wR=w)); H=P.handM['R']; w=w+pen-xfp(H,o+ax*L)
     P.draw(s,Mr,dict(p,wR=w)); H=P.handM['R']; a=xfp(H,o+ax*L); d=nrm(xfp(H,o-ax*.15)-a); s.draw(memo('stylus',lambda:tube([(0,0,0),(0,.05,0),(0,.155,0),(0,.168,0),(0,.185,0)],[.0018,.0042,.0050,.0085,.0060],9,'#c8ccd8')),align_y(a,a+d,1.),GOLDM); s.parts.append(part(a,np.array([9,5.,1.8])*.62,.007))
 @shot(87.12,90.55,8)
@@ -165,6 +165,11 @@ def s9a(t):
         if w>.02: a=xfp(M,(-.11,.1102,RZ_(r))); b=xfp(M,(-.11+.22*w,.1102,RZ_(r))); m=int(26*w)+1; q=np.linspace(0,1,m)[:,None]; P=a*(1-q)+b*q; P=P+np.c_[0*q,0*q,.006*np.sin(np.arange(m)*2.4+r)[:,None]]; g=.25+.9*np.exp(-((w-q[:,0])*9)**2)*(r==row); s.parts.append(parts(P,np.outer(g,(3.,1.6,.5)),.0034))
     scribe_(s,t,M,pen,fp_)
     s.parts.append(dust(t,90,((-1.5,.3,-1.2),(1.5,2.2,1.2)),51,(1.2,.75,.35),.0045)); s.ly=lambda L,t:L.line(24,t,960,960,70,out=90.45); return s
+def palms(yaw,d,n):
+    """both hands alike: where the fingers point and the palms face, seen from the left hand of someone who faces yaw"""
+    o={}
+    for sd,x in (('L',1),('R',-1)): o['d'+sd]=xfd(RY(yaw),(x*d[0],d[1],d[2])); o['n'+sd]=xfd(RY(yaw),(x*n[0],n[1],n[2]))
+    return o
 def flame_(s,p,t,k=1.,sz=.03):
     from sc_c import flame
     flame(s,p,t,k,sz)
@@ -178,13 +183,22 @@ def s9b(t):
     for p,c,r_ in (((-1.12,2.22,-.74),WARM*1.15*fk,3.6),((1.12,2.22,-.74),WARM*1.15*flicker(t,1),3.6),((2*RW+.74,.62,-.62),WARM*1.45*flicker(t,2),4.2),((2*RW-.9,2.1,.2),WARM*.5,4.)): e.light(p,c,.15,.002,r_)
     for x in(-1.12,1.12): flame_(s,np.array([x,2.10,-.90]),t+x,1.,.062)
     # handing on
-    k=eio(lin(90.75,91.55,t)); a=np.array([-.20,.93,.10]); b=np.array([.16,.90,.10]); q=a*(1-k)+b*k+np.array([0,.06*math.sin(k*math.pi),0]); s.draw(RM.plates(),T(q)@RY(.2)@S(.80),GOLDM); cast('scribe').draw(s,T(-.58,0,-.02)@RY(math.pi/2-.25),dict(lean=.12,head=(.14,.0,0),face='smile',wL=q+np.array([lerp(-.10,-.30,sm(.45,1.,k)),lerp(-.035,-.10,sm(.45,1.,k)),-.10]),wR=q+np.array([lerp(-.10,-.30,sm(.45,1.,k)),lerp(-.035,-.10,sm(.45,1.,k)),.10]))); cast('heir').draw(s,T(.56,0,-.02)@RY(-math.pi/2+.25),dict(lean=.08,head=(.05,0,0),face='smile',wL=q+np.array([lerp(.22,.10,sm(.15,.6,k)),-.035,.10]),wR=q+np.array([lerp(.22,.10,sm(.15,.6,k)),-.035,-.10]))); orb(s,q+np.array([0,.22,0]),.45,.015,.001,2.4,lit=.4)
+    k=eio(lin(90.82,91.50,t)); q=np.array([-.115,.90,.03])*(1-k)+np.array([.085,.85,.03])*k+np.array([0,.045*math.sin(k*math.pi),0]); X=T(q)@RY(.10)@S(.80); s.draw(RM.plates(),X,GOLDM); up_=np.array([0,1.,0])
+    for n,x,dk,le in (('scribe',-1,1-k,.10),('heir',1,k,.12)): # both hands under his side of it. The old man lets go only when the young one holds it
+        P=cast(n); go=sm(.62,1.,k) if x<0 else 1-sm(0,.40,k); pM=T(x*(.52 if x<0 else .50),0,-.02)@RY(-x*(math.pi/2-.16)); f=pM[:3,2]; p=dict(lean=le*(1-go*.5),head=(.16-.06*k if x<0 else .10+.12*k,0,0),face='smile'); y0=xfp(X,(0,-.003,0))[1]
+        for sd,sx in (('L',1),('R',-1)): w=xfp(X,(x*.115,-.028,sx*x*.115)); w=w+go*(np.array([x*.12,-.06,0])); p['w'+sd]=w; p['d'+sd]=nrm(f+pM[:3,0]*(-sx*.25)); p['n'+sd]=up_; p['g'+sd]='book'; p['c'+sd]=.03
+        P.draw(s,pM,p)
+    orb(s,q+np.array([0,.165,.06]),.40,.013,.001,2.4,lit=.4)
     # kept in the hill
     gl=sm(91.9,92.5,t); p1=np.array([RW,.70,-.86]); s.draw(RM.plates(),T(p1)@S(1.15),GOLDM); lid=eio(lin(92.55,93.0,t)); s.draw(memo('lid',lambda:rbox(1.04,.08,.76,.02,'#b4a6a6')),T(RW+.75*(1-lid),1.0+.10*math.sin(lid*math.pi)+.12*(1-lid),-.86)@RZ(-.22*(1-lid)),STONE); e.light(p1+np.array([0,.28,.25]),GOLD*(1.5*gl)*(1-.35*lid),.1,.006,2.4); s.parts.append(dust(t,60,((RW-.5,.7,-1.),(RW+.5,2.2,-.2)),52,np.array([3.2,1.9,.7])*gl,.006))
     # the cabin
     RM.hearth(s,(2*RW+.74,.17,-1.13),t)
-    cb=2*RW; fam=memo('pioneers',pates); pio,kid,sis=fam['pio'],fam['kid2'],fam['sis']; bq=np.array([cb-.50,.905,-.255]); pio.draw(s,T(cb-.62,.035,-.64)@RY(.30),dict(lean=.06,head=(.24,.05,0),face='smile',wL=bq+np.array([.135,-.045,-.02]),wR=bq+np.array([-.135,-.045,.04]),fL=(.1,.085,.36),fR=(-.1,.085,.36),hipy=.31,tL=-.2,tR=-.2)); s.draw(memo('book',_bkopen),T(bq)@RY(.30+math.pi)@RX(-.5)@S(.85),RM.PAPER)
-    kid.draw(s,T(cb+.12,0,-.12)@RY(-.75),dict(SITF,head=(-.22,.1,.06*math.sin(t*2)),face='wow')); sis.draw(s,T(cb-1.22,0,-.05)@RY(.95),dict(SITF,head=(-.16,.1,0),face='smile')); orb(s,bq+np.array([.30,.20,.10]),.42,.015,.001,2.4,lit=.30)
+    cb=2*RW; fam=memo('pioneers',pates); pio,kid,sis=fam['pio'],fam['kid2'],fam['sis']; lg=(.42,.185); ed=perch(pio,lg); pM=T(cb-.62,0,-.72)@RY(.30)@T(0,0,.245-ed); rk=.03*math.sin(t*1.6); bp=pM@T(0,.80,.305)@RX(-.62+rk*.5); p=sit(pio,.249,ed,(.05,.05),leg=lg); p.update(lean=.05+rk*.4,head=(.26,.05+.12*math.sin(t*.9),0),face='smile')
+    for sd,x in (('L',1),('R',-1)): p['w'+sd]=xfp(bp,(x*.192,-.022,-.035)); p['d'+sd]=xfd(bp,(-x*.90,0,.42)); p['n'+sd]=xfd(bp,(0,1,0)); p['g'+sd]='book'
+    pio.draw(s,pM,p); s.draw(memo('book',_bkopen),bp@RY(math.pi)@S(.85),RM.PAPER)
+    def onrug(P,x,z,y,**k): p=sit(P,.018,1.,leg=lg if P.style=='dress' else None); w=.05*math.sin(t*1.5+x); p.update(tL=p['tL']+w,tR=p['tR']-w); p.update(k); P.draw(s,T(x,0,z)@RY(y),p)
+    hy=.53+.086; onrug(kid,cb+.12,-.12,-.75,head=(-.22,.1,.06*math.sin(t*2)),lean=-.06,face='wow',hL=(.13,hy+.058,.19),hR=(-.13,hy+.058,.19),gL='lay',gR='lay',cL=.03,cR=.03,**palms(-.75,(-.15,0,1),(0,-1,0)))
+    onrug(sis,cb-1.22,-.05,.95,head=(-.14,.1,0),lean=.03,face='smile',hL=(.036,.640,.262),hR=(-.040,.625,.225),gL='lay',gR='lay',cL=.03,cR=.02,**palms(.95,(-.90,-.12,.25),(.1,-.25,-1))); orb(s,xfp(bp,(.02,.17,.10)),.38,.013,.001,2.4,lit=.30)
     s.ly=lambda L,t:(L.line(25,t,960,985,74,out=91.68,shade=1.7),L.line(26,t,960,985,70,out=94.15,shade=1.7)); return s
 def _bkopen():
     from sc_b import bookm
@@ -195,7 +209,7 @@ BOOK=T(.42,.533,-1.56)@S(.5)         # the big book on her window seat, below th
 def s10(t):
     k=eio(lin(94.5,97.4,t)); z2=eio(lin(99.2,101.38,t)); B=BOOK; mix=lambda a,b,q: np.asarray(a,float)*(1-q)+np.asarray(b,float)*q
     eye=mix(mix((-.02,1.14,.74),(.12,.86,.20),k),xfp(B,(.44,.28,.70)),z2); tg=mix(mix((.10,.93,-1.70),(.14,.972,-1.70),k),xfp(B,(.45,.20,-.04)),z2); cam=Cam(eye,tg,lerp(lerp(42,43,k),36,z2),focus=float(np.linalg.norm(eye-xfp(B,(lerp(0,.44,z2),.25,lerp(-.05,-.04,z2))))),ap=lerp(lerp(.014,.010,k),.009,z2))
-    gl=sm(94.6,95.6,t); nt=sm(100.1,101.38,t); e=room_env(t,1.,keypos=(.95,2.35,.60),shc=(.28,.62,-1.6),keycol=np.array([1.,.80,.60])*4.2*(1-nt)+np.array([.42,.58,1.])*3.0*nt,cone0=.93,cone1=.70,keyfov=66,soft=.06,shn=2048,rimcol=(.30,.32,.55),aoc=(.3,.6,-1.6),aor=1.4); TN.nice(e,.45); s=Shot(cam,e,exposure=1.15,bloom=.40,vig=.45,knee=1.15); put_room(s,t); outside(s,t,True); sprout(s,1.,t,T(POT[0],POT[1]+.105,POT[2])@S(.72))
+    gl=sm(94.6,95.6,t); nt=sm(100.1,101.38,t); e=room_env(t,1.,keypos=(.95,2.35,.60),shc=(.28,.62,-1.6),keycol=np.array([1.,.80,.60])*4.2*(1-nt)+np.array([.42,.58,1.])*3.0*nt,cone0=.93,cone1=.70,keyfov=66,soft=.16,shn=2048,rimcol=(.30,.32,.55),aoc=(.3,.6,-1.6),aor=1.4); TN.nice(e,.45); s=Shot(cam,e,exposure=1.15,bloom=.40,vig=.45,knee=1.15); put_room(s,t); outside(s,t,True); sprout(s,1.,t,T(POT[0],POT[1]+.105,POT[2])@S(.72))
     # the cover swings open to the left
     op=eio(lin(94.24,94.78,t)); s.draw(memo('leafR',lambda:RM.bookleaf(1)),B,RM.PAPER); s.draw(memo('leafL',lambda:merge([RM.bookleaf(-1),RM.bookcover2()])),B@T(0,.052*(1-op),0)@RZ(-math.pi*(1-op)*.985),RM.PAPER); bp=beatpos(t)
     for i,(m,x,y,z,t0,kd) in enumerate(memo('popups',RM.popups)):
@@ -208,5 +222,7 @@ def s10(t):
         else: M=T(x,RM.PAGE,z)@RZ(.03*math.sin(bp*math.pi+i)*(z>.1))@RX((1 if z<-.35 else -1)*math.pi/2*(1-q))@T(0,y-RM.PAGE,0)
         s.draw(m,B@M,RM.PAPER)
     # she sits beside it and looks on
-    g=cast('girl'); w=sm(97.55,98.05,t); br=.012*math.sin(t*1.7); h=lambda a,b: tuple(np.array(a)*(1-w)+np.array(b)*w); g.draw(s,T(-.47,.53,-1.53)@RY(.62),dict(hip=-.40+br,hipy=.50,lean=.13,twist=.12,head=(.20-.10*sm(95.,96.4,t)+.03*math.sin(t*1.3),.42+.10*math.sin(t*.8),.05*math.sin(t*1.1)),face='happy' if t>97.8 else 'wow' if t>94.9 else 'open',hL=h((.21,.50,.27),(.055,.78,.27)),hR=h((-.21,.50,.27),(-.055,.78,.27)),fL=(.115,.0,.46),fR=(-.115,.0,.46),tL=-1.15+.05*math.sin(t*1.7),tR=-1.15-.05*math.sin(t*1.7),kL=(.1,1.,.2),kR=(-.1,1.,.2)))
+    g=cast('girl'); w=sm(97.55,98.05,t); br=.012*math.sin(t*1.7); yw=.62; p=sit(g,0.,1.); w_=.05*math.sin(t*1.7); p.update(tL=p['tL']+w_,tR=p['tR']-w_,lean=.10+br,twist=.12,head=(.20-.10*sm(95.,96.4,t)+.03*math.sin(t*1.3),.42+.10*math.sin(t*.8),.05*math.sin(t*1.1)),face='happy' if t>97.8 else 'wow' if t>94.9 else 'open')
+    fold=dict(hL=(.036,.668,.262),hR=(-.040,.655,.225),gL='lay',gR='lay',cL=.03,cR=.02,**palms(yw,(-.90,-.12,.25),(.1,-.25,-1))); y_=.875-.055*sm(95.6,97.0,t); cp=.050*w*(1-sm(99.3,100.0,t))*(.5-.5*math.cos(beatpos(t)*TAU)); up=dict(hL=(.024+cp,y_,.265),hR=(-.024-cp,y_,.265),gL='pray',gR='pray',cL=.03,cR=.03,**palms(yw+.12,(0,.80,.60),(-1,0,0)))   # hands folded before the book opens, palm to palm in wonder, and small claps for joy
+    p.update(mixp(fold,up,sm(94.36,94.74,t))); g.draw(s,T(-.47,.53,-1.53)@RY(yw),p)
     e.light(xfp(B,(-.1,.70,.25)),GOLD*.20*gl*(1-.8*nt),.10,.003,1.6); s.parts.append(dust(t,170,(tuple(xfp(B,(-1.,.05,-.45))),tuple(xfp(B,(1.,1.5,.6)))),53,np.array([2.8,1.8,.7])*gl,.0030)); s.ly=lambda L,t:(L.line(27,t,960,985,72,out=97.82,shade=2.1),L.line(28,t,960,985,72,out=100.9,shade=2.1)); return s
