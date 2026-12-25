@@ -120,23 +120,26 @@ def hair(sk,style,c,hatted=False):
             lay(_d(s*.02,.80,.62),_d(s*.90,-.02,.44),.175,.105,.085,.075,-s*.16,13,(.55,.20),tone=1.12); lay(_d(s*.03,.74,.68),_d(s*.80,.20,.62),.125,.085,.075,.055,-s*.12,12,(.55,.15),tone=1.2); lay(_d(s*.04,.86,.54),_d(s*.94,-.12,.28),.165,.095,.080,.055,-s*.10,13,(.55,.25),tone=1.02)
             p=sk.on([root],.10)[0][0]; plait(H,p,p+np.array([s*.10,-1.12,.20]))
     elif style in('short','boy','man'):
-        H.cap(front(lambda x:.52-.30*np.abs(x)**2,.12),.045,lo=-.36); cr=_d(.10,.86,-.42); m=dict(short=0,boy=1,man=2)[style]
-        for i in range(16): # round the back and sides, from the crown down
-            a=math.radians(100+i*10.67); lay(cr+_d(math.sin(a)*.10,0,math.cos(a)*.10),_d(math.sin(a)*1.,-.34+.10*math.cos(a*2),math.cos(a)*1.),.165,.070,.055,.022,.06*(1 if i%2 else -1),11,(.6,.30),tone=1+.05*(i%2))
+        face=front(lambda x:.52-.30*np.abs(x)**2,.12); nape=lambda P:.10+.47*np.clip((-P[:,2]-.10)/.42,0,1)**.7   # cut round the ears, down to the nape at the back
+        ear=lambda P:.30-np.sqrt(((np.abs(P[:,0])-1.02)/1.6)**2+((P[:,1]+.12)/1.05)**2+((P[:,2]+.03)/.80)**2); H.cap(lambda P:np.maximum(np.maximum(face(P),-nape(P)-P[:,1]),ear(P)),.040,lo=-.80); cr=_d(.10,.86,-.42); m=dict(short=0,boy=1,man=2)[style]
+        for i in range(16): # round the back and sides, from the crown down; the first and the last end above an ear
+            a=math.radians(100+i*10.67); q=abs(math.sin(a)); e=np.clip((q-.90)/.05,0,1); lay(cr+_d(math.sin(a)*.10,0,math.cos(a)*.10),_d(math.sin(a)*(1-.10*(1-q)),.17*e+(-.46-.30*(1-q)**.6-.05*(i%2))*(1-e),math.cos(a)*1.),.165,.070,.055,.022,.06*(1 if i%2 else -1),12,(.6,.30),tone=1+.05*(i%2))
         for s in (-1,1):
-            lay(_d(s*.72,.62,.10),_d(s*.95,-.22,.22),.125,.060,.050,.02,0,9,(.6,.30)); lay(_d(s*.60,.70,.25),_d(s*.90,.02,.40),.120,.060,.055,.02,0,9,(.6,.25))
+            lay(_d(s*.72,.62,.10),_d(s*.93,-.16,.33),.085,.050,.045,.02,0,9,(.6,.30)); lay(_d(s*.60,.70,.25),_d(s*.88,.06,.44),.110,.060,.055,.02,0,9,(.6,.25))
         fr=[(-.66,.46,.56),(-.42,.50,.72),(-.15,.52,.82),(.15,.52,.82),(.42,.50,.72),(.66,.46,.56)] if m!=2 else [(-.84,.26,.50),(-.62,.42,.66),(-.34,.50,.80),(-.04,.53,.85),(.26,.54,.80),(.56,.50,.66)]
         for i,f in enumerate(fr): 
             q=_d(*f); sw={0:.12,1:-.14,2:.16}[m]; lay(cr*.5+_d(q[0]*.55,.95,.10),q+_d(sw,0,0),.165,.090,.070,.085 if m!=2 else .12,.10 if m!=1 else -.12,12,(.55,.16),tone=1.08+.05*(i%2),end=.04 if m!=2 else .07)
         for i in range(7): a=math.radians(-150+i*50); lay(cr,_d(math.sin(a)*.75,.62,math.cos(a)*.62),.18,.085,.075,.05,.08,10,(.5,.25),tone=1.04)
+        for s in (-1,1): lay(_d(s*.66,.72,-.02),_d(s*1.,.17,.06),.150,.070,.050,.02,0,9,(.6,.35),tone=1.03)   # above the ear
         if m==1: lay(cr,_d(.35,1.0,-.10),.07,.06,.09,.10,.1,8,(.7,.1),end=.16); lay(cr,_d(-.05,1.0,-.30),.06,.05,.09,.10,-.1,8,(.7,.1),end=.14)
     elif style=='curly':
-        H.cap(front(lambda x:.62-.30*np.abs(x)**2,-.02),.09,lo=-.30); D=[]
+        face=front(lambda x:.62-.30*np.abs(x)**2,-.02); nape=lambda P:.30+.34*np.clip((-P[:,2]-.20)/.40,0,1); H.cap(lambda P:np.maximum(face(P),-nape(P)-P[:,1]),.09,lo=-.78); D=[]; low=[]
         for i in range(230):
             y=1-2*(i+.5)/230; a=i*2.399963; q=math.sqrt(1-y*y); p=_d(math.cos(a)*q,y,math.sin(a)*q)+r.normal(0,.03,3); p/=np.linalg.norm(p)
-            if p[1]<-.36 or (p[2]>.10 and p[1]<.50-.42*abs(p[0])**2): continue
-            D.append(p)
-        for p in D:
+            if p[2]>.10 and p[1]<.50-.42*abs(p[0])**2: continue
+            if p[1]>=-.36: D.append(p)
+            elif p[1]>-.36-.30*min(max((-p[2]-.20)/.40,0),1): low.append(p)   # the nape
+        for p in D+low:
             R=float(sk.r([p])[0])+.13+r.uniform(-.03,.06); x,y_,_=_frame(p); n=17; a=r.choice([-1,1])*np.linspace(0,TAU*1.45,n)+r.uniform(0,TAU); k=np.linspace(1.,.30,n); w=r.uniform(.90,1.18); q=p*R+(np.cos(a)*k)[:,None]*x*.098*w+(np.sin(a)*k)[:,None]*y_*.098*w+np.linspace(-.05,.11,n)[:,None]*p; H.add(q,.062*np.minimum(1,k+.30),.060*np.minimum(1,k+.30),p,7,1.0,1.35)
     elif style in('bun','pony'):
         H.cap(front(lambda x:.56-.42*np.abs(x)**1.6,.02),.045,lo=-.62); tgt=_d(0,.92,-.52) if style=='bun' else _d(0,.40,-1.)
