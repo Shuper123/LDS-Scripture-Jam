@@ -41,6 +41,7 @@ Times are seconds of the film. They take a minute or two each; four can run at o
 | To find | Run |
 |---|---|
 | anything that goes through anything | `checks/clash.py 3 T0 T1 a.json`, then `checks/summ.py 8 a.json` for the list and `checks/see.py sheet.jpg 8 a.json - 12 4 400` for pictures of the worst spots |
+| crowds that pass through something (lanterns, flowers, floating lights: `clash.py` skips what is drawn more than 60 times) | `checks/swarm.py T0 T1` |
 | stick-straight or folded arms, hands that fall short | `checks/arms.py T0 T1` |
 | anything that jumps in one frame, or pops up | `checks/popscan.py T0 T1` |
 | elbows, hands and knees that twitch | `checks/jit.py a.pkl s8:72.5-76`, then `checks/jitsum.py 2 20 a.pkl` |
@@ -68,7 +69,12 @@ To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/
 - **Snaps:** blend poses with `mixp` when someone goes from standing to walking, and let things grow over three frames or more.
 - **Rings of light seen from the side** turn into a bar across the picture. Start them when the camera looks down on them.
 - **Light from below** leaves dark smudges round a nose. Add a soft `fillcol` from the camera.
+- **Hard shadows** of a head on a door, a wall or snow look like holes, stains or stones. Use `soft=.16` to `.2` in the light, a little `fillcol`, and 10 or more moments. Where the shadow falls far from what casts it, add `smooth=True`, or its steps stand apart like a fan.
+- **White things in the snow at night** need the color and the lamplight of the ground (`_homeslab`). In any other white, a shadow on them looks like a brown stain.
+- **A flat sea under waves** shows through the troughs as dark round shapes. Leave it open in the middle.
+- **A river far away** reads as a pale plank. Use `TN.draw(stream=False)` or `streammat=dict(rim=.05)` where it stands behind someone.
 - **Surface patterns** (`BARK`, `PLASTER` and the rest) fade by size in the world. On something drawn thousands of times larger, divide `nscale` by that scale or it looks like plastic.
+- **People from behind and from the side:** look at the hairline, the ears and the ends of the braids too, not only at the face.
 - **Faces:** keep lights, petals, waving hands and lyrics off them.
 - **Lyrics:** each word lights up exactly when sung. `wordtime.py` checks reading time; run `lyrfix.py` after moving lyrics so two lines never share a spot.
 
