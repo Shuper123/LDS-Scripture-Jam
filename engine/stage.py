@@ -190,6 +190,9 @@ def stops(K,M,p,sd,t,seq):
 def inhand(P,sd,r):
     """the middle of a ball of radius r that lies in the hand of P, who has just been drawn"""
     H=P.handM[sd]; k=float(np.linalg.norm(H[:3,0])); return H[:3,3]+H[:3,2]/k*(r+.020*k)+H[:3,1]/k*.012*k
+def rod(P,sd):
+    """the hollow of the fist (grip) of P, who has just been drawn: the middle of a stick or a handle goes here, along the thumb side of the hand"""
+    H=P.handM[sd]; return H[:3,3]+H[:3,2]*.0245+H[:3,1]*.019
 def palmto(K,c,d,n,r):
     """where the palm goes to take a ball of radius r whose middle is at c"""
     d,n=nrm(d),nrm(n); d=nrm(d-n*(d@n)); return np.asarray(c,float)-n*(r+.020*K.k)-d*.012*K.k

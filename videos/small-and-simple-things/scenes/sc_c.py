@@ -1,5 +1,5 @@
 from film import *
-from stage import hug,clear,clasp,cling,upto,Way,Steps
+from stage import hug,clear,clasp,cling,upto,Way,Steps,rod
 from sc_a import _xfi,put_trees,put_village,eback_v,scaled,flowers5,sprout,night_sky,_nightland,CURV,_hill
 import town as TN
 # ================================================================ the great tree
@@ -124,7 +124,7 @@ def act_bread(u,t,d):
     ps(s,'mom',-.48,0,math.pi/2-.45,lean=.14+.10*k,head=(.24,0,0),face='smile',wR=L+(-.075,-.085,.055),wL=L+(-.075,-.085,-.065),pL=(.4,-1,-.3),pR=(-.4,-1,-.3))
     q=np.array([.21,.66,.21])*(1-g)+(L+np.array([.085,-.080,0]))*g; ps(s,'boy',.42,0,-math.pi/2+.45,head=(-.22,0,.06*math.sin(t*9)*(u>.6)),lean=.05*g,face='happy' if u>.55 else 'open',wL=q+(0,0,.06),wR=q+(0,0,-.06),pL=(.4,-1,-.3),pR=(-.4,-1,-.3)); s.draw(memo('bun',bun_),T(L),CL); orb(s,L+np.array([0,.23+.015*math.sin(t*5),.02]),.34,.013,.004,2.2,lit=.30); return s
 def act_umb(u,t,d):
-    P=SPOT('square'); s=there(P,TN.night_env(P,shc=(0,1,-2),shr=16,keycol=(.52,.62,.98),sky=(.20,.24,.40),gnd=(.07,.08,.12),fogd=.010,fogcol=(.16,.20,.33),fogsun=(.18,.22,.36),skygain=1.4),Cam((0,1.15,3.9),(0,1.32,0),42,focus=3.9,ap=.022),t,exposure=1.12,night=.75); k=eback(lin(.05,.5,u),1.1); ps(s,'gran',.37,0,-.25,head=(-.18*k,-.35*k,0),face='smile' if u>.4 else 'sad',hL=(.12,.78,.20),hR=(-.12,.78,.20)); ps(s,'man',lerp(-.95,-.33,eout(lin(0,.45,u))),-.05,.5,head=(.0,.35,0),face='smile',hL=(.19,1.12,.27),dL=(.1,1.,.35),nL=(.5,-.2,.9),gL='grip'); h=cast('man').hands['L']; o=.35+.65*k; s.draw(memo('umb',umbrella),T(h+np.array([.0,-.12,0]))@RZ(-.10)@T(0,0,0)@S(1.25*o,1.25,1.25*o),mat(flags=TWO,trans=.5,wrap=.3))
+    P=SPOT('square'); s=there(P,TN.night_env(P,shc=(0,1,-2),shr=16,keycol=(.52,.62,.98),sky=(.20,.24,.40),gnd=(.07,.08,.12),fogd=.010,fogcol=(.16,.20,.33),fogsun=(.18,.22,.36),skygain=1.4),Cam((0,1.15,3.9),(0,1.32,0),42,focus=3.9,ap=.022),t,exposure=1.12,night=.75); k=eback(lin(.05,.5,u),1.1); ps(s,'gran',.37,0,-.25,head=(-.18*k,-.35*k,0),face='smile' if u>.4 else 'sad',hL=(.12,.78,.20),hR=(-.12,.78,.20)); ps(s,'man',lerp(-.95,-.33,eout(lin(0,.45,u))),-.05,.5,head=(.0,.35,0),face='smile',hL=(.19,1.12,.27),dL=(.48,.10,.88),nL=(-.88,0,.48),gL='grip'); h=cast('man').hands['L']; o=.35+.65*k; s.draw(memo('umb',umbrella),T(rod(cast('man'),'L')+np.array([.0,-.10,0]))@RZ(-.10)@S(1.25*o,1.25,1.25*o),mat(flags=TWO,trans=.5,wrap=.3))
     n=170; r=memo('rain',lambda:rnd(3).uniform(0,1,(n,4))); y=3.2-((t*3.6+r[:,1]*3.2)%3.2); x=(r[:,0]-.5)*4.6; z=(r[:,2]-.5)*2.4; cov=(np.hypot(x-h[0],z-h[2])<.78*o)&(y<h[1]+.75); L=np.c_[x,y,z,x-.01,y+.16,z,np.tile(np.array([.55,.7,1.0])*.8,(n,1)),np.tile(np.array([.2,.3,.5])*.5,(n,1)),np.full(n,.006),np.full(n,.7)]; L[cov,6:12]=0; s.lines.append(L.astype(f4)); orb(s,(h[0]+.04,h[1]+.50,.14),.45*k,.014,.004,2.5); return s
 def act_hug(u,t,d):
     P=SPOT('lane'); s=there(P,TN.eve_env(P,shc=(0,1.5,-4),shr=22),Cam((0,.92,3.55),(0,1.42,0),43,focus=3.55,ap=.024),t,exposure=.95); TN.grass(s,P,(0,-7.),9.,1100,5,flowers=170); k=eio(lin(.0,.45,u)); w=.018*math.sin(t*6)*k
@@ -147,7 +147,7 @@ def act_note(u,t,d):
     h=eback(lin(.5,.85,u)); s.draw(memo('heart',heart),T(-.09,1.26+.16*u,.22)@RY(.4*math.sin(t*3))@S(max(.075*h,1e-4)),POL); orb(s,N+np.array([-.01,.22,.04]),.30,.012,.004,2.,lit=.35); return s
 def act_candle(u,t,d):
     P=SPOT('dock'); s=there(P,TN.night_env(P,shc=(0,.8,-1),shr=6,hasrefl=1,refl=.5),Cam((0,.92,2.75),(0,.98,0),38,focus=2.75,ap=.026),t,exposure=1.25,bloom=.5,vig=.45,night=1.); e=s.env; k=eio(lin(.02,.42,u))*(1-.9*eio(lin(.62,.95,u))); l2=sm(.42,.56,u); p2=np.array([.070,.640,.28]); r1=-.62*k; tip=lambda r:np.array([-.225*math.sin(r),.225*math.cos(r),0]); p1=np.array([-.11,.60,.30])*(1-k)+(p2+np.array([0,.225,0])-tip(r1)+np.array([-.012,.012,0]))*k
-    M1=T(p1)@RZ(r1); up=M1[:3,1]; ps(s,'teen',-.47,0,math.pi/2-.55,head=(.22,0,0),lean=.10,face='smile',wL=p1-up*.019,nL=up,dL=(.93,.30*r1,.30),gL='cup',cL=.02); ps(s,'boy',.45,0,-math.pi/2+.55,head=(.04,0,0),face='wow' if u<.5 else 'happy',wR=p2-(0,.016,0),nR=(0,1.,0),dR=(-.93,0,.30),gR='cup',cR=.02); cd=memo('cdl',candle); s.draw(cd,M1,CL); s.draw(cd,T(p2),CL); f1=xfp(M1,(0,.225,0)); f2=p2+np.array([0,.225,0]); flame(s,f1,t); e.light(f1+np.array([0,.05,.12]),WARM*.26,.06,.006,3.)
+    M1=T(p1)@RZ(r1); up=M1[:3,1]; d1=nrm(M1[:3,0]*.93+np.array([0,0,.30])); d2=np.array([-.952,0,.307]); under=lambda p,n,d,k: p-(np.asarray(n)+d)*.030*k; ps(s,'teen',-.47,0,math.pi/2-.55,head=(.22,0,0),lean=.10,face='smile',wL=under(p1,up,d1,cast('teen').k),nL=up,dL=d1,gL='open',cL=.02); ps(s,'boy',.45,0,-math.pi/2+.55,head=(.04,0,0),face='wow' if u<.5 else 'happy',wR=under(p2,(0,1.,0),d2,cast('boy').k),nR=(0,1.,0),dR=d2,gR='open',cR=.02); cd=memo('cdl',candle); s.draw(cd,M1,CL); s.draw(cd,T(p2),CL); f1=xfp(M1,(0,.225,0)); f2=p2+np.array([0,.225,0]); flame(s,f1,t); e.light(f1+np.array([0,.05,.12]),WARM*.26,.06,.006,3.)
     if l2>.01: flame(s,f2,t,l2*(1+.25*hitd(u,.5,.12))); e.light(f2+np.array([0,.05,.12]),WARM*.26*l2,.06,.006,3.)
     return s
 ACTS=[act_water,act_bread,act_umb,act_hug,act_bird,act_up,act_note,act_candle]
@@ -218,8 +218,8 @@ def lampjar(): return merge([lathe([(0,0),(.075,0),(.085,.02),(.085,.17),(.065,.
 def s7a(t):
     P=WOODS(); _pathx=TN.roadline(P,'pine'); _snowh=lambda x,z:P.h(np.array([float(x)]),np.array([float(z)]))[0]; u=t-65.3; spd=1.02; zo=-.5-spd*u; px=float(_pathx(zo)); y0=float(_snowh(px,zo)); cam=Cam((px-1.25,y0+1.36+.05*u,zo+3.75),(px*.35+.10,y0+1.62,zo-9.),40,focus=3.9,ap=.030); e=TN.night_env(P,shc=(px,.8,zo-2),shr=14,keycol=(.30,.37,.74),fogd=.0032,fogstart=14.,fogcol=(.065,.085,.205)); s=Shot(cam,e,exposure=1.18,bloom=.55,vig=.55)
     TN.draw(s,P,t,[(px,1.3,1.-3*k) for k in range(4)],night=1.,lit=.30,snow=True,lk=1.1,home=False,hi=30.,mid=80.,lamplight=2); TN.treelight(s,P,t,1.); drifts(s,P,_pathx,6.,-34.); hd=put_home(s,P,.34,0,t); e.light(hd+np.array([2.0,1.2,.5]),GOLD*2.2,.2,.0025,14)
-    st=.23; ph=spd*u/(4*st*CAST['oldman']['k']); dirx=float(_pathx(zo-.4)-_pathx(zo+.4))/-.8; cast('oldman').draw(s,T(px,y0+.02,zo)@RY(math.pi+math.atan2(-dirx,1)*-1*0+math.atan(dirx)),walkp(ph,st,.08,.25,.02,.12,head=(.10-.30*sm(66.3,67.4,t),.12*math.sin(t*.8),0),hR=(-.40,.63,.08)))
-    h=cast('oldman').hands['R']; s.draw(case_(),T(h+np.array([0,-.20,0])),CL)
+    st=.23; ph=spd*u/(4*st*CAST['oldman']['k']); dirx=float(_pathx(zo-.4)-_pathx(zo+.4))/-.8; cast('oldman').draw(s,T(px,y0+.02,zo)@RY(math.pi+math.atan2(-dirx,1)*-1*0+math.atan(dirx)),walkp(ph,st,.08,.25,.02,.12,head=(.10-.30*sm(66.3,67.4,t),.12*math.sin(t*.8),0),hR=(-.40,.63,.08),gR='grip',dR=(0,-1.,0),nR=(-1.,0,0)))
+    s.draw(case_(),T(rod(cast('oldman'),'R')+np.array([0,-.20,0])),CL)
     jb=[65.49+.4575*k for k in range(9)]; jr=memo('jar',lampjar)
     for k in range(9):
         z=-2.2-2.9*k; on=sm(0,.35,t-jb[k]); 

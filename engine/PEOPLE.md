@@ -50,6 +50,7 @@ All lengths in a pose are in the person's own measure: a person of size `k=1` is
 ## Hands on things
 
 - `inhand(P, sd, r)`: where a ball lies in a hand that has just been drawn. `palmto(K, c, d, n, r)`: where the palm goes to take a ball. Whoever gives and whoever takes must both touch the thing at one moment.
+- `rod(P, sd)`: where a stick or a handle runs through a fist (`grip`) that has just been drawn. It must lie along the thumb side of the hand, so a stick that stands upright needs `d` and `n` level.
 - `clasp(...)`: two people take each other's hand. `cling(...)`: a child holds on to a grown-up.
 - After `draw`, `P.handM[sd]` is the whole hand (its columns: thumb side, fingers, palm). Attach things to that, never to a fixed spot.
 
