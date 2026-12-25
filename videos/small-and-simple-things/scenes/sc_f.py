@@ -237,7 +237,7 @@ def _strings():
     """garlands of lanterns across the street, each hung between two ribboned poles -> (lantern places, cords, poles)"""
     LN,C,Q=[],[],[]
     for i in range(16):
-        z=1.6-3.15*i; u=np.linspace(0,1,13); y=3.72-.92*4*u*(1-u); p=np.c_[lerp(-4.05,4.05,u),y,z+.10*np.sin(u*9+i)]; C.append(np.c_[p[:-1],p[1:]]); p[:,1]+=fz(z); C[-1]=np.c_[p[:-1],p[1:]]; LN+=[p[j]-np.array([0,.20,0]) for j in (1,3,5,7,9,11)]; Q+=[(sx*4.05,z) for sx in (-1,1)]
+        z=1.6-3.15*i; u=np.linspace(0,1,13); y=3.72-.92*4*u*(1-u); p=np.c_[lerp(-4.05,4.05,u),y,z+.10*np.sin(u*9+i)]; C.append(np.c_[p[:-1],p[1:]]); p[:,1]+=fz(z); C[-1]=np.c_[p[:-1],p[1:]]; LN+=[p[j]-np.array([0,.20,0]) for j in (1,3,5,7,9,11) if (i,j)!=(0,9)]; Q+=[(sx*4.05,z) for sx in (-1,1)]
     m=merge([cyl(.036,.030,3.80,8,'#d8c4a4'),sphere(.055,10,7,'#e8c08a').xf(T(0,3.82,0)),tube([(.05*math.cos(a),.35+a*.21,.05*math.sin(a)) for a in np.linspace(0,15.5,60)],.011,4,'#c8503f')]); return np.array(LN),np.concatenate(C),Q,m
 SEAT=-3.31
 WELCOME=dict(oldman='mug',dad='clap',gran='heart',boy='cheer',man='wave',girl='clap',father='heart',mom='clap',scribe='mug',teen='wave',pio='clap',wise='mug',wise2='clap',kid2='cheer')   # how each of them greets him
