@@ -79,7 +79,10 @@ def s8(t):
         return xfp(P.bodyM,(0,h/P.k,0))+np.array([0,0,dz])
     dn,up_=np.array([0,-1.,0]),np.array([0,1.,0]); face_=lambda y:np.array([math.sin(y),0,math.cos(y)]); left_=lambda y:np.array([math.cos(y),0,-math.sin(y)])
     on=lambda x,z,h=0.:np.array([x,fy(x,z)+h,z])
-    def hop(a,b,k): return np.asarray(a)*(1-k)+np.asarray(b)*k+np.array([0,.10,.26])*math.sin(k*math.pi) # the light goes from heart to heart, in front of everyone and below their faces
+    def hop(a,b,t0,t1):
+        """the light goes from heart to heart, in front of everyone and below their faces. It swells out of the one and melts into the other, so that it never blinks"""
+        k=eio(lin(t0,t1,t)); w=sm(t0-.17,t0,t)*(1-sm(t1,t1+.20,t))
+        if w>1e-3: orb(s,np.asarray(a)*(1-k)+np.asarray(b)*k+np.array([0,.10,.26])*math.sin(k*math.pi),.7*w,.020,.001,3.,lit=.2)
     # --- gran, her bag and the oranges that rolled out of it. 0,1,2,4 she picks up herself, 3 and 5 the man
     gr=cast('gran'); G0=np.array([1.76,0,Z+.14]); y0=1.0; f0,l0=face_(y0),left_(y0); at=lambda f,l:on(*(G0+f0*f+l0*l)[[0,2]],OR); way=memo('s8gran',lambda:Way([G0,(2.22,0,Z-.40),(2.95,0,Z-.66),(3.80,0,Z-.36),(4.60,0,Z-.06),(5.90,0,Z-.05)])); ga,gb=79.25,81.42
     gd=way.L*cruise(lin(ga,gb,t)); gm=min(sm(0,.2,t-ga),sm(0,.2,gb-t)); gpos=way.at(gd); tw=sm(79.05,79.5,t); gM=T(gpos[0],fy(gpos[0],gpos[2]),gpos[2])@RY(lerp(y0,way.yaw(max(gd,.12)),tw)); kn=sm(72.9,73.45,t)*(1-sm(78.66,79.16,t))
@@ -118,8 +121,7 @@ def s8(t):
         s.draw(orange(),q@S(OR/.062),POL)
     # the light that stops him
     if t<76.15: a=lin(72.5,75.3,t); q=mp+np.array([.80+.16*math.sin(t*2.1),1.52-mp[1]+.16*math.sin(t*3.3),.30]); b=eio(lin(75.35,76.0,t)); q=q*(1-b)+mh*b+np.array([0,0,.2])*math.sin(math.pi*b); fo=1-sm(75.85,76.15,t); orb(s,q,.62*fo+1e-4,.020,.001,3.,lit=.3)
-    gh=chest(gr,.86,.26); j1=lin(78.9,79.35,t); 
-    if 0<j1<1: orb(s,hop(mh,gh,eio(j1)),.7,.020,.001,3.,lit=.2)
+    gh=chest(gr,.86,.26); hop(mh,gh,78.9,79.35)
     glow(gh,sm(79.3,79.5,t)*(1-.5*sm(82.0,82.6,t)))
     # --- the boy on the step: gets the orange, runs, catches a box. He stays .3 m behind the kerb, which is higher than the paving and would hide his shoes
     bo=cast('boy'); wB=Walk([(82.62,6.82),(83.84,9.90),(99,9.90)]); bx,bd,bf,bm=wB.at(t); on_=1-sm(82.24,82.56,t); ch=sm(81.75,82.0,t); st_=memo('step',lambda:rbox(1.1,.26,.55,.04,'#a89aa8',True,n=3)); fs=fy(6.89,Z-.22); s.draw(st_,T(6.89,fs,Z-.22),STONE,static=True); hopb=.10*max(0,math.sin(math.pi*lin(82.24,82.6,t))); edge=Z-.22+.275; zs=edge-perch(bo); o_=.40*sm(7.1,9.0,bx); bz=lerp(Z+.24,zs,on_)+min(o_,.03+.15*(1-math.exp(-max(0,o_-.03)/.15))); bg_=fy(bx,Z); bM=T(bx,bg_+hopb,bz)@RY(lerp(math.pi/2-.1,-.12*sm(81.45,81.85,t),on_)); bfc='sad' if t<81.8 else 'happy'
@@ -131,8 +133,7 @@ def s8(t):
     bo.draw(s,bM,p)
     if t>81.6: # from her hand to his, and at last on top of the box
         a=inhand(gr,'R',OR); b=inhand(bo,'R',OR); g2=sm(82.02,82.10,t); q=a*(1-g2)+b*g2; k3=sm(83.80,84.10,t); q=q*(1-k3)+(lap+up_*(.222+OR))*k3+up_*.16*math.sin(math.pi*k3); s.draw(orange(),T(q)@S(OR/.062),POL)
-    bhp=chest(bo,.62,.26); j2=lin(81.9,82.25,t); 
-    if 0<j2<1: orb(s,hop(gh,bhp,eio(j2)),.7,.020,.001,3.,lit=.2)
+    bhp=chest(bo,.62,.26); hop(gh,bhp,81.9,82.25)
     glow(bhp,sm(82.2,82.4,t)*(1-.5*sm(84.4,84.9,t)))
     # --- mom and her tower of boxes: the top one falls into the boy's arms, the next one she gives to the old man
     fb=fy(14.7,Z-.2); ol=cast('oldman'); edge=Z-.28+.20; OMP=np.array([14.55,fb,edge-perch(ol)*.95]); yo=-.86; far=1.03; mo=cast('mom'); wO=Walk([(81.0,8.3),(83.55,10.45),(84.70,10.45),(85.95,OMP[0]+far*math.sin(yo)),(99,OMP[0]+far*math.sin(yo))]); ox,od,of,om=wO.at(t); oz=lerp(Z,OMP[2]+far*math.cos(yo),sm(11.2,13.7,ox)); wb=.05*math.sin(t*5.2)*(1-sm(83.9,84.2,t)); turnm=sm(83.9,84.2,t)*(1-sm(84.5,84.8,t)); ft=sm(85.65,86.02,t); oM=T(ox,fy(ox,oz),oz)@RY(lerp(math.pi/2-.10-.85*turnm,yo+math.pi,ft)); mf_='wow' if 83.35<t<84.0 else 'happy' if t>84. else 'open'
@@ -150,10 +151,8 @@ def s8(t):
     if t>85.70: q_=sm(85.70,86.02,t); p['avoid']=(Box(Bx[1]@T(0,.111*q_,0),(.168*q_,.111*q_,.137*q_)),)
     ol.draw(s,lM,p)
     for k,c in enumerate(('#c89a68','#d8b078','#b88a5a')): s.draw(box_(c),Bx[k]@S(BS),CL)
-    oh=chest(mo,.95,.26); j3=lin(84.15,84.5,t); 
-    if 0<j3<1: orb(s,hop(bhp,oh,eio(j3)),.7,.020,.001,3.,lit=.2)
-    glow(oh,sm(84.45,84.65,t)*(1-.4*sm(86.4,86.8,t))); oh2=chest(ol,.92,.26); j4=lin(86.2,86.55,t)
-    if 0<j4<1: orb(s,hop(oh,oh2,eio(j4)),.7,.020,.001,3.,lit=.2)
+    oh=chest(mo,.95,.26); hop(bhp,oh,84.15,84.5)
+    glow(oh,sm(84.45,84.65,t)*(1-.4*sm(86.4,86.8,t))); oh2=chest(ol,.92,.26); hop(oh,oh2,86.2,86.55)
     glow(oh2,sm(86.5,86.7,t))
     for q,k in GL: orb(s,q,.36*k*(1+.25*pulse(t,.25,2)),.015,.0008,1.8,lit=.35)
     s.parts.append(dust(t,130,((cx-5,.1,-2.5),(cx+5,3.2,2.2)),41,(1.6,.95,.5),.007))
