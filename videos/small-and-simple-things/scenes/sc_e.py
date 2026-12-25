@@ -93,7 +93,7 @@ MIDLAKE=lambda:TN.place('water'); DOCKEND=lambda:TN.place('dockend')
 def lake_env(P,**k):
     """the lake after sunset: rose along the horizon, indigo above, a true mirror"""
     b=dict(keycol=(.36,.27,.38),sky=(.105,.112,.265),gnd=(.04,.035,.07),rimcol=(.50,.34,.50),skyA=lakesky(),skygain=.80,fogd=.0015,fogcol=(.145,.115,.235),fogsun=(.28,.17,.22),hasrefl=1,refl=.5,wdeep=(.010,.018,.050),wshal=(.02,.04,.09),wamp=.030,wscale=.55,wrefl=1.15,sunhalo=0.); b.update(k); return TN._envk(P,(-.78,.42,.46),b)
-def shore(s,P,t,track,k=1.,**q): """the town across the water, its windows and lamps lit, the tree above it"""; o=dict(night=.95*k,lit=.27*k,lk=1.0*k,hi=34.,mid=80.,lamplight=0); o.update(q); TN.draw(s,P,t,track,**o)
+def shore(s,P,t,track,k=1.,**q): """the town across the water, its windows and lamps lit, the tree above it"""; o=dict(night=.95*k,lit=.27*k,lk=1.0*k,hi=34.,mid=80.,lamplight=0,streammat=dict(rim=.05)); o.update(q); TN.draw(s,P,t,track,**o)
 def _floats():
     r=rnd(121); n=640; a=r.uniform(0,TAU,n); q=3.5+92*r.rand(n)**.62; return np.c_[q*np.cos(a),0*a,q*np.sin(a)],q,r.uniform(0,TAU,n),r.rand(n)
 def afloat(P):
