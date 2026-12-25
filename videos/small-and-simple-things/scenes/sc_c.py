@@ -110,10 +110,12 @@ def there(P,e,cam,t,night=0.,**k):
     return s
 def lawn(s,P,z=-.6,R=7.,n=900,seed=3,fl=60,h=.62,lane=None): TN.grass(s,P,(0,z),R,n,seed,flowers=fl,pw=.55,h=h,lane=lane)
 def petals(s,t,c,n=70,R=5.,away=()):
-    """drifting petals. away: (x, z, radius) of upright columns they float around, so none goes through a person"""
+    """drifting petals. away: (x, z, radius) of upright columns they float around, so none goes through a person. Call it after the people are drawn: a petal closes up while it passes in front of a face"""
     r=memo('petl',lambda:rnd(77).uniform(-1,1,(n,6))); y=(r[:,1]*2-t*(.35+.2*r[:,3]))%4.; X=np.c_[c[0]+r[:,0]*R+.3*np.sin(t+r[:,4]*9),y,c[2]+r[:,2]*R]
     for x,z,q in away: d=X[:,[0,2]]-(x,z); l=np.hypot(*d.T)[:,None]+1e-4; X[:,[0,2]]=(x,z)+d*np.sqrt(1+(q/l)**2*np.exp(-(l/q)**2))
-    s.draw(LEAFQ,insts(X,.075+.03*r[:,5],t+r[:,4]*9,(1.,.72,.80),0,up=np.c_[np.sin(t*2+r[:,4]*9),np.cos(t*1.7+r[:,0]*9),np.sin(t*2.3+r[:,1]*9)]),mat(flags=TWO,trans=.8,wrap=.5))
+    k=np.ones(n); W_=X-s.cam.eye; w=W_@s.cam.F
+    for f,q in s.faces: d=f-s.cam.eye; D=float(d@s.cam.F); o=np.clip((np.linalg.norm(W_/np.maximum(w,.02)[:,None]-d/D,axis=1)*D/q-1.15)/.35,0,1); k*=np.where((w>.02)&(w<D),o*o*(3-2*o),1.)
+    s.draw(LEAFQ,insts(X,(.075+.03*r[:,5])*np.maximum(k,1e-4),t+r[:,4]*9,(1.,.72,.80),0,up=np.c_[np.sin(t*2+r[:,4]*9),np.cos(t*1.7+r[:,0]*9),np.sin(t*2.3+r[:,1]*9)]),mat(flags=TWO,trans=.8,wrap=.5))
 def act_water(u,t,d):
     P=SPOT('garden'); s=there(P,TN.day_env(P,shc=(0,1,0),shr=17),Cam((.05,.60,2.95),(.10,.96,0),43,focus=2.95,ap=.024),t,exposure=.98); TN.grass(s,P,(0,-.6),7.,900,3,flowers=60,pw=.55,lane=lambda x,z:(z<1.5)&(np.hypot(x-.42,z)>.34)&(np.hypot(x+.52,z)>.30),h=.62); k=sm(.0,.35,u); ps(s,'girl',-.52,0,math.pi/2-.35,lean=.22,head=(.28,0,0),face='smile',hL=(.08,.82,.42),hR=(-.10,.78,.38)); h=cast('girl').hands['L']; M=T(h)@RY(-.2)@RZ(-.62*k)@T(.150,-.108,0); s.draw(memo('can',can),M,POL); g=eback(lin(.25,.8,u)); s.draw(memo('bpot',lambda:lathe([(0,0),(.11,0),(.15,.18),(.17,.18),(.17,.22),(.14,.22),(0,.20)],24,'#d8704a')),T(.42,0,.05),CL); sprout(s,.45+.55*g,t,T(.42,.20,.05)@S(1.25),em=.08)
     q=xfp(M,(.215,.19,0)); a=((np.arange(26)/26+t*2.6)%1); s.parts.append(parts(np.c_[q[0]+(.42-q[0])*a+.03*np.sin(np.arange(26)*7),q[1]-(q[1]-.24)*a*a,q[2]+(.05-q[2])*a+.03*np.cos(np.arange(26)*5)],np.array([2.2,3.0,3.6])*k,.010)); orb(s,(.42,.28+.5*g,.05),.35*g+.02,.014,.004,2.); return s
@@ -129,7 +131,7 @@ def act_hug(u,t,d):
     hug(s,cast('dad'),cast('teen'),0,0,math.pi/2+.88,k,D0=1.45,o=.115,pa=dict(lean=.07*k,sway=w,head=(.16*k,-.42*k,-.04*k),face='closed' if u>.35 else 'smile'),pb=dict(sway=w,head=(-.06*k,.62*k,-.02*k),face='closed' if u>.3 else 'happy'))
     h=eback(lin(.45,.8,u)); s.draw(memo('heart',heart),T(.03,2.0+.03*math.sin(t*4),.0)@RY(.25*math.sin(t*3))@S(max(.12*h,1e-4)),POL); orb(s,(.03,1.30+.48*k,.0),.26*k+1e-3,.012,.004,2.,lit=.5); return s
 def act_bird(u,t,d):
-    P=SPOT('orchard'); s=there(P,TN.day_env(P,shc=(0,1,-3),shr=15,keycol=(1.75,1.42,1.16)),Cam((.12,.70,2.5),(.14,.90,0),42,focus=2.5,ap=.024),t,exposure=.98); TN.grass(s,P,(0,-3.),9.,1500,6,flowers=330,h=.8,lane=lambda x,z:np.hypot(x+.32,z)>.42); petals(s,t,(0,2,-3),away=((-.32,0,.42),(.10,.18,.26))); dip=.022*hitd(u,.60,.10); ps(s,'boy',-.32,0,.85,lean=-.05,head=(-.10,.12,.06),face='wow' if u<.55 else 'happy',wL=(.05,.70-dip,.20),dL=(.85,.10,.35),nL=(0,1.,0),gL='open',cL=.02); hd=cast('boy').hands['L']; k=eout(lin(0,.60,u),2.2); b=np.array([.9,1.6,-.4])*(1-k)+(hd+np.array([.030,.060*CAST['boy']['k']+.056,0]))*k; fl=math.sin(t*46)*(1-sm(.5,.62,u)); M=T(b)@RY(-.80)@RX(-.1)@S(.84); s.draw(memo('bird',bird),M,CL)
+    P=SPOT('orchard'); s=there(P,TN.day_env(P,shc=(0,1,-3),shr=15,keycol=(1.75,1.42,1.16),keydir=nrm((-.48,.50,.72)),soft=.08),Cam((.12,.70,2.5),(.14,.90,0),42,focus=2.5,ap=.024),t,exposure=.98); TN.grass(s,P,(0,-3.),9.,1500,6,flowers=330,h=.8,lane=lambda x,z:np.hypot(x+.32,z)>.42); dip=.022*hitd(u,.60,.10); ps(s,'boy',-.32,0,.85,lean=-.05,head=(-.10,.12,.06),face='wow' if u<.55 else 'happy',wL=(.05,.70-dip,.20),dL=(.85,.10,.35),nL=(0,1.,0),gL='open',cL=.02); petals(s,t,(0,2,-3),away=((-.32,0,.42),(.10,.18,.26))); hd=cast('boy').hands['L']; k=eout(lin(0,.60,u),2.2); b=np.array([.9,1.6,-.4])*(1-k)+(hd+np.array([.030,.060*CAST['boy']['k']+.056,0]))*k; fl=math.sin(t*46)*(1-sm(.5,.62,u)); M=T(b)@RY(-.80)@RX(-.1)@S(.84); s.draw(memo('bird',bird),M,CL)
     for sd in(-1,1): s.draw(memo(('wing',sd),lambda:mirx(wing(),sd)),M@T(sd*.045,.03,0)@RZ(sd*(.15+1.0*fl-.5*sm(.5,.62,u))),gmat(CL,flags=TWO))
     orb(s,b+np.array([0,.26,0]),.35,.012,.004,2.); return s
 def act_up(u,t,d):

@@ -68,7 +68,7 @@ GARDEN=lambda:memo('gardenp',lambda:TN.Place(46.70,47.98,.62)) # in front of the
 def s11b(t):
     P=GARDEN(); f=lambda x,z:P.h(x,z); fh=lambda x,z:float(P.h(np.array([x]),np.array([z]))[0]); i=int(np.searchsorted(DAYB,t,side='right')-1); a0=DAYB[i]; a1=DAYB[i+1] if i+1<len(DAYB) else 114.62; u=clamp((t-a0)/(a1-a0)); U=lin(111.18,114.62,t); ang=math.pi*lerp(.17,.80,U); low=1-sm(.1,.75,math.sin(ang))
     cam=Cam((.2-.7*U,1.72+.20*U,6.4-.9*U),(-.05,1.86+.10*U,-.6),42,focus=6.3-1.*U,ap=.022); dirn=P.dir((math.cos(ang),max(math.sin(ang),.10)*.95,.62)); kc=np.array([1.80,1.52,1.14])*(1-low)+np.array([2.10,1.12,.56])*low; wh=ein(lin(113.9,114.62,t),2)
-    e=TN.day_env(P,keydir=dirn,keycol=tuple(kc),shc=(0,.8,-.8),shr=12,skyB=TN.sky_eve(P),skymix=.75*low*(U>.5)+.35*low*(U<=.5)); s=Shot(cam,e,exposure=.80+.25*wh,bloom=.32+.2*wh,vig=.42,contrast=1.05)
+    e=TN.day_env(P,keydir=dirn,keycol=tuple(kc),soft=.16,fillcol=(.36,.33,.29),filldir=(0,.15,1),shc=(0,.8,-.8),shr=12,skyB=TN.sky_eve(P),skymix=.75*low*(U>.5)+.35*low*(U<=.5)); s=Shot(cam,e,exposure=.80+.25*wh,bloom=.32+.2*wh,vig=.42,contrast=1.05)
     TN.draw(s,P,t,[(.3,1.7,6),(0,1.8,5)],lk=.0,hi=30.,mid=90.); TN.grass(s,P,(0,-.6),9.,2200,8,flowers=0,pw=.55,h=.62,lane=lambda x,z:z<4.1)
     n=i+1; pop=lambda k: eback(lin(0,.22,t-DAYB[k]),2.2) if k<len(DAYB) and t>=DAYB[k] else 0.
     tr=memo('dtree',lambda:Tree(seed=14,H=3.4,R0=.20,levels=5,leaves=5200,lights=10,first=4)); pg=clamp((n-1+eout(u))/11.5); gr=lerp(.70,1.,pg); Mt=T(-3.75,fh(-3.75,-1.5)-.03,-1.5)@S(.80*lerp(.17,1.,pg)); s.draw(tr.mesh,Mt,gmat(WOOD,g=gr,gw=.06)); s.draw(LEAFQ,_xfi(tr.leaves(gr,.20*lerp(1.5,1.,pg),pal=('#3f9a5f','#6fc078','#b0e09a')),Mt),LEAFM)
@@ -175,7 +175,7 @@ LAST2=bar(76)
 @shot(136.42,143.12,8)
 def s14(t):
     bx=lerp(-7.25,-1.75,eout(lin(136.2,139.45,t),2.0)); off=max(0.,t-138.80); rk=math.exp(-1.6*off)*sm(0,.10,off); bob=.03*math.sin(t*2.1)-.045*rk*math.cos(off*7.5); fo=sm(141.80,142.75,t); a=t-LAST2; k2=eio(lin(140.2,142.9,t)); trk=eio(lin(136.4,139.6,t))
-    cam=Cam((lerp(-5.35,.75,trk)-1.9*k2,lerp(1.05,1.38,trk)+1.5*k2,lerp(5.43,5.10,trk)+3.4*k2),(lerp(-3.05,.62,trk)+.2*k2,lerp(1.15,1.24,trk)+.10*k2,lerp(-.27,.50,trk)),lerp(44,39,trk),focus=4.6+3.6*k2,ap=.035); P_=TN.place('landing'); d_=1-fo; sd=P_.dir((.80,.11,-.60)); e=TN.morn_env(P_,keydir=P_.dir((.10,.52,.60)),keycol=tuple(np.array([1.62,1.08,.76])*d_),soft=.05,shc=(0,.8,0),shr=9.,fogd=.0015,sund=sd,skygain=d_,hasrefl=1,refl=.5,wamp=.040,wscale=.7,wrefl=1.1,wdeep=(.02,.035,.06),wshal=(.04,.07,.11),rimcol=tuple(np.array([1.3,.78,.5])*(1-fo*.95)))
+    cam=Cam((lerp(-5.35,.75,trk)-1.9*k2,lerp(1.05,1.38,trk)+1.5*k2,lerp(5.43,5.10,trk)+3.4*k2),(lerp(-3.05,.62,trk)+.2*k2,lerp(1.15,1.24,trk)+.10*k2,lerp(-.27,.50,trk)),lerp(44,39,trk),focus=4.6+3.6*k2,ap=.035); P_=TN.place('landing'); d_=1-fo; sd=P_.dir((.80,.11,-.60)); e=TN.morn_env(P_,keydir=P_.dir((.10,.52,.60)),keycol=tuple(np.array([1.62,1.08,.76])*d_),soft=.16,shc=(0,.8,0),shr=9.,fogd=.0015,sund=sd,skygain=d_,hasrefl=1,refl=.5,wamp=.040,wscale=.7,wrefl=1.1,wdeep=(.02,.035,.06),wshal=(.04,.07,.11),rimcol=tuple(np.array([1.3,.78,.5])*(1-fo*.95)))
     for k_ in ('sky','gnd','fogcol','fogsun','suncol'): setattr(e,k_,tuple(np.array(getattr(e,k_))*(1-fo*.97)))
     s=Shot(cam,e,exposure=.86*(1+.05*hitd(t,LAST2,.4)),bloom=.40,vig=.45,contrast=1.06); TN.draw(s,P_,t,[(-3,1.2,5.4),(.8,1.4,5.1),(-1,2.8,8.5)],night=.12*d_,lit=.10*d_+1e-4,lk=.0,hi=30.,mid=80.)
     # his boat glides in along the landing, and rocks when he leaps out of it
