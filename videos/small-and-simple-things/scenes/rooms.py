@@ -88,7 +88,7 @@ def nightpanel(w,h,moon=None,seed=0,c=('#0c1440','#2a3f86','#5a6ab0'),n=90,hole=
     r=rnd(1500+seed); u=np.linspace(-.5,.5,25); v=np.linspace(0,1,25); U,V=np.meshgrid(u,v,indexing='ij'); g=V[...,None]; k=np.clip(g*2,0,1); C=(col(c[2])*(1-k)+col(c[1])*k)*(g<.5)+(col(c[1])*(2-2*g)+col(c[0])*(2*g-1))*(g>=.5); P=[Mesh(vtx(np.stack([U*w,V*h,0*U],-1).reshape(-1,3),(0,0,1),C.reshape(-1,3),1.),grid_faces(25,25))]
     for _ in range(n):
         q=.004+.011*r.rand()**3; x,y=r.uniform(-.48,.48)*w,r.uniform(.25,.98)*h
-        if not (moon and math.hypot(x-moon[0],y-moon[1])<moon[2]*1.5): P.append(lathe([(0,0),(q,0)][::-1],6,(2.2,2.0,1.5),em=1.6).xf(T(x,y,.004)@RX(math.pi/2)))
+        if not (moon and math.hypot(x-moon[0],y-moon[1])<moon[2]*1.5): P.append(sphere(q,6,4,(2.2,2.0,1.5),em=1.6).xf(T(x,y,.004)))   # little balls, so that they are round from the side as well
     if moon: # a crescent: a disc with a smaller disc taken out of it
         x,y,R=moon; a=np.radians(np.linspace(53.1,306.9,30)); b=np.radians(np.linspace(282.7,77.3,26))[1:-1]; P.append(extrude([np.r_[np.c_[np.cos(a),np.sin(a)],np.c_[.42+.82*np.cos(b),.82*np.sin(b)]]*R],.004,(2.0,1.9,1.5),(2.0,1.9,1.5),em=1.6,sem=1.6).xf(T(x,y,.006)@RZ(math.pi+.45)))
     return merge(P)
