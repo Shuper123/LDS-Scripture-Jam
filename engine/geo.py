@@ -73,10 +73,6 @@ def leafm(L=1.,w=.42,bend=.25,c=(1,1,1),c2=None,nu=3,nv=5,fold=.18):
 def terrain(h,x0,x1,z0,z1,nx,nz,cf):
     x=np.linspace(x0,x1,nx); z=np.linspace(z0,z1,nz); X,Z=np.meshgrid(x,z,indexing='ij'); Y=h(X,Z); e=.5*((x1-x0)/nx); dx=(h(X+e,Z)-h(X-e,Z))/(2*e); dz=(h(X,Z+e)-h(X,Z-e))/(2*e); N=np.stack([-dx,np.ones_like(Y),-dz],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True); P=np.stack([X,Y,Z],-1)
     return Mesh(vtx(P.reshape(-1,3),N.reshape(-1,3),np.asarray(cf(X,Y,Z,N)).reshape(-1,3)),grid_faces(nx,nz)[:,::-1])
-def puff(n=9,seed=0,c=(1,1,1),flat=.55,sp=1.):
-    r=np.random.RandomState(seed); ms=[]
-    for i in range(n): a=r.uniform(0,TAU); d=r.uniform(0,1)**.6*sp; q=.35+.45*(1-d/sp)*r.uniform(.7,1.2); ms.append(sphere(1,14,9,c).xf(T(math.cos(a)*d*1.5,q*.6*flat+r.uniform(-.05,.15),math.sin(a)*d*.8)@S(q*1.15,q*flat*1.5,q)))
-    return merge(ms)
 # ------------------------------------------------------------------ type
 _F={}
 def font(path):

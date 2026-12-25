@@ -173,19 +173,6 @@ TB=bar(34)
 FARM=lambda:memo('farm',lambda:TN.Place(-80.,0.,-math.pi/2)) # in the fields west of the hill, looking east: the tree stands in the middle, dawn breaks behind it
 def _wall():
     r=rnd(81); n=190; x=r.uniform(-95,95,n); y=r.uniform(-4,58,n); z=-78-.10*y+r.uniform(-12,9,n)-.002*x*x; c=np.array([0,3.,26.]); return (np.c_[x,y,z]-c)*2.3+c,r.uniform(8.5,16,n)*2.3,r.uniform(0,6,n),r.randint(0,3,n),r.rand(n)
-def billow(i):
-    """a heaped storm cloud: round lumps melted together, darker in the folds and underneath"""
-    from sculpt import sculpt,built,smin,ball_
-    def mk():
-        r=np.random.RandomState(300+i); B=[]
-        for k in range(8): a=r.uniform(0,TAU); d=r.uniform(.15,1)**.6*1.15; q=.42+.42*(1-d/1.15)*r.uniform(.7,1.2); B.append((math.cos(a)*d*1.5,q*.45+r.uniform(-.05,.15),math.sin(a)*d*.75,q*.98))
-        for k in range(34): b=B[r.randint(8)]; n=r.normal(0,1,3); n[1]=abs(n[1])*.8+.1; n/=np.linalg.norm(n); B.append((*(np.array(b[:3])+n*b[3]*.90),b[3]*r.uniform(.24,.46)))
-        def f(P):
-            o=ball_(P,B[0][:3],B[0][3])
-            for b in B[1:]: o=smin(o,ball_(P,b[:3],b[3]),.10)
-            return o
-        m=sculpt(f,(-2.7,-1.0,-1.9),(2.7,1.9,1.9),.075); P,N=m.V[:,:3],m.V[:,3:6]; ao=sum(np.clip(f(P+N*e)/e,0,1) for e in (.10,.22,.45))/3; m.V[:,6:9]=((.30+.70*ao**1.3)*(.62+.38*N[:,1]))[:,None]; return m
-    return built(('billow',i),mk)
 @shot(61.50,65.30,8)
 def s6e(t):
     a=t-TB; p_=FARM(); br=eout(lin(0,1.5,a),2.2); P,sc,yw,kd,h=memo('stormw',_wall); u=(t-61.5)/3.8; cam=Cam(np.array([0.,3.2+.6*u,26-5.5*u])+shake(t,.035*hitd(t,TB,.5)+.004),(0,17+3*u,-60),54,focus=60,ap=0.); fl=.30*sm(61.55,62.0,t)*(1-sm(62.0,62.9,t))

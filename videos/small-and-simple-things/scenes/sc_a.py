@@ -95,8 +95,8 @@ def s1b(t):
     P=TN.place('hill'); u=(t-T0B)/(T1B-T0B); v=1-u; p=fallp(v); d=lerp(3.6,2.5,u); eye=p+np.array([.9*v+.2,1.25+1.1*v,d]); tg=p*(1-.30*v)+np.array([0,-.35-2.2*v**.7,-.8-9*v]); cam=Cam(eye+shake(t,.03*v),tg,lerp(60,44,eio(u)),roll=.13*v*math.sin(u*5),focus=d,ap=0.)
     e=TN.nice(Env(keydir=nrm((-.45,.75,.35)),keycol=(.36,.44,.90),sky=(.075,.095,.215),gnd=(.03,.03,.055),rimcol=(.16,.22,.45),shc=(p[0]*.5,-8,p[2]*.5-10),shr=lerp(120,46,u),shn=4096,aor=70,skyA=night_sky(),fogd=.0014,fogcol=(.060,.080,.19),fogsun=(.10,.13,.25),aon=1024,wdeep=(.006,.014,.045),wshal=(.012,.028,.07)),lerp(1.6,.8,u))
     s=Shot(cam,e,exposure=1.06,bloom=.48,vig=.45,knee=1.15); TN.draw(s,P,t,[(0,30,60),(0,3,3)],night=1.,barren=True,arms=False,tree=None,lamplight=0,hi=20,mid=80); TN.put_tower3(s,P)
-    ct=memo('cottons',lambda:[cotton(i,16) for i in range(3)]); r=memo('cloudpos',_clouds)
-    for k in range(3): q=r[r[:,4]==k]; s.draw(ct[k],insts(q[:,:3],q[:,3],q[:,0],(.62,.68,.90)),mat(flags=NOSH,rim=.35,wrap=.8,aok=.35,namp=.12,nscale=1.6,nbump=.10),static=True)
+    ct=memo('billows',lambda:[billow(i) for i in range(3)]); r=memo('cloudpos',_clouds)
+    for k in range(3): q=r[r[:,4]==k]; s.draw(ct[k],insts(q[:,:3],q[:,3],q[:,0],(.90,.97,1.24)),mat(flags=NOSH,rim=.30,wrap=.9,aok=.2),static=True)
     s.parts.append(stars(t,900,3,700,eye=cam.eye)); n=70; tt=t-np.arange(n)*.016; vv=1-np.clip((tt-T0B)/(T1B-T0B),0,1); tr=fallp(vv); k=np.exp(-np.arange(n)*.05)*(tt>T0B-.3); rr=memo('trj',lambda:rnd(1).normal(0,1,(n,3))); s.parts.append(parts(tr+rr*.05*np.arange(n)[:,None]**.5*.4,np.outer(k,(7,3.8,1.2)),.07*np.exp(-np.arange(n)*.02)))
     w=lin(T0B,T0B+.12,t)*1.; s.lines.append(np.array([[*tr[i],*tr[i+1],*(np.array([5,2.7,.8])*k[i]*w),*(np.array([5,2.7,.8])*k[i+1]*w),.05,1.] for i in range(n-1)],f4)); orb(s,p,.8,.055,.03,30.)
     s.ly=lambda L,t:None; return s
