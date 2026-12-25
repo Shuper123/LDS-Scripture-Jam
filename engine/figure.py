@@ -113,10 +113,10 @@ def hair(sk,style,c,hatted=False):
     H=Hair(sk,c,sum(map(ord,style))); r=H.r; lay=H.lay
     front=lambda hl,zc=.20:(lambda P:np.minimum(P[:,2]-zc,hl(P[:,0])-P[:,1]))  # the opening for the face
     if style=='braids':
-        H.cap(front(lambda x:.60-.55*np.abs(x)**1.3,.10),.045,lo=-.60)
+        face=front(lambda x:.60-.55*np.abs(x)**1.3,.10); H.cap(lambda P:np.maximum(face(P),-.60-.27*np.clip(-P[:,2]/.5,0,1)-P[:,1]),.045,lo=-.95)   # at the back it comes down to the nape
         for s in (-1,1):
             root=_d(s*.97,-.26,.02)
-            for i,f in enumerate(np.linspace(50,196,11)): a=math.radians(f); d0=_d(-s*.05,math.sin(a),math.cos(a)); lay(d0,root+_d(0,.10-.02*i,.10-.024*i),.158,.078,.050+.014*((i+(s>0))%2),.040,s*(-.10 if i<2 else .02),13,(.20,.42),tone=1.0+.05*(i%2))
+            for i,f in enumerate(np.linspace(50,226,13)): a=math.radians(f); d0=_d(-s*.05,math.sin(a),math.cos(a)); lay(d0,root+_d(0,.10-.02*i,.10-.024*i),.158,.078,.050+.014*((i+(s>0))%2),.040,s*(-.10 if i<2 else .02),13,(.20,.42),tone=1.0+.05*(i%2))
             lay(_d(s*.02,.80,.62),_d(s*.90,-.02,.44),.175,.105,.085,.075,-s*.16,13,(.55,.20),tone=1.12); lay(_d(s*.03,.74,.68),_d(s*.80,.20,.62),.125,.085,.075,.055,-s*.12,12,(.55,.15),tone=1.2); lay(_d(s*.04,.86,.54),_d(s*.94,-.12,.28),.165,.095,.080,.055,-s*.10,13,(.55,.25),tone=1.02)
             p=sk.on([root],.10)[0][0]; plait(H,p,p+np.array([s*.10,-1.12,.20]))
     elif style in('short','boy','man'):
