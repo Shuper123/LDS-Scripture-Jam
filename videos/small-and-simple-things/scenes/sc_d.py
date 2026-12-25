@@ -68,7 +68,7 @@ def s8(t):
     # --- camera rides with the light
     cx=spline(t,[(72.5,-.4),(74.4,1.1),(75.8,2.9),(76.6,2.75),(77.6,1.9),(79.0,2.0),(80.6,4.4),(81.8,5.8),(82.6,6.3),(83.7,9.2),(84.6,10.4),(85.6,13.0),(86.3,14.4),(87.2,15.6)]); cx=float(cx); up=eio(lin(85.9,87.12,t)); near=sm(76.2,77.4,t)*(1-sm(78.9,79.8,t))*.55+sm(81.3,81.8,t)*(1-sm(82.3,82.9,t))*.35
     cam=Cam((cx+.15-2.6*up,1.34+3.4*up-.14*near,5.0+2.6*up-1.05*near),(cx+.15+1.2*up,1.06+.30*up-.16*near,-.75),38+6*up,focus=5.0-1.0*near+1.2*up,ap=.045)
-    P=TN.place('shops'); e=TN.eve_env(P,shc=(cx,1.2,-1.),shr=11,keydir=P.dir((-.66,.44,.56)),keycol=(1.80,.92,.48),sky=(.165,.16,.31),soft=.16,fillcol=(.15,.125,.10),filldir=(0,.15,1))
+    P=TN.place('shops'); e=TN.eve_env(P,shc=(cx,1.2,-1.),shr=11,keydir=P.dir((-.66,.44,.56)),keycol=(1.80,.92,.48),sky=(.165,.16,.31),soft=.16,smooth=True,fillcol=(.15,.125,.10),filldir=(0,.15,1))
     s=Shot(cam,e,exposure=.80,bloom=.30,vig=.48,contrast=1.08); TN.draw(s,P,t,[(0,1.3,5),(5,1.3,5),(10,1.3,5),(15.6,3.,6.5)],night=.62,lit=.17,lk=0.,hi=26.,mid=70.,lamplight=6)
     Z=-.30; GL=[]   # glowing hearts
     fy=P.floor
