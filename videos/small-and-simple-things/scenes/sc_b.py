@@ -74,7 +74,7 @@ def _constel():
     for a,L in ((-1.9,15),(1.95,14),(-2.5,9),(2.6,9)): q=np.array([math.sin(a),math.cos(a)])*L; seg.append((np.zeros(2),q,0,.1,0)); pts.append((q,.1,1))
     return seg,pts
 def OVERHOME(): return memo('overhome',lambda:TN.Place(0.,0.,math.atan2(47.,41.),0.)) # over the girl's roof to the hill: -z looks from her home at the tree
-@shot(36.50,bar(23))
+@shot(36.50,bar(23),lambda t:8 if t<42.6 else 16)
 def s5c(t):
     P=OVERHOME(); seg,pts=memo('constel',_constel); g=.04+.22*eout(lin(36.54,37.0,t))+.20*eout(lin(37.55,38.4,t))+.22*eout(lin(38.78,39.4,t))+.44*eout(lin(39.7,41.4,t),2); dn=ein(lin(41.75,43.46,t),2.4); ap=sm(41.63,42.2,t)
     ty=sm(36.5,38.6,t); eye=np.array([0,1.4+3.*math.sin(dn*math.pi)*.6+2.*dn,101-70.*dn]); el=lerp(.105,.262,ty); tg=eye+np.array([0,math.tan(el),-1.])*100*(1-dn)+(np.array([0,7.,0])-eye)*dn; cam=Cam(eye+shake(t,.10*dn),tg,lerp(48,44,ty)+4*dn,focus=100); e=TN.night_env(P,shc=(0,-4,40*(1-dn)),shr=75,fogd=.0016)

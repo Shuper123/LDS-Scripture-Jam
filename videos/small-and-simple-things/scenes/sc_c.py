@@ -32,7 +32,7 @@ def ringwave(s,t,t0,c=(0,.15,0),v=26.,life=1.5,col_=(6,3.6,1.3),n=260,w=.16,h=.5
 def hillgrass(s,t,rad=99.,n=5200,fl=1500,R=43.,**k):
     """grass and flowers over the whole of Tree Hill, up to the distance rad from the tree"""
     TN.grass(s,TN.place('tree'),(0.,0.),R,n,61,h=1.5,flowers=fl,grow=None if rad>60 else (lambda q:np.maximum(eback_v((rad-q)/2.6),1e-5)),key='hill',**k)
-@shot(bar(23),45.42,10)
+@shot(bar(23),45.42,28)   # the whirl: with fewer moments the lit windows show as combs
 def s6a(t):
     P=TN.place('tree'); u=(t-bar(23))/(45.42-bar(23)); k=eio(lin(-.10,1.02,u))**1.25; sc=lerp(TN.YOUNG,TN.GS*.94,k)*(1+.05*math.sin(u*math.pi)); a=.5+4.6*u; top=6.04*sc; hh=lerp(1.5,28.,k); R=lerp(13.,27.,k**.8); cam=Cam(np.array([math.cos(a)*R,hh,math.sin(a)*R]),(0,lerp(6.4,15.,k),0),lerp(64,60,u),roll=-.16*math.sin(u*3.1),focus=R,ap=.02)
     e=TN.night_env(P,shc=(0,6,0),shr=44); e.light((0,top*.62,0),np.array([1.,.62,.26])*lerp(26,95,k),3.2,.0055,90); s=Shot(cam,e,exposure=1.1,bloom=.46,vig=.42,knee=1.15); TN.draw(s,P,t,[(math.cos(q)*r_,h_,math.sin(q)*r_) for q,r_,h_ in ((.5,13,1),(2,18,10),(3.5,23,20),(5,27,28))],night=1.,tree=None,lamplight=0,hi=30,mid=80); hillgrass(s,t,4.+40*u)
@@ -160,7 +160,7 @@ def s6c(t):
 VF=23.
 MAINST=lambda:memo('mainst',lambda:TN.Place(0.,42.,math.pi,TN.LOW)) # at the top of Main Street, looking down it to the lake
 def lead(t): q=(t-57.78)*VF/27.; return np.array([2.3*math.sin(1.15*q+.2),3.35+.6*math.sin(2.1*q),-8-27.*q])
-@shot(bar(31)-.28,61.50,8)
+@shot(bar(31)-.28,61.50,20)
 def s6d(t):
     """the light leaves the hill and flies down Main Street to the lake; every window and lamp comes on as it goes by"""
     P=MAINST(); L=lead(t); L2=lead(t+.32); L3=lead(t-.34); eye=L3+np.array([0,2.0,0.]); dx=(L2-L3)[0]; cam=Cam(eye+shake(t,.02),L2+np.array([0,-.9,-2.]),58,roll=-.05*dx,focus=10,ap=.02)

@@ -193,7 +193,7 @@ RW=RM.RW
 def pates():
     """the pioneer family: mother, small boy, girl"""
     return dict(pio=Person(skin=1,hair='bun',hairc='#6a4028',style='dress',top='#6f86a8',trim='#4a5f80',legs='#4a3a3a',shoe='#3a2a24',apron='#f2e8d4',k=.95),kid2=Person(skin=0,hair='short',hairc='#b87a3a',style='shirt',top='#b8604a',legs='#5a4a3a',shoe='#4a3022',k=.62,hs=1.26),sis=Person(skin=1,hair='braids',hairc='#8a4a24',style='dress',top='#6f8f6a',trim='#4f6f52',legs='#efe4d0',shoe='#3a2a24',apron='#f4ead6',k=.74,hs=1.18,look=dict(lash=3,freckles=8,blush=.7,nose=(.085,.072,.088),eyec='#5a7a50')))
-@shot(90.55,94.20,8)
+@shot(90.55,94.20,lambda t:24 if 91.4<t<93.9 else 8)   # more while it slides from room to room
 def s9b(t):
     cx=float(spline(t,[(90.5,.05),(91.7,.12),(92.45,RW),(92.95,RW+.03),(93.72,2*RW+.02),(94.2,2*RW+.10)])); cam=Cam((cx,1.18,4.35),(cx,1.02,-.5),40,focus=4.6,ap=.028); e=TN.nice(Env(keydir=nrm((.22,.62,.9)),keycol=(.42,.36,.38),sky=(.085,.080,.125),gnd=(.055,.042,.04),rimcol=(.24,.22,.32),shc=(cx,1.2,-.5),shr=3.4,skyA=sky('dark',lambda d:0*d+.004)),.5); s=Shot(cam,e,exposure=1.15,bloom=.45,vig=.5); RM.put(s,memo('cabinet',RM.cabinet),inst(I4),0.); fk=flicker(t)
     for p,c,r_ in (((-1.12,2.22,-.74),WARM*1.15*fk,3.6),((1.12,2.22,-.74),WARM*1.15*flicker(t,1),3.6),((2*RW+.74,.62,-.62),WARM*1.45*flicker(t,2),4.2),((2*RW-.9,2.1,.2),WARM*.5,4.)): e.light(p,c,.15,.002,r_)
@@ -221,7 +221,7 @@ def _bkopen():
     return bookm()
 # ================================================================ how much we can remember: the pop-up book (94.2 - 101.35)
 BOOK=T(.42,.533,-1.56)@S(.5)         # the big book on her window seat, below the window that looks at Tree Hill
-@shot(94.20,101.38,8)
+@shot(94.20,101.38,lambda t:24 if t>99.6 else 8)   # more on the dive into the book
 def s10(t):
     k=eio(lin(94.5,97.4,t)); z2=eio(lin(99.2,101.38,t)); B=BOOK; mix=lambda a,b,q: np.asarray(a,float)*(1-q)+np.asarray(b,float)*q
     eye=mix(mix((-.02,1.14,.74),(.12,.86,.20),k),xfp(B,(.44,.28,.70)),z2); tg=mix(mix((.10,.93,-1.70),(.14,.972,-1.70),k),xfp(B,(.45,.20,-.04)),z2); cam=Cam(eye,tg,lerp(lerp(42,43,k),36,z2),focus=float(np.linalg.norm(eye-xfp(B,(lerp(0,.44,z2),.25,lerp(-.05,-.04,z2))))),ap=lerp(lerp(.014,.010,k),.009,z2))

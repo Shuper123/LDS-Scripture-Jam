@@ -96,7 +96,7 @@ def put_crowd(s,P,yaw,h,t,sc=1.,bob=.05,mt=None,sits=False):
     F=memo(('folk',sits),lambda:[[folk(i,l,sits) for i in range(14)] for l in (False,True)]); y=bob*np.abs(np.sin(t*4.2+h*9)); Q=P+np.c_[0*y,y,0*y]; sc=np.broadcast_to(np.asarray(sc,float),len(P)); d=np.linalg.norm(Q-s.cam.eye,axis=1); ix=np.arange(len(P)); kd=(ix*5+ix//14*3)%14
     for l,far in enumerate((d<34,d>=34)):
         for k in range(14): i=(kd==k)&far&(sc>1e-4); s.draw(F[l][k],insts(Q[i],sc[i],yaw[i],1.,h[i]),CL if mt is None else mt) if i.any() else None
-@shot(TIN,158.02,9)
+@shot(TIN,158.02,lambda t:24 if t<157. else 9)
 def s16a(t):
     P_=GLORY(); a=t-TIN; u=lin(0,1.79,a); R_=lerp(38,63,eout(u,2)); cam=Cam(np.array([math.sin(.30*u-.1)*R_,lerp(4.4,21.,eout(u,2.0)),math.cos(.30*u-.1)*R_])+shake(t,.16*hitd(t,TIN,.35)),(0,lerp(13.5,8.6,u),0),lerp(70,54,eout(u)),roll=.10*(1-eout(u)),focus=R_,ap=.02); e=glory_env(P_,shc=(0,6,8),shr=52); e.light((0,17,0),GOLD*22,3.,.0010,80.); q=cam.px((0,17,0),1,1); s=Shot(cam,e,exposure=.80+.45*math.exp(-a/.45)+.02*pulse(t,.3,1),bloom=.40+.25*math.exp(-a/.5),vig=.40,contrast=1.05,rays=.14,rx=float(q[0])/16*9+.5*(1-9/16),ry=float(q[1])-.1,rthr=1.0)
     TN.draw(s,P_,t,[(0,5,40),(3,20,60)],night=.10,lit=.16,tree='blossom',lk=.85+.08*pulse(t,.4,1),em=.015,hi=34.,mid=100.,mtint=(1.05,.86,.92)); TN.grass(s,P_,(0,30.),24.,2600,31,flowers=420,pw=.5,h=1.1)
@@ -136,7 +136,7 @@ def bowsky():
     return sky('bow',f)
 VZ=12.5
 def zcam(a): return 4.3-VZ*(a-.5*(1-math.exp(-a/.5)))
-@shot(TDR,172.02,8)
+@shot(TDR,172.02,lambda t:20 if 165.6<t<168.4 else 8)   # more on the run up the street
 def s17(t):
     """the drop lands at the foot of Main Street; its ring of colour runs up the street, over the roofs and up the hill until the tree breaks into blossom"""
     P_=UPMAIN(); a=t-TDR; z=zcam(a); fly=eio(lin(166.55,168.35,t)); up=eio(lin(169.9,172.0,t)); R_=.6+(4.3-z)+15.5*eout(a/1.5,2)*(a>0)+27*eio(lin(166.7,168.5,t))+900*ein(lin(170.0,172.1,t),2.6); x=.7*math.sin(z*.05)*(1-fly); e1=eio(lin(.05,1.1,a)); zc=z-1.05*(1-sm(0,.55,a)); eye=np.array([x,float(P_.h(np.array([x]),np.array([zc]))[0])*(1-fly)+lerp(.42,2.1,e1)+.10*math.sin(t*3)*(1-fly)+9.4*fly+3.6*up,zc])   # zc: it starts far enough up the street that the yellow sand of the shore is not in the picture
