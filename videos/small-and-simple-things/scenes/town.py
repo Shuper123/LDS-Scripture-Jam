@@ -409,13 +409,16 @@ def _ruin():
         for _ in range(3): q=a+r.choice([-1,1])*r.uniform(w+.04,w+.13); h=r.uniform(7.9,10.4); B.append(rbox(.70*r.uniform(.5,1.1),.40,.50,.06,jit(c,r,.12),True).xf(T(math.cos(q)*h,-.07,math.sin(q)*h)@RY(r.uniform(0,3))@RZ(r.uniform(-.2,.2))))
     return {'block':merge(B)}
 def put_ruin(s,P,k=1.): put(s,memo('town_ruin',_ruin),inst(P.M),.0)
-def _tufts(P,c,R,n,seed,rd,hd,pw,lane):
-    r=rnd(seed+500); a=r.uniform(0,TAU,n); q=R*r.rand(n)**pw; x,z=c[0]+q*np.cos(a),c[1]+q*np.sin(a); w=np.c_[x,0*x,z,0*x+1]@P.W.T; k=(roaddist(w[:,0],w[:,2])>rd)&(housedist(w[:,0],w[:,2])>hd)&(lake(w[:,0],w[:,2])>1.065)
+def _verge(x,z):
+    """how green the edge of a footpath is at a point of the map, 0 to 1: the same crumbling edge as in _roadmesh"""
+    return _s(.66,1.18,1+roaddist(x,z)+.75*(fbm(x*1.6,z*1.6,0*x+9,3)-.5))
+def _tufts(P,c,R,n,seed,rd,hd,pw,lane,verge=False):
+    r=rnd(seed+500); a=r.uniform(0,TAU,n); q=R*r.rand(n)**pw; x,z=c[0]+q*np.cos(a),c[1]+q*np.sin(a); w=np.c_[x,0*x,z,0*x+1]@P.W.T; o=roaddist(w[:,0],w[:,2]); k=(o>rd if not verge else (o<.65)&(o>-.36)&(_verge(w[:,0],w[:,2])>.6))&(housedist(w[:,0],w[:,2])>hd)&(lake(w[:,0],w[:,2])>1.065)
     if lane is not None: k&=lane(x,z)
     x,z=x[k],z[k]; n=len(x); return np.c_[x,P.h(x,z)-.015,z],r.uniform(.70,1.35,n),r.uniform(0,TAU,n),np.c_[r.uniform(.85,1.15,n),r.uniform(.92,1.12,n),r.uniform(.75,1.,n)],r.rand(n),q[k]
-def grass(s,P,c=(0.,0.),R=16.,n=1500,seed=0,rd=.12,hd=.15,pw=.62,lane=None,h=1.,cols=('#3a7a3a','#9fd068'),grow=None,flowers=0,em=0.,key=None):
-    """grass (and flowers) round the stage point c, off the roads and out of the houses. grow: function of the distance from c (0..1)"""
-    kk=('tufts',P.key,tuple(np.round(c,2)),R,n,seed,rd,hd,pw,key); X,sc,yw,tn,ph,q=memo(kk,lambda:_tufts(P,c,R,n,seed,rd,hd,pw,lane)); g=memo(('tuftm',cols),lambda:[VG.tuft(i,54,.22,.40,cols,.012) for i in range(2)]); G=gmat(GRASSM,flags=TWO|SOFTN,wamp=.07,em=em)
+def grass(s,P,c=(0.,0.),R=16.,n=1500,seed=0,rd=.12,hd=.15,pw=.62,lane=None,h=1.,cols=('#3a7a3a','#9fd068'),grow=None,flowers=0,em=0.,key=None,verge=False):
+    """grass (and flowers) round the stage point c, off the roads and out of the houses. grow: function of the distance from c (0..1). verge: only along the green edges of footpaths, which show as bare patches otherwise when seen from close by"""
+    kk=('tufts',P.key,tuple(np.round(c,2)),R,n,seed,rd,hd,pw,key,verge); X,sc,yw,tn,ph,q=memo(kk,lambda:_tufts(P,c,R,n,seed,rd,hd,pw,lane,verge)); g=memo(('tuftm',cols),lambda:[VG.tuft(i,54,.22,.40,cols,.012) for i in range(2)]); G=gmat(GRASSM,flags=TWO|SOFTN,wamp=.07,em=em)
     if not len(X): return
     k=np.ones(len(X)) if grow is None else grow(q)
     for i in range(2): s.draw(g[i],insts(X[i::2],np.maximum(sc[i::2]*h*k[i::2],1e-5),yw[i::2],tn[i::2],ph[i::2]),G,static=grow is None and False)
