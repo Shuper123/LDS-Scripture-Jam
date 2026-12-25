@@ -173,13 +173,26 @@ TB=bar(34)
 FARM=lambda:memo('farm',lambda:TN.Place(-80.,0.,-math.pi/2)) # in the fields west of the hill, looking east: the tree stands in the middle, dawn breaks behind it
 def _wall():
     r=rnd(81); n=190; x=r.uniform(-95,95,n); y=r.uniform(-4,58,n); z=-78-.10*y+r.uniform(-12,9,n)-.002*x*x; c=np.array([0,3.,26.]); return (np.c_[x,y,z]-c)*2.3+c,r.uniform(8.5,16,n)*2.3,r.uniform(0,6,n),r.randint(0,3,n),r.rand(n)
+def billow(i):
+    """a heaped storm cloud: round lumps melted together, darker in the folds and underneath"""
+    from sculpt import sculpt,built,smin,ball_
+    def mk():
+        r=np.random.RandomState(300+i); B=[]
+        for k in range(8): a=r.uniform(0,TAU); d=r.uniform(.15,1)**.6*1.15; q=.42+.42*(1-d/1.15)*r.uniform(.7,1.2); B.append((math.cos(a)*d*1.5,q*.45+r.uniform(-.05,.15),math.sin(a)*d*.75,q*.98))
+        for k in range(34): b=B[r.randint(8)]; n=r.normal(0,1,3); n[1]=abs(n[1])*.8+.1; n/=np.linalg.norm(n); B.append((*(np.array(b[:3])+n*b[3]*.90),b[3]*r.uniform(.24,.46)))
+        def f(P):
+            o=ball_(P,B[0][:3],B[0][3])
+            for b in B[1:]: o=smin(o,ball_(P,b[:3],b[3]),.10)
+            return o
+        m=sculpt(f,(-2.7,-1.0,-1.9),(2.7,1.9,1.9),.075); P,N=m.V[:,:3],m.V[:,3:6]; ao=sum(np.clip(f(P+N*e)/e,0,1) for e in (.10,.22,.45))/3; m.V[:,6:9]=((.30+.70*ao**1.3)*(.62+.38*N[:,1]))[:,None]; return m
+    return built(('billow',i),mk)
 @shot(61.50,65.30,8)
 def s6e(t):
     a=t-TB; p_=FARM(); br=eout(lin(0,1.5,a),2.2); P,sc,yw,kd,h=memo('stormw',_wall); u=(t-61.5)/3.8; cam=Cam(np.array([0.,3.2+.6*u,26-5.5*u])+shake(t,.035*hitd(t,TB,.5)+.004),(0,17+3*u,-60),54,focus=60,ap=0.); fl=.30*sm(61.55,62.0,t)*(1-sm(62.0,62.9,t))
-    e=TN.night_env(p_,shc=(0,0,-60),shr=80,fogd=.0016); e.sky=tuple(np.array([.045,.056,.125])*(1+2*fl)+np.array([.14,.115,.12])*br); e.keydir=nrm(p_.dir(TN.MOON)*(1-br)+p_.dir((.93,.34,.30))*br); e.keycol=tuple(np.array([.20,.24,.5])*(1+4*fl)*(1-br)+np.array([2.1,1.25,.74])*br); c=np.array([0,48.,-204.]); glow=sm(62.2,TB,t); fb=sm(TB-.10,TB+.28,t)*math.exp(-max(t-TB-.28,0)/.55); e.light(c,GOLD*(60*glow**2+130*fb+70*br)*4.2,14.,.0055+.006*fb,340.); e.skyB=sky('break',lambda d: grad(d,[(-.2,'#4a4460',.5),(0,'#ffb878',.85),(.10,'#e8809a',.62),(.28,'#7a62b0',.50),(.6,'#2a3f86',.46),(1,'#12205a',.5)])+cosdir(d,(0,.16,-1))**14*hexc('#ffc070')*.8); e.skymix=.92*br
-    s=Shot(cam,e,exposure=1.1+.10*hitd(t,TB,.3),bloom=.55,vig=.5,rays=.55*br*(1-.4*lin(.6,1.6,a)),rx=.5,ry=.40,rthr=.7); TN.draw(s,p_,t,[(0,3,26),(0,3,20)],night=1-.75*br,lk=.9*(1-.5*br),tree='green',hi=30.,mid=110.); TN.backs(s,p_,(0,0,-30),lerp(.035,.26,1-.75*br),95.); hillgrass_(s,p_,cam); ct=memo('cottons',lambda:[cotton(i,11) for i in range(3)])
-    d=P-c; dn=np.linalg.norm(d,axis=1)/2.3; k=np.clip(1-br*1.25+(dn/90)*.35*(br<1),0,1)*(1-ein(lin(.9,2.0,a))); Q=P+np.array([0,0,1.])*(5.5*(t-61.5))*(1-br)+d*br*.85*np.array([1.2,.9,.4])+np.c_[np.sin(t*.6+h*9),np.cos(t*.5+h*7),0*h]*1.8; gl=np.clip(glow*1.2-dn/52,0,1)**1.5+br*.8; tint=np.outer(1-gl,hexc('#343a5e')*(.8+1.2*fl))+np.outer(gl,(1.5,.85,.38))
-    for q in range(3): i=kd==q; s.draw(ct[q],insts(Q[i],sc[i]*np.maximum(k[i],1e-5),yw[i],tint[i]),mat(flags=NOKEY|NOSH,rim=.3,wrap=.9,aok=.35))
+    e=TN.night_env(p_,shc=(0,0,-60),shr=80,fogd=.0016); e.sky=tuple(np.array([.045,.056,.125])*(1+2*fl)+np.array([.14,.115,.12])*br); e.keydir=nrm(p_.dir(TN.MOON)*(1-br)+p_.dir((.93,.34,.30))*br); e.keycol=tuple(np.array([.20,.24,.5])*(1+4*fl)*(1-br)+np.array([2.1,1.25,.74])*br); c=np.array([0,48.,-204.]); glow=sm(62.2,TB,t); fb=sm(TB-.10,TB+.28,t)*math.exp(-max(t-TB-.28,0)/.55); e.light(c,GOLD*(60*glow**2+130*fb+70*br)*4.2,14.,.0020+.0035*br+.006*fb,340.); e.skyB=sky('break',lambda d: grad(d,[(-.2,'#4a4460',.5),(0,'#ffb878',.85),(.10,'#e8809a',.62),(.28,'#7a62b0',.50),(.6,'#2a3f86',.46),(1,'#12205a',.5)])+cosdir(d,(0,.16,-1))**14*hexc('#ffc070')*.8); e.skymix=.92*br
+    s=Shot(cam,e,exposure=1.1+.10*hitd(t,TB,.3),bloom=.55,vig=.5,rays=.55*br*(1-.4*lin(.6,1.6,a)),rx=.5,ry=.40,rthr=.7); TN.draw(s,p_,t,[(0,3,26),(0,3,20)],night=1-.75*br,lk=.9*(1-.5*br),tree='green',hi=30.,mid=110.); TN.backs(s,p_,(0,0,-30),lerp(.035,.26,1-.75*br),95.); hillgrass_(s,p_,cam); ct=memo('billows',lambda:[billow(i) for i in range(3)])
+    d=P-c; dn=np.linalg.norm(d,axis=1)/2.3; k=np.clip(1-br*1.25+(dn/90)*.35*(br<1),0,1)*(1-ein(lin(.9,2.0,a))); Q=P+np.array([0,0,1.])*(5.5*(t-61.5))*(1-br)+d*br*.85*np.array([1.2,.9,.4])+np.c_[np.sin(t*.6+h*9),np.cos(t*.5+h*7),0*h]*1.8; gl=np.clip(glow*1.2-dn/52,0,1)**1.5+br*.8; tint=np.outer(1-gl,hexc('#454c78')*(1.3+1.2*fl))+np.outer(gl,np.array([1.5,.85,.38])*(1-br)+np.array([2.4,1.70,1.36])*br)
+    for q in range(3): i=kd==q; s.draw(ct[q],insts(Q[i],sc[i]*np.maximum(k[i],1e-5),yw[i],tint[i]),mat(flags=NOSH,rim=.08+.35*br,wrap=.25+.3*br,aok=.35))
     n=900; r=memo('charge',lambda:rnd(82).uniform(0,1,(n,6))); st=61.35+r[:,0]*2.1; b=np.clip((t-st)/(1.15+.3*r[:,1]),0,1); S0=np.c_[(r[:,2]-.5)*46,1+r[:,3]*15,34+r[:,4]*10]; tg=c+np.c_[(r[:,2]-.5)*78,(r[:,3]-.5)*55,0*b]; pp=S0*(1-b)[:,None]+tg*b[:,None]+np.c_[0*b,np.sin(b*math.pi)*9,0*b]; s.parts.append(parts(pp,np.outer(np.clip(b/.12,0,1)*np.clip((1-b)/.10,0,1)*(.5+r[:,5]),(7,4,1.4))*nearfade(pp,cam.eye,6.,16.),(.10+.10*r[:,5])*(1+1.3*b)))
     if a>0: m=700; r2=memo('burst',lambda:rnd(83).normal(0,1,(m,4))); v=r2[:,:3]/np.linalg.norm(r2[:,:3],axis=1,keepdims=True)*(18+26*np.abs(r2[:,3:4]))*2.3; s.parts.append(parts(c+v*eout(a/2.4,2)+np.array([0,-6*a*a,0]),np.full((m,1),max(0,1-a/2.2)**1.2)*np.array([8,4.6,1.6]),.50))
     s.parts.append(stars(t,900,3,420,eye=cam.eye,lo=.05,a=.2+.9*br)); s.ly=lambda L_,t:L_.line(17,t,960,930,80,out=65.15); return s
