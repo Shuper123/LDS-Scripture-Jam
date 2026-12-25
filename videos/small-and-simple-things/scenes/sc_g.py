@@ -112,7 +112,7 @@ def s21(t):
             for sd in 'LR': stops(gi,M,p,sd,t,[(-9,190.06,h['w'+sd],h['d'+sd],h['n'+sd],'cup',0.),(190.44,1e4,None,None,None,'open',0.)])
             gi.draw(s,M,p); pw=(.15+.02*math.sin(t*2.6)+.22*hit+.22*op)*(1-sm(196.45,196.93,t)); orb(s,w(*lp),pw,.013+.010*op+.0034*min(D,110),.0030,4.,lit=(.30+.62*lg(2,12,D))*(1-.66*math.exp(-((t-190.22)/.18)**2)))
         B.apply(s)
-    s.parts.append(stars(t,1500,3,60000.*QK,eye=eye,lo=-1. if D>60 else .0,a=.9*lerp(.75,1.,space),s=.80*QK))
+    s.parts.append(stars(t,1500,3,60000.*QK,eye=eye,lo=-1. if D>60 else .0,a=.9*lerp(.75,1.,space)*lerp(.25,1.,lg(1.7,6.,D)),s=.80*QK))   # dim while the lens is wide open: a bright star would hang over her head as a white disc
     if d>150: _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt)
     s.ly=lambda L,t:(L.line(55,t,96,905,58,al='l',out=188.45,font='Film Italic'),L.line(56,t,1824,905,58,al='r',out=192.6,font='Film Italic'),L.line(57,t,960,870,84,out=203.2),L.line(58,t,960,975,92,out=203.2),L.line(59,t,960,870,84,out=210.4),L.line(60,t,960,975,92,out=210.4),L.line(61,t,960,895,84,out=217.7,shade=1.3),L.line(62,t,960,1000,92,out=217.7,shade=1.3),L.line(63,t,960,150,84,out=224.2,shade=1.9)); return s
 def _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt):
