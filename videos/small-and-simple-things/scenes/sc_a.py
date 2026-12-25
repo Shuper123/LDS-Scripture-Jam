@@ -141,7 +141,7 @@ def girlseed(t):
     p=dict(kneel(g,1.7),lean=ln,twist=.34*sh,head=(lerp(.10+.10*rc,.30,lf)-.62*sh-.34*dn+.03*math.sin(t*1.2),(-.05+.04*math.sin(t*.8))*(1-sh)+.62*sh,.06*math.sin(t*.9)),face='wow' if 12.15<t<13.45 else 'happy' if 15.75<t<16.8 else 'smile' if t>13.45 else 'open')
     h=hold(c+Y*.105*ps,sm(.10,.80,lf)*lerp(.72,1.25,sh),.055*(1-tk),K,R); a=xfp(M@S(K),(.060,.590,.330)); b=xfp(M@S(K),(-.060,.570,.355))   # at first she holds both hands to her chest
     for sd,x,r in (('L',1,a),('R',-1,b)):
-        pat=c0+X*x*.050+Y*(.012-.022*pt+.05*math.sin(math.pi*cv))-Z*.02; w=r*(1-rc)+h['w'+sd]*rc; w=w*(1-cv)+pat*cv; p['w'+sd]=w+Y*.10*math.sin(math.pi*rc)*(1-rc)
+        pat=c0+X*x*.050+Y*(.012-.022*pt+.05*math.sin(math.pi*cv))-Z*.02; w=r*(1-rc)+h['w'+sd]*rc; w=w*(1-cv)+pat*cv; p['w'+sd]=w+Y*.10*math.sin(math.pi*rc)*(1-rc)+X*x*.032*K*math.sin(math.pi*min(1.,rc/.80))   # a little apart on the way down, so her fingertips never run into each other
         n0=-X*x*.45-Y*.15-Z; p['n'+sd]=nrm((n0*(1-rc)+h['n'+sd]*rc)*(1-cv)-Y*cv); p['d'+sd]=nrm((X*(-x*.8)+Y*.55+Z*.10)*(1-rc)+h['d'+sd]*rc)*(1-cv)+nrm(X*(-x*.45)-Y*.25+Z*.85)*cv; p['g'+sd]='relax' if rc<.3 else 'cup' if cv<.5 else 'lay'; p['c'+sd]=lerp(.058,.02,sm(.55,.95,rc))
     return M,p,c,(1-.35*ps)*(1-cv*.55),lf,cv
 def crumbs(s,cv):
