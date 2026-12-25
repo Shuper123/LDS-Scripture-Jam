@@ -152,7 +152,7 @@ def _treeofworlds(s,t,D,d,eye,dr,j,Mt,LW,dl,od,tc,pk,pt):
             if 0<b<1.78 and t<218.64: th=np.arange(1000)/1000*TAU; R_=(1.2+6.6*eout(b/1.78,1.8))*KT; c0=Mt[:3,3]+np.array([0,4.2*KT,0]); s.parts.append(parts(c0+np.outer(np.cos(th)*R_,cam.R)+np.outer(np.sin(th)*R_,cam.U),np.array([2.6,1.55,.58])*sm(0,.22,b)*(1-b/1.78)**1.3,(.026+.030*b)*KT))
         e.light(Mt[:3,3]+np.array([0,1.6*KT,.3*KT]),np.array([1.,.62,.28])*2.2e6*QK*QK*(.35+.9*pk+.35*pk*pt),.5*KT,0.,6*KT)
         e.light(Mt[:3,3]+np.array([0,2.0*KT,0])+nrm(dr*[1,0,1])*1.9*KT,np.array([1.,.60,.28])*1.5e6*QK*QK*(.5+.6*pk)*wd,.5*KT,0.,5*KT) # the crown's own lights on the upper trunk, which it shades
-        rp=.35+.70*pk+.06*pk*pulse(t,.4,1); rg=eio(lin(208.6,211.2,t)); rt=mat(g=1.25*rg+.002,gw=.05,em=(.05+.16*rp)*a*sm(208.6,209.6,t),flags=NOSH|STRAIGHT,rim=0,tint=(1.,.9,.75)); s.draw(memo('lightroots',lightroots),Mt,rt)
+        rp=.35+.70*pk+.06*pk*pulse(t,.4,1); rg=eio(lin(210.3,212.9,t)); rt=mat(g=1.25*rg+.002,gw=.05,em=(.05+.16*rp)*a*sm(210.3,211.2,t),flags=NOSH|STRAIGHT,rim=0,tint=(1.,.9,.75)); s.draw(memo('lightroots',lightroots),Mt,rt)
         n=900; r=memo('kr',lambda:rnd(205).uniform(0,1,(n,5))); b=(t*.07*(1+r[:,0])+r[:,1])%1; th=r[:,2]*TAU+t*.1; rr=(.3+3.6*r[:,3])*KT; s.parts.append(parts(Mt[:3,3]+np.c_[np.cos(th)*rr,b*6.4*KT,np.sin(th)*rr],np.outer(np.sin(b*math.pi)*(.3+r[:,4])*a*pk,(3.4,2.0,.75)),.016*KT))
 
 # ================================================================ and one of them lands in your hands (218.6 - 226)
