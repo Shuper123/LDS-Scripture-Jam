@@ -157,7 +157,8 @@ def _river():
 def flown(t,z,br):
     """where the lanterns are: they drift up the valley with the wind and stream over the crest -> points, how far ahead (0..1), phase, size"""
     dz,ox,oy,ph,sc,rv=memo('river',_river); zz=z+((dz+rv*(t-129)+165)%172)-165; far=np.clip((z-zz)/60,0,1); sp=3.4+9.*far; lim_=11.+60*np.clip((EP.TOP+2-zz)/34,0,1)
-    X=EP.path_x(zz)+lim_*np.tanh(ox*sp*(1+1.6*br*np.clip((EP.TOP-zz)/60,0,1))/lim_); Y=EP.path_y(zz)+1.2+oy*(1.5+4.2*far)+2.2*far+.4*np.sin(t*1.3+ph)-np.clip(EP.TOP-6-zz,0,200)*.06; return np.c_[X,Y,zz],far,ph,sc
+    X=EP.path_x(zz)+lim_*np.tanh(ox*sp*(1+1.6*br*np.clip((EP.TOP-zz)/60,0,1))/lim_); Y=EP.path_y(zz)+1.2+oy*(1.5+4.2*far)+2.2*far+.4*np.sin(t*1.3+ph)-np.clip(EP.TOP-6-zz,0,200)*.06
+    h=EP.height(X,zz)+.45; d=Y-h; Y=h+np.where(d>1,d,np.clip((d+1)/2,0,1)**2); return np.c_[X,Y,zz],far,ph,sc   # low ones follow the ground instead of flying into it
 @shot(128.95,136.42,8)
 def s13(t):
     P_=EP.PLACE(); z=zc(t); a=t-THD; br=sm(-.06,.55,a); gl=sm(130.5,134.6,t); x=float(EP.path_x(z)); y=float(EP.path_y(z))+1.7+3.5*sm(0,1.8,a); x2=float(EP.path_x(z-16)); y2=float(EP.path_y(z-16)); bank=clamp(-(x2-x)*.035,-.3,.3); eye=np.array([x+.6*math.sin(t*.8),y,z]); low=1-sm(130.6,133.2,t)
