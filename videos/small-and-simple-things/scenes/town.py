@@ -427,18 +427,20 @@ def roadline(P,name):
     """the middle of a road as a function of the stage's z"""
     def mk(): q=memo('town_roads',_roadpts)[name][0]; w=np.c_[q[:,0],0*q[:,0],q[:,1],0*q[:,0]+1]@P.M.T; i=np.argsort(w[:,2]); return w[i,2],w[i,0]
     z_,x_=memo(('roadline',P.key,name),mk); return lambda z:np.interp(z,z_,x_)
-def put_home3(s,P,lit=.05,open_=0.,t=0.,M=None,snow=False):
-    """the girl's home, always the same house: cream walls, red roof, teal door"""
-    M=P.M@T(HOME[0],h1(*HOME[:2])-.05,HOME[1])@RY(HOME[2]) if M is None else M; m=houses3()['home'][0]; put(s,m,inst(M),lit); d=memo('home_door',_homedoor); put(s,d,inst(M@T(-1.31-.48,0,2.46-.05)@RY(-1.95*open_)),lit,static=False)
-    if snow: put(s,memo('home_snow',_homesnow),inst(M),0.)
+def put_home3(s,P,lit=.05,open_=0.,t=0.,M=None,snow=False,near=False):
+    """the girl's home, always the same house: cream walls, red roof, teal door. near: the camera stands right in front of it"""
+    M=P.M@T(HOME[0],h1(*HOME[:2])-.05,HOME[1])@RY(HOME[2]) if M is None else M; m=memo('home_near',lambda:VG.cottage(**KINDS['home'],fine=True)) if near else houses3()['home'][0]; put(s,m,inst(M),lit); d=memo('home_door',_homedoor); put(s,d,inst(M@T(-1.31-.48,0,2.46-.05)@RY(-1.95*open_)),lit,static=False)
+    if snow: put(s,memo('home_snow',_homesnow),inst(M),0.); s.draw(memo('home_slab',_homeslab),M,mat(flags=VG.MEADOW,namp=.30,nbump=.25,rim=.10,wrap=.5,em=.13,g=-math.sin(P.yaw),gw=math.cos(P.yaw),tint=(.58,.70,.88)))
+def _homeslab():
+    """the low slab before her door under the same snow as the ground at night, with the same lamplight on it: in any other white, a shadow on it looks like a brown stain"""
+    m=rbox(2.25,.13,1.25,.055,(.78,.84,.95),True,n=3).xf(T(-1.31,-.075,3.02)); a=HOME[2]; X,Z=m.V[:,0],m.V[:,2]; m.V[:,9]=pools(HOME[0]+X*math.cos(a)+Z*math.sin(a),HOME[1]-X*math.sin(a)+Z*math.cos(a)); return m
 def _homesnow():
-    """a thick blanket of snow on the roof of the girl's home, and along her window boxes and step"""
+    """a thick blanket of snow on the roof of the girl's home"""
     k=KINDS['home']; w,d,h,rh=k['w'],k['d'],k['h'],k['rh']; ov=.42; n,m=46,40; P=[]
     for sd in (-1,1):
         u=np.linspace(0,1,n); v=np.linspace(-1,1,m); U,V=np.meshgrid(u,v,indexing='ij'); sl=math.hypot(w/2,rh); L_=sl*(1+ov/(w/2)); edge=np.minimum(np.minimum((1-U)*L_/.22,1),np.minimum((1-np.abs(V))*(d/2+.40)/.22,1)); th=.24*np.sqrt(np.clip(1-(1-edge)**2,0,1))*(.75+.5*fbm(U*7+3*sd,V*6,0*U,3)); wob=.10*(fbm(V*5+9*sd,0*V,0*V+2,3)-.5)*U
         S0=np.stack([sd*(U+wob)*L_*(w/2)/sl,h+rh-(U+wob)*L_*rh/sl+.10,V*(d/2+.40)],-1); nn=np.array([sd*rh/sl,(w/2)/sl,0]); X=S0+nn*(.06+th)[...,None]; mm=Mesh(vtx(X.reshape(-1,3),(0,1,0),(.86,.92,1.04)),grid_faces(n,m)); P.append(_renorm(mm) or mm)
     P.append(tube([(0,h+rh+.30,-d/2-.34),(.02,h+rh+.34,0),(0,h+rh+.30,d/2+.34)],.20,10,(.86,.92,1.04)))
-    P.append(rbox(2.25,.13,1.25,.055,(.86,.92,1.04),True,n=3).xf(T(-1.31,-.075,3.02))) # and over the low slab before the door
     return {'snow':merge(P)}
 def _homedoor():
     """the door leaf, hung on its left edge at the origin"""

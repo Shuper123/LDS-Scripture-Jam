@@ -198,9 +198,9 @@ def drifts(s,P,road,z0,z1,seed=3):
 def snowfall(s,t,n=420,box=((-9,-1,-12),(9,7,6)),o=(0,0,0),c=(.9,1.0,1.3)):
     r=memo(('snw',n),lambda:rnd(91).uniform(0,1,(n,5))); lo,hi=np.array(box[0],float),np.array(box[1],float); L=hi-lo; q=r[:,:3]*L; q[:,1]=(q[:,1]-t*(.55+.5*r[:,3]))%L[1]; q[:,0]=(q[:,0]+.35*np.sin(t*.9+r[:,4]*9)+t*.12-o[0])%L[0]; q[:,2]=(q[:,2]-o[2])%L[2]; s.parts.append(parts(q+lo+np.array([o[0],0,o[2]]),np.outer(.5+.6*r[:,4],c),.010+.012*r[:,3]))
 def snow_env(t,**k): e=Env(keydir=nrm((-.5,.6,.35)),keycol=(.22,.28,.58),sky=(.055,.072,.165),gnd=(.05,.06,.11),rimcol=(.25,.32,.65),skyA=night_sky(),shc=(0,1,-6),shr=13,shn=1536,fogd=.020,fogcol=(.045,.06,.14),fogsun=(.07,.09,.17)); e.__dict__.update(k); return e
-def put_home(s,P,em,dopen,t):
+def put_home(s,P,em,dopen,t,near=False):
     """the girl's home in the snow with its door open by dopen; returns the middle of the doorway"""
-    M=P.M@T(TN.HOME[0],TN.h1(*TN.HOME[:2])-.05,TN.HOME[1])@RY(TN.HOME[2]); TN.put_home3(s,P,em,open_=dopen,t=t,snow=True)
+    M=P.M@T(TN.HOME[0],TN.h1(*TN.HOME[:2])-.05,TN.HOME[1])@RY(TN.HOME[2]); TN.put_home3(s,P,em,open_=dopen,t=t,snow=True,near=near)
     if dopen>0: s.draw(memo('hall',_hall),M,mat(em=.85*dopen+.01,wrap=.6,rim=.1),static=False)
     return xfp(M,(-1.31,1.02,2.66))
 def _hall():
@@ -229,7 +229,7 @@ def s7a(t):
 @shot(bar(37)-.05,72.52,8)
 def s7b(t):
     a=t-bar(37); op=eio(lin(-.02,.50,a)); cam=Cam((3.35-.16*a,1.36-.02*a,2.35-.10*a),(-.50,1.12,.02),38,focus=4.35-.18*a,ap=.035); P=DOORWAY(); e=TN.night_env(P,shc=(-.4,.8,0.),shr=7.,keycol=(.30,.37,.74),fogd=.006,fogstart=8.,fogcol=(.075,.095,.215)); s=Shot(cam,e,exposure=1.02,bloom=.42,vig=.5); TN.draw(s,P,t,[(3.3,1.4,2.3)],night=1.,lit=.24,snow=True,lk=1.1,home=False,hi=24.,mid=70.,lamplight=2)
-    hd=put_home(s,P,.14,op,t); dx=hd[0]; e.light((dx,1.05,hd[2]+.55),np.array([1.,.60,.27])*2.3*op,.95,.0016,11.); e.light((dx-.35,1.5,hd[2]-.75),np.array([1.,.64,.32])*3.0*op,.6,.0,3.0); e.light(hd+np.array([.95,.95,.55]),GOLD*.50,.14,.0010,5.)
+    hd=put_home(s,P,.14,op,t,near=True); dx=hd[0]; e.light((dx,1.05,hd[2]+.55),np.array([1.,.60,.27])*2.3*op,.95,.0016,11.); e.light((dx-.35,1.5,hd[2]-.75),np.array([1.,.64,.32])*3.0*op,.6,.0,3.0); e.light(hd+np.array([.95,.95,.55]),GOLD*.50,.14,.0010,5.)
     # she is already behind the door, and only comes out once it stands open
     om,gr=cast('oldman'),cast('gran'); k=eio(lin(.34,1.42,a)); lk=sm(1.05,1.5,a); D0=2.95; zc=hd[2]+2.02; H_=dict(D0=D0,o=.115,ha=.95,hb=.80,part=0.); porch=lambda x,z:_porch(z-hd[2])
     def ends():
