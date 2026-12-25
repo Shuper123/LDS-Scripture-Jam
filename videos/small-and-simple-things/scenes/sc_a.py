@@ -216,8 +216,12 @@ def _faceclear():
     for t in np.arange(21.3,24.9,.1):
         dz=eio(lin(21.2,24.9,t)); a=-.35+.75*dz; R=lerp(1.0,3.7,dz); eye=np.array([math.sin(a)*R+.1,.16+1.0*dz,math.cos(a)*R]); M,p=girl3b(t); hd=xfp(cast('girl').solid(M,p).H,(0,0,0)); ok&=(np.linalg.norm(top-hd,axis=1)>.25+.19*sc)&(np.hypot(top[:,0]-M[0,3],top[:,2]-M[2,3])>.24+.15*sc); d=hd-eye; D=np.linalg.norm(d); d/=D; v=top-eye; w=v@d; off=np.linalg.norm(v-w[:,None]*d,axis=1)*D/np.maximum(w,1e-3); ok&=~((w>.05)&(w<D-.1)&(off<.235+.15*sc*D/np.maximum(w,1e-3)))
     return ok
-def put_bloom(s,t,rad,pop=1.,face=False):
-    G,q,Fl,q2,kind=memo('bloomf',_bloomfield); ok=memo('bloomfc',_faceclear) if face else None; Fl,q2,kind=(Fl[ok],q2[ok],kind[ok]) if face else (Fl,q2,kind); k=eback_v((rad-q)/.9); i=k>.01; gp=memo('gpatch',lambda:grass_patch(42,1,.26,('#2f8a5f','#86d08a'),.42,.022)); s.draw(gp,scaled(G[i],k[i]) if i.any() else G[:1]*0,GRASSM)
+SCHOLARS=(('wise',-1.9,-6.4,2.75,0.),('wise2',-.2,-7.2,3.1,.06),('wise',1.6,-6.2,-2.75,.1))   # who, x, z, which way, how late
+def _coatclear():
+    """the flowers of that field that do not reach into a scholar's coat, also not when he steps back"""
+    Fl=memo('bloomf',_bloomfield)[2]; x,z=Fl[:,3],Fl[:,11]; return np.all([np.hypot(x-a,z-np.clip(z,b,b+.7))>.62 for _,a,b,_,_ in SCHOLARS],0)
+def put_bloom(s,t,rad,pop=1.,keep=None):
+    G,q,Fl,q2,kind=memo('bloomf',_bloomfield); Fl,q2,kind=(Fl,q2,kind) if keep is None else (Fl[keep],q2[keep],kind[keep]); k=eback_v((rad-q)/.9); i=k>.01; gp=memo('gpatch',lambda:grass_patch(42,1,.26,('#2f8a5f','#86d08a'),.42,.022)); s.draw(gp,scaled(G[i],k[i]) if i.any() else G[:1]*0,GRASSM)
     k2=eback_v((rad-q2-.4)/1.1)
     for j,m in enumerate(flowers5()): ii=(kind==j)&(k2>.01); s.draw(m,scaled(Fl[ii],k2[ii]) if ii.any() else Fl[:1]*0,gmat(GRASSM,wamp=.05,trans=.8))
 def eback_v(x): x=np.clip(x,0,1)-1; return np.where(x>-1,1+2.4*x**3+1.4*x**2,0)
@@ -234,14 +238,14 @@ def alive_env(k,**q):
 @shot(21.16,25.07)
 def s3b(t):
     u=t-21.16; k=sm(21.2,23.2,t); rad=wavef(t); dz=eio(lin(21.2,24.9,t)); a=-.35+.75*dz; R=lerp(1.0,3.7,dz); cam=Cam((math.sin(a)*R+.1,.16+1.0*dz,math.cos(a)*R),(0,.24+.42*dz,-.15-.5*dz),lerp(36,42,dz),focus=lerp(1.0,3.6,dz),ap=lerp(.02,.028,dz)); e=alive_env(k); s=Shot(cam,e,exposure=lerp(1.25,.86,k),bloom=lerp(.5,.36,k),vig=.4,contrast=1.07)
-    hilltop(s,t,k); put_tower(s); pebbles(s); crumbs(s,1.); put_bloom(s,t,rad,face=True); g=sum(.26*elast(t-b,1.7,6) for b in (21.2,21.6,22.0,22.6) if t>b); tip=sprout(s,clamp(g,0,1.12),t); orb(s,tip[:3]+np.array([0,.03,0]),.58+.08*pulse(t,.35,1),.016,.012,5.)
+    hilltop(s,t,k); put_tower(s); pebbles(s); crumbs(s,1.); put_bloom(s,t,rad,keep=memo('bloomfc',_faceclear)); g=sum(.26*elast(t-b,1.7,6) for b in (21.2,21.6,22.0,22.6) if t>b); tip=sprout(s,clamp(g,0,1.12),t); orb(s,tip[:3]+np.array([0,.03,0]),.58+.08*pulse(t,.35,1),.016,.012,5.)
     cast('girl').draw(s,*girl3b(t))
     n=200; r=memo('polr',lambda:(rnd(2).uniform(0,TAU,n),rnd(3).rand(n),rnd(4).uniform(.4,1.5,n))); q=.25+r[1]**.5*rad*1.05; P=np.c_[np.cos(r[0])*q,.1+((t*.35*r[2]+r[1]*3)%1.6)*.9,np.sin(r[0])*q]; s.parts.append(parts(P,np.outer(sm(.3,2.4,rad)*np.sin(np.clip(((t*.35*r[2]+r[1]*3)%1.6)/1.6,0,1)*math.pi),(2.6,1.7,.6)),.008))
     s.ly=lambda L,t:(L.line(4,t,1290,250,78,out=22.66,shade=1.9),L.line(5,t,1300,150,70,out=25.0,shade=1.7)); return s
 CRK=[25.11,26.02,26.94]
 @shot(25.07,28.12)
 def s4(t):
-    u=t-25.07; rad=20.; amp=sum(hitd(t,b,.16) for b in CRK)*.05; cam=Cam(np.array([-3.4+.25*u,1.05+.1*u,3.2-.2*u])+shake(t,amp),(-.2,3.9+.1*u,-9.5),50,focus=10,ap=.03); e=alive_env(1.,shc=(0,4,-12),shr=10.5,shn=2048); s=Shot(cam,e,exposure=.80,bloom=.34,vig=.42,contrast=1.08); hilltop(s,t,1.,True); put_bloom(s,t,rad)
+    u=t-25.07; rad=20.; amp=sum(hitd(t,b,.16) for b in CRK)*.05; cam=Cam(np.array([-3.4+.25*u,1.05+.1*u,3.2-.2*u])+shake(t,amp),(-.2,3.9+.1*u,-9.5),50,focus=10,ap=.03); e=alive_env(1.,shc=(0,4,-12),shr=10.5,shn=2048); s=Shot(cam,e,exposure=.80,bloom=.34,vig=.42,contrast=1.08); hilltop(s,t,1.,True); put_bloom(s,t,rad,keep=memo('bloomcc',_coatclear))
     g=.15*elast(t-CRK[0],1.6,5)+.35*elast(t-CRK[1],1.6,5)+.62*elast(t-CRK[2],1.5,4.5); r=memo('twr',lambda:rnd(5).uniform(-1,1,(9,5)))
     def off(i,y,h,rr): q=r[i]; return T(q[0]*.62*g*(i>0),(.42*i+.15)*g*(i>0),q[1]*.5*g*(i>0))@RZ(q[2]*.16*g*(i>0))@RX(q[3]*.12*g*(i>0))@RY(q[4]*.4*g)
     put_tower(s,off); gg=clamp(.18+.22*eout(lin(25.1,25.9,t))+.25*eout(lin(26.0,26.8,t))+.40*eout(lin(26.9,27.8,t)),0,1.)*1.06; YT=T(0,-.1,-14)@S(TN.YOUNG); TN.put_tree(s,TN.place('hill'),t,'green',gg,1.1,0.,YT,TN.YOUNG)
@@ -253,6 +257,6 @@ def s4(t):
     if P: P=np.concatenate(P); C_=np.concatenate(C_); s.draw(dk,insts(P,.10*np.abs(np.tile(rr[:,4],len(P)//n))*C_+.0001,P[:,0]*3),STONE)
     else: s.draw(dk,np.zeros((1,16),f4),STONE)
     sc=sm(26.9,27.15,t); hp=.55*max(0,math.sin(math.pi*lin(26.95,27.75,t)))
-    for w,x,z,a,dl in (('wise',-1.9,-6.4,2.75,0.),('wise2',-.2,-7.2,3.1,.06),('wise',1.6,-6.2,-2.75,.1)):
+    for w,x,z,a,dl in SCHOLARS:
         fl=sc*1.; tr_=.04*math.sin(t*38)*sum(hitd(t-dl,b,.2) for b in CRK); cast(w).draw(s,T(x+tr_,float(_fieldh(x,z)),z+.35*sc*2)@RY(a),dict(head=(-.50,0,tr_*2),lean=-.06-.14*fl,hL=(lerp(.27,.40,fl),lerp(.56,1.34,fl),lerp(.10,.16,fl)),hR=(-lerp(.27,.40,fl),lerp(.56,1.34,fl),lerp(.10,.16,fl)),dL=(.2,lerp(-1.,1.,fl),lerp(.3,.05,fl)),dR=(-.2,lerp(-1.,1.,fl),lerp(.3,.05,fl)),gL='open' if fl>.4 else 'relax',gR='open' if fl>.4 else 'relax',face='wow'))
     s.ly=lambda L,t:(L.line(6,t,1400,520,84,out=27.10,shade=1.8),L.line(7,t,1400,520,108,out=28.05,shade=1.8)); return s
