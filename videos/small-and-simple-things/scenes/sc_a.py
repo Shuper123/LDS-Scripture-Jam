@@ -160,7 +160,7 @@ def s2a(t):
 @shot(bar(8)-.46,19.30,14)
 def s2b(t):
     t0=bar(8)-.46; u=t-t0; lo=eio(lin(17.0,18.2,t)); cam=Cam((1.75-.10*u,.62-.20*lo,1.55-.05*u),(-.34,.50-.02*u+.07*lo,-.32),36,focus=2.42,ap=.034); e=field_env(soft=.15,shc=(-.3,.6,-1.2),fillcol=tuple(np.array([.13,.105,.09])*(1-.8*sm(18.4,19.1,t))),filldir=nrm((.75,.12,1.))); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.75,19.27,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
-    hilltop(s,t); put_tower(s); pebbles(s); M,p,c,k,lf,cv=girlseed(t); crumbs(s,cv); seedling(s,t,c,k,lf); cast('girl').draw(s,M,p)
+    hilltop(s,t); put_tower(s); pebbles(s); M,p,c,k,lf,cv=girlseed(t); crumbs(s,cv); seedling(s,t,c,k,lf); cast('girl').draw(s,M,dict(p,hairshade=0))
     sh=.30*math.sin((t-15.5)*7.5)*sm(15.5,15.8,t)*(1-sm(16.9,17.2,t)); 
     for w,x,z,a,dl in (('wise',-1.25,-2.1,.55,0),('wise2',-.35,-2.9,.15,.12)):
         wiseturn(s,w,dict(head=(.42,sh*(1 if w=='wise' else -1),0),hL=(.12,.80,.30),hR=(-.12,.80,.30),lean=.06,face='sad'),x,x-4.6,17.08+dl,20.1+dl,z,a,t,**BLUR)

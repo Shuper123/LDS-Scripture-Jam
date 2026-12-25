@@ -2,7 +2,7 @@
 people.py poses these pieces; nothing here moves."""
 from sculpt import *
 SK=['#f6cfae','#e8b48c','#c98d62','#9a6442','#6e452e']
-SKM=mat(rim=.42,wrap=.45,spec=.10,gloss=16); HAIRM=mat(rim=.45,wrap=.30,spec=.17,gloss=20); EYEM=mat(flags=GLASS,rim=.15,wrap=.2,spec=1.3,gloss=140,em=1.)
+SKM=mat(rim=.42,wrap=.45,spec=.10,gloss=16); HAIRM=mat(rim=.45,wrap=.30,spec=.17,gloss=20); HAIRN=mat(flags=NOSH,rim=.45,wrap=.30,spec=.17,gloss=20); EYEM=mat(flags=GLASS,rim=.15,wrap=.2,spec=1.3,gloss=140,em=1.)
 CLOTH=mat(flags=WEAVE,rim=.50,wrap=.36,namp=.55,nscale=9,nbump=.6); WOOL=mat(flags=KNIT,rim=.55,wrap=.38,namp=.8,nscale=24,nbump=.8); FELT=mat(rim=.50,wrap=.35,namp=.16,nscale=30,nbump=.05); LEATHER=mat(rim=.35,wrap=.28,spec=.30,gloss=22,namp=.10,nscale=26,nbump=.05)
 LOOK=dict(jaw=1.,cheek=1.,long=1.,chin=1.,nose=(.095,.080,.10),nosey=-.14,ears=1.,eye=1.,eyex=.36,eyec='#7a4526',brow=1.,browc=None,freckles=0,lash=0,lips=None,blush=.55,lines=0,moustache=False)
 def dirv(az,el): return np.stack([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)],-1)

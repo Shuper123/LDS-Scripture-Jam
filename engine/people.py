@@ -183,6 +183,7 @@ class Person:
         g=p.get; K=s.k; F=s.frame(M,p); B,Bd,Bt,Bg,H=F; out=[(m,Bg,mt,(1,1,1)) for m,mt in s.body()]
         legs=s.joints(M,B,Bd,p); s.cloth(out,M,Bg,p,legs,slot)
         sh_=g('shine',1.); out+=[(m,H,mt if sh_==1. or mt is not FG.EYEM else np.r_[mt[:6],mt[6]*sh_,mt[7:]].astype(f4),(1,1,1)) for m,mt in s.head(g('face','open')+('' if g('glint',1) else '-'))]   # shine: how strongly a light mirrors in the eyes (less when it is right in front of them)
+        if not g('hairshade',1): out=[(m,X,FG.HAIRN if mt is FG.HAIRM else mt,c) for m,X,mt,c in out]   # hair that throws no shadow: that of a braid, right on the sleeve under it, looks like a stain
         sol=s.around(M,p,F,legs); wide=s.style=='robe'
         for sd,x in (('L',1),('R',-1)):
             sh,e,hd,f,fa,n=s.limb(M,p,sd,F,sol)
