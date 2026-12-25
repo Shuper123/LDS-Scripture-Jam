@@ -152,13 +152,13 @@ def seedling(s,t,c,k,near=0.):
     s.draw(seedm(),T(c)@RZ(.25)@S(1.),gmat(GLOW,em=1.5)); s.parts.append(np.concatenate([part(c,np.array([6.,4.,1.6])*k,.020),part(c,np.array([1.25,.72,.24])*k,.075),part(c,np.array([.30,.16,.05])*k,.20)])); s.env.light(c+np.array([0,.02,.0]),GOLD*lerp(.21,.066,near)*k,.16,.004,4.)
 @shot(T1B,bar(8)-.46)
 def s2a(t):
-    u=t-T1B; ri=eio(lin(13.4,15.3,t)); cam=Cam((.40-.03*u,.17+.30*ri,1.86-.04*u),(-.47,.44,-.5),40,focus=2.24-.03*u,ap=.034); e=field_env(fillcol=(.15,.12,.10),filldir=nrm((.45,.10,1.))); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15)
+    u=t-T1B; ri=eio(lin(13.4,15.3,t)); cam=Cam((.40-.03*u,.17+.30*ri,1.86-.04*u),(-.47,.44,-.5),40,focus=2.24-.03*u,ap=.034); e=field_env(soft=.15,fillcol=(.15,.12,.10),filldir=nrm((.45,.10,1.))); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15)
     hilltop(s,t); put_tower(s); pebbles(s,clear=(.35,1.25,.85)); M,p,c,k,lf,cv=girlseed(t); crumbs(s,cv); land=hitd(t,12.05,.35); seedling(s,t,c,(1+.08*math.sin(t*2.))*k+1.2*land,lf); cast('girl').draw(s,M,p)
     wisewalk(s,'wise',-3.6,4.6,12.0,16.4,-3.0,t,head=(.25,-.75,0)); wisewalk(s,'wise2',5.2,-3.8,12.2,16.8,-4.3,t,head=(.2,.8,0)); wisewalk(s,'wise',-6.8,2.4,12.0,17.0,-5.6,t)
     s.parts.append(dust(t,60,((-2,0,-3),(2,1.6,1)),6,(.9,.8,.9),.005)); s.ly=lambda L,t:(L.line(0,t,110,236,66,al='l',out=15.30),L.line(1,t,110,326,66,al='l',out=15.30)); return s
 @shot(bar(8)-.46,19.30)
 def s2b(t):
-    t0=bar(8)-.46; u=t-t0; lo=eio(lin(17.0,18.2,t)); cam=Cam((1.75-.10*u,.62-.20*lo,1.55-.05*u),(-.34,.50-.02*u+.07*lo,-.32),36,focus=2.42,ap=.034); e=field_env(shc=(-.3,.6,-1.2),fillcol=tuple(np.array([.13,.105,.09])*(1-.8*sm(18.4,19.1,t))),filldir=nrm((.75,.12,1.))); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.75,19.27,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
+    t0=bar(8)-.46; u=t-t0; lo=eio(lin(17.0,18.2,t)); cam=Cam((1.75-.10*u,.62-.20*lo,1.55-.05*u),(-.34,.50-.02*u+.07*lo,-.32),36,focus=2.42,ap=.034); e=field_env(soft=.15,shc=(-.3,.6,-1.2),fillcol=tuple(np.array([.13,.105,.09])*(1-.8*sm(18.4,19.1,t))),filldir=nrm((.75,.12,1.))); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.75,19.27,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
     hilltop(s,t); put_tower(s); pebbles(s); M,p,c,k,lf,cv=girlseed(t); crumbs(s,cv); seedling(s,t,c,k,lf); cast('girl').draw(s,M,p)
     sh=.30*math.sin((t-15.5)*7.5)*sm(15.5,15.8,t)*(1-sm(16.9,17.2,t)); 
     for w,x,z,a,dl in (('wise',-1.25,-2.1,.55,0),('wise2',-.35,-2.9,.15,.12)):
