@@ -64,7 +64,7 @@ def s11a(t):
 WAVES=dict(girl=('LR',.33,1.10,.25),boy=('R',.44,1.40,.12),man=('L',.38,1.44,.11),gran=('R',.36,1.16,.13),teen=('LR',.40,1.46,.11),mom=('L',.37,1.34,.11),oldman=('L',.36,1.20,.14),dad=('L',.38,1.44,.11))   # who waves with which hand; how far out, how high and how far in front
 DAYB=[111.18]+[beat_t(60*4+1),beat_t(60*4+2),beat_t(60*4+3),beat_t(61*4),beat_t(61*4+.5)]+[beat_t(61*4+1+.5*k) for k in range(7)]
 GARDEN=lambda:memo('gardenp',lambda:TN.Place(46.70,47.98,.62)) # in front of the girl's home, looking past it to the tree on the hill
-@shot(111.18,114.62,8,.8)
+@shot(111.18,114.62,lambda t:max([8]+[28 if t-b<.10 else 14 for b in DAYB[1:] if -.03<t-b<.20]),.8)   # every pop is a smooth blur
 def s11b(t):
     P=GARDEN(); f=lambda x,z:P.h(x,z); fh=lambda x,z:float(P.h(np.array([x]),np.array([z]))[0]); i=int(np.searchsorted(DAYB,t,side='right')-1); a0=DAYB[i]; a1=DAYB[i+1] if i+1<len(DAYB) else 114.62; u=clamp((t-a0)/(a1-a0)); U=lin(111.18,114.62,t); ang=math.pi*lerp(.17,.80,U); low=1-sm(.1,.75,math.sin(ang))
     cam=Cam((.2-.7*U,1.72+.20*U,6.4-.9*U),(-.05,1.86+.10*U,-.6),42,focus=6.3-1.*U,ap=.022); dirn=P.dir((math.cos(ang),max(math.sin(ang),.10)*.95,.62)); kc=np.array([1.80,1.52,1.14])*(1-low)+np.array([2.10,1.12,.56])*low; wh=ein(lin(113.9,114.62,t),2)
