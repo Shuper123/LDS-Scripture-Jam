@@ -253,7 +253,7 @@ def s4(t):
     n=150; rr=memo('deb',lambda:rnd(7).normal(0,1,(n,6))); P=[];C_=[]
     for b in CRK:
         a=t-b
-        if 0<a<1.8: d=rr[:,:3]*np.array([1.6,1.4,1.4]); p=np.array([0,5.5,-14])+np.array([0,3.4,0])*rr[:,3:4]+d*(1+a*1.4)+np.array([0,-4.4,0])*a*a+np.array([0,2.2,0])*a; P.append(p); C_.append(np.full(n,(1-a/1.8)))
+        if 0<a<1.8: d=rr[:,:3]*np.array([1.6,1.4,1.4]); p=np.array([0,5.5,-14])+np.array([0,3.4,0])*rr[:,3:4]+d*(.35+.65*eout(lin(0,.25,a))+a*1.4)+np.array([0,-4.4,0])*a*a+np.array([0,2.2,0])*a; P.append(p); C_.append(np.full(n,sm(0,.12,a)*(1-a/1.8)))   # they fly out of the wall, they don't pop up round it
     dk=memo('chip',lambda:rock(2,'#b6aec0')); 
     if P: P=np.concatenate(P); C_=np.concatenate(C_); s.draw(dk,insts(P,.10*np.abs(np.tile(rr[:,4],len(P)//n))*C_+.0001,P[:,0]*3),STONE)
     else: s.draw(dk,np.zeros((1,16),f4),STONE)
