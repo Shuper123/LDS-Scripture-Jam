@@ -72,6 +72,8 @@ To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/
 - **Snaps:** blend poses with `mixp` when someone goes from standing to walking, and let things grow over three frames or more.
 - **Small bright lights far out of focus** (`Cam(ap=...)`) swell into white discs. Dim the stars behind a close-up (`stars(a=...)`). On faces in the background the lights in the eyes make the eyes white: give those people `glint=0, shine=.12` in the pose. In a fast slide, bright mesh points draw squiggles through the lens blur, so close the aperture while the camera slides.
 - **Rings of light seen from the side** turn into a bar across the picture. Start them when the camera looks down on them.
+- **Mirror images in the lake** show solid things only. Lights, stars and sparks need a `mirror()` of their own (`sc_f.py`), or a dark tree stands under a golden one.
+- **Things that float beside someone who hops or walks on** end up between that person and the camera. Let them fade before the person sets off.
 - **Light from below** leaves dark smudges round a nose. Add a soft `fillcol` from the camera.
 - **Hard shadows** of a head on a door, a wall or snow look like holes, stains or stones. Use `soft=.16` to `.2` in the light, a little `fillcol`, and 10 or more moments. Where the shadow falls far from what casts it, add `smooth=True`, or its steps stand apart like a fan.
 - **White things in the snow at night** need the color and the lamplight of the ground (`_homeslab`). In any other white, a shadow on them looks like a brown stain.
