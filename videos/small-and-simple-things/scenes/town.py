@@ -45,6 +45,12 @@ def roadtree():
     """distance to the edge of the nearest road"""
     R=memo('town_roads',_roadpts); return memo('town_roadtree',lambda:(cKDTree(np.concatenate([p for p,_,_ in R.values()])),np.concatenate([np.full(len(p),w/2) for p,w,_ in R.values()])))
 def roaddist(x,z,skip=None): t,w=roadtree(); d,i=t.query(np.c_[np.ravel(x),np.ravel(z)],k=3); return (d-w[i]).min(1)
+def _doorlane():
+    """in the green seasons the lane from Pine Wood runs on to her doorstep; under the snow it ends before it"""
+    P=memo('town_roads',_roadpts)['pine'][0]; return _smooth(np.r_[[HP+HM*q+np.array([HM[1],-HM[0]])*o for q,o in ((3.46,-1.31),(4.5,-1.20),(6.5,.22),(8.3,.86))],P[(P-HP)@HM>9.5]],56)
+def doordist(x,z):
+    """distance to the edge of the part of that lane that is new, the last seven metres to her door"""
+    t=memo('town_doortree',lambda:cKDTree(np.array([p for p in _smooth(memo('town_doorlane',_doorlane),400) if (p-HP)@HM<10.5]))); return t.query(np.c_[np.ravel(x),np.ravel(z)])[0]-.95
 # ------------------------------------------------------------------ houses
 CREAM,PINK,BLUE,SAGE,SAND,LILAC,WHITE='#f0e2cc','#e6c3b2','#b9cfd2','#cfd8b8','#ead2a8','#cdbfda','#f6f0e4'
 KINDS=dict(bakery=dict(w=5.3,d=4.6,h=2.6,up=2.3,rh=2.8,wall=CREAM,roof='#b8523f',timber=True,shop='bakery',shut='#3f7a6a',dc='#c8503f',seed=2),books=dict(w=5.5,d=4.6,h=2.7,up=2.3,rh=2.3,ridge='x',wall=BLUE,roof='#6a5488',shop='books',shut='#8a3f4a',dc='#8a3f4a',seed=4,awn=('#8a3f5a','#fff2dc')),
@@ -178,7 +184,7 @@ def groundcol(x,z,h,snow=False,barren=False):
     return c
 def _grid(x0,x1,z0,z1,st,cut=None,drop=0.,snow=False,fine=True,barren=False):
     nx,nz=int((x1-x0)/st)+1,int((z1-z0)/st)+1; x=np.linspace(x0,x1,nx); z=np.linspace(z0,z1,nz); X,Z=np.meshgrid(x,z,indexing='ij'); Y=H(X,Z); e=st*.5; dx=(H(X+e,Z)-H(X-e,Z))/(2*e); dz=(H(X,Z+e)-H(X,Z-e))/(2*e); N=np.stack([-dx,np.ones_like(Y),-dz],-1); N/=np.linalg.norm(N,axis=-1,keepdims=True)
-    if fine: w=np.clip(1.4-roaddist(X,Z).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>14); Y=Y-.07*w; Y[[0,-1]]-=.5; Y[:,[0,-1]]-=.5   # its outer edge dives under the wide grid, so no gap shows
+    if fine: w=np.clip(1.4-(roaddist(X,Z) if snow else np.minimum(roaddist(X,Z),doordist(X,Z))).reshape(X.shape)/.9,0,1)*(np.hypot(X,Z)>14); Y=Y-.07*w; Y[[0,-1]]-=.5; Y[:,[0,-1]]-=.5   # its outer edge dives under the wide grid, so no gap shows
     m=Mesh(vtx(np.stack([X,Y-drop,Z],-1).reshape(-1,3),N.reshape(-1,3),groundcol(X,Z,Y,snow,barren).reshape(-1,3)),grid_faces(nx,nz)[:,::-1]); m.V[:,9]=pools(X,Z).ravel() if fine else 0.; P=m.V[:,:3]; k=(P[m.F][:,:,1].max(1)>WATER-.45); c=P[m.F].mean(1)
     if cut is not None: k&=~((c[:,0]>cut[0])&(c[:,0]<cut[1])&(c[:,2]>cut[2])&(c[:,2]<cut[3]))
     m.F=np.ascontiguousarray(m.F[k]); return m
@@ -195,7 +201,7 @@ ROADC=dict(cobble=('#b0a294','#c0b2a2'),lane=('#c8a678','#b8946a'),path=('#d8bc8
 def _roadmesh(snow=False):
     K=Kit()
     for n,(P,w,k) in memo('town_roads',_roadpts).items():
-        cb=k=='cobble'; P=P if cb else _smooth(P,max(int(len(P)*2.6),20)); st=1.1 if cb else 1.1/2.6; d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; m=7 if cb else 15; u=np.linspace(-1,1,m) if cb else np.linspace(-1.55,1.55,m); r=rnd(len(P)); L_=np.arange(len(P))*st
+        cb=k=='cobble'; P=memo('town_doorlane',_doorlane) if n=='pine' and not snow else P; P=P if cb else _smooth(P,max(int(len(P)*2.6),20)); st=1.1 if cb else 1.1/2.6; d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; m=7 if cb else 15; u=np.linspace(-1,1,m) if cb else np.linspace(-1.55,1.55,m); r=rnd(len(P)); L_=np.arange(len(P))*st
         W=np.tile(u*w/2,(len(P),1)); 
         if not cb: W=W*(np.clip(L_[::-1]/4.2,0,1)**.55)[:,None]*(1+.30*(fbm(L_*.21,0*L_+w,0*L_,3)-.5))[:,None]
         X=P[:,0:1]+s[:,0:1]*W; Z=P[:,1:2]+s[:,1:2]*W; Y=H(X,Z)+.045-.05*np.abs(u)**6*cb-.040*np.clip((np.abs(u)-.8)/.7,0,1)*(not cb)+(.012 if n=='main' else .006 if n in ('ring','quay') else 0.)
@@ -415,7 +421,8 @@ def _verge(x,z):
 def _tufts(P,c,R,n,seed,rd,hd,pw,lane,verge=False):
     r=rnd(seed+500); a=r.uniform(0,TAU,n); q=R*r.rand(n)**pw; x,z=c[0]+q*np.cos(a),c[1]+q*np.sin(a); w=np.c_[x,0*x,z,0*x+1]@P.W.T; o=roaddist(w[:,0],w[:,2]); k=(o>rd if not verge else (o<.65)&(o>-.36)&(_verge(w[:,0],w[:,2])>.6))&(housedist(w[:,0],w[:,2])>hd)&(lake(w[:,0],w[:,2])>1.065)
     if lane is not None: k&=lane(x,z)
-    x,z=x[k],z[k]; n=len(x); return np.c_[x,P.h(x,z)-.015,z],r.uniform(.70,1.35,n),r.uniform(0,TAU,n),np.c_[r.uniform(.85,1.15,n),r.uniform(.92,1.12,n),r.uniform(.75,1.,n)],r.rand(n),q[k]
+    x,z=x[k],z[k]; n=len(x); O=np.c_[x,P.h(x,z)-.015,z],r.uniform(.70,1.35,n),r.uniform(0,TAU,n),np.c_[r.uniform(.85,1.15,n),r.uniform(.92,1.12,n),r.uniform(.75,1.,n)],r.rand(n),q[k]
+    k=doordist(w[k,0],w[k,2])>rd; return tuple(o[k] for o in O)   # none on the last steps to her door
 def grass(s,P,c=(0.,0.),R=16.,n=1500,seed=0,rd=.12,hd=.15,pw=.62,lane=None,h=1.,cols=('#3a7a3a','#9fd068'),grow=None,flowers=0,em=0.,key=None,verge=False):
     """grass (and flowers) round the stage point c, off the roads and out of the houses. grow: function of the distance from c (0..1). verge: only along the green edges of footpaths, which show as bare patches otherwise when seen from close by"""
     kk=('tufts',P.key,tuple(np.round(c,2)),R,n,seed,rd,hd,pw,key,verge); X,sc,yw,tn,ph,q=memo(kk,lambda:_tufts(P,c,R,n,seed,rd,hd,pw,lane,verge)); g=memo(('tuftm',cols),lambda:[VG.tuft(i,54,.22,.40,cols,.012) for i in range(2)]); G=gmat(GRASSM,flags=TWO|SOFTN,wamp=.07,em=em)
@@ -426,6 +433,13 @@ def grass(s,P,c=(0.,0.),R=16.,n=1500,seed=0,rd=.12,hd=.15,pw=.62,lane=None,h=1.,
         from sc_a import flowers5
         X,sc,yw,tn,ph,q=memo(kk+('fl',),lambda:_tufts(P,c,R*.95,flowers,seed+77,rd+.1,hd+.1,pw,lane)); k=np.ones(len(X)) if grow is None else grow(q)
         for j,m in enumerate(flowers5()): s.draw(m,insts(X[j::5],np.maximum(sc[j::5]*h*k[j::5],1e-5),yw[j::5],1.,ph[j::5]),gmat(GRASSM,wamp=.05,trans=.8))
+def yardgrass(s,P,h=1.):
+    """the grass that grass() leaves out in front of her home: right up to the wall and the doorstep, and beside the last steps of the lane"""
+    H_=P.M@T(HOME[0],h1(*HOME[:2]),HOME[1])@RY(HOME[2]); M=np.linalg.inv(H_); c=xfp(H_,(.3,0,5.2))
+    def bare(x,z):
+        q=np.c_[x,0*x,z,0*x+1]; X,_,Z=(q@M.T)[:,:3].T; w=q@P.W.T; a,b=w[:,0],w[:,2]; hl=memo('town_hometree',lambda:cKDTree(_smooth(memo('town_roads',_roadpts)['homelane'][0],200))).query(np.c_[a,b])[0]
+        return (doordist(a,b)>.12)&(hl>1.07)&((roaddist(a,b)<=.12)|(housedist(a,b)<=.15)&(Z>2.62)&~((X>-2.44)&(X<-.26)&(Z<3.52)))
+    grass(s,P,(c[0],c[2]),6.2,1160,85,rd=-9,hd=-9,pw=.5,lane=bare,h=h)
 def roadline(P,name):
     """the middle of a road as a function of the stage's z"""
     def mk(): q=memo('town_roads',_roadpts)[name][0]; w=np.c_[q[:,0],0*q[:,0],q[:,1],0*q[:,0]+1]@P.M.T; i=np.argsort(w[:,2]); return w[i,2],w[i,0]
