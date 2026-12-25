@@ -18,7 +18,7 @@ Read `README.md` for the layout and commands, and the README in the video's fold
 
 - The whole town is one model: `scenes/town.py`. The great tree stands at 0,0 on Tree Hill; +x is east, +z is south; streets lie at height -8, the lake at -10.2. The town, the hill, the woods, the river and the mountains never move.
 - A shot stands somewhere in it: `P=TN.place('tree')` or `TN.Place(x,z,angle)`. Inside the shot, 0,0,0 is that spot. `P.h(x,z)` is the ground, `P.floor(x,z)` is what a foot stands on (road, paving or grass), `P.dir(v)` turns a direction of the world, so sun, moon and shadows agree from shot to shot.
-- `TN.draw(shot,P,t,...)` draws everything that is in view; `TN.put_tree`, `TN.put_ruin`, `TN.grass`, `TN.treelight` add the tree, the ruined tower, tall grass and the light in the crown. `python3 videos/small-and-simple-things/townmap.py` draws the map with every camera on it.
+- `TN.draw(shot,P,t,...)` draws everything that is in view; `TN.put_tree`, `TN.put_ruin`, `TN.grass`, `TN.treelight` add the tree, the ruined tower, tall grass and the light in the crown. Beside a footpath seen from close by, add a second `TN.grass(verge=True)`, or a bare strip shows there; the grass in front of the girl's house is `TN.yardgrass`. `python3 videos/small-and-simple-things/townmap.py` draws the map with every camera on it.
 - Tree story, so it never jumps: old tower on a bare hill, young tree out of the tower (0:21), green with lights at night, blossom in the glory shots, gold at the end.
 - Houses have windows and doors on the street side only. Where a camera sees them from behind, call `TN.backs(s,P,center,...)` with a fixed center, or windows pop in as the camera moves.
 - The little planet is the same town: `env.bend` curls it into a ball in the renderer, `TN.Bend` does the same to points in Python, and materials with `STRAIGHT` are left alone.
@@ -68,8 +68,9 @@ To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/
 - **Drifting petals and sparks:** keep them off faces (`Shot.faces`) and round people (`petals(away=...)`).
 - **Flicker:** strobing lightning, beat flashes that jump in one frame, and lights that swell at the lens. Use `swell` and `pulse`, which rise over three frames, and fade anything near the lens with `nearfade`.
 - **Things that switch off:** a light, a trail of sparks, mirrored stars or a field of grass behind an `if` on time or distance is gone in one frame, and the eye sees a blink. Let it fade, shrink or melt into the next thing over four to six frames first, and only then leave it out.
+- **Things pressed flat** until they pop up (`S(1,1e-5,1)`) still show as a thin line. Shrink them to nothing: `S(1e-6)`.
 - **Snaps:** blend poses with `mixp` when someone goes from standing to walking, and let things grow over three frames or more.
-- **Small bright lights far out of focus** (`Cam(ap=...)`) swell into white discs. On faces in the background the lights in the eyes make the eyes white: give those people `glint=0, shine=.12` in the pose. In a fast slide, bright mesh points draw squiggles through the lens blur, so close the aperture while the camera slides.
+- **Small bright lights far out of focus** (`Cam(ap=...)`) swell into white discs. Dim the stars behind a close-up (`stars(a=...)`). On faces in the background the lights in the eyes make the eyes white: give those people `glint=0, shine=.12` in the pose. In a fast slide, bright mesh points draw squiggles through the lens blur, so close the aperture while the camera slides.
 - **Rings of light seen from the side** turn into a bar across the picture. Start them when the camera looks down on them.
 - **Light from below** leaves dark smudges round a nose. Add a soft `fillcol` from the camera.
 - **Hard shadows** of a head on a door, a wall or snow look like holes, stains or stones. Use `soft=.16` to `.2` in the light, a little `fillcol`, and 10 or more moments. Where the shadow falls far from what casts it, add `smooth=True`, or its steps stand apart like a fan.
@@ -78,7 +79,7 @@ To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/
 - **A river far away** reads as a pale plank. Use `TN.draw(stream=False)` or `streammat=dict(rim=.05)` where it stands behind someone.
 - **Surface patterns** (`BARK`, `PLASTER` and the rest) fade by size in the world. On something drawn thousands of times larger, divide `nscale` by that scale or it looks like plastic.
 - **People from behind and from the side:** look at the hairline, the ears and the ends of the braids too, not only at the face.
-- **Faces:** keep lights, petals, waving hands and lyrics off them.
+- **Faces:** keep lights, petals, waving hands and lyrics off them. `facefree` puts out sparks and raindrops that would pass in front of one.
 - **Lyrics:** each word lights up exactly when sung. `wordtime.py` checks reading time; run `lyrfix.py` after moving lyrics so two lines never share a spot.
 
 ## Do not commit
