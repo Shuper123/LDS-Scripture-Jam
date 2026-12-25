@@ -78,7 +78,7 @@ def OVERHOME(): return memo('overhome',lambda:TN.Place(0.,0.,math.atan2(47.,41.)
 def s5c(t):
     P=OVERHOME(); seg,pts=memo('constel',_constel); g=.04+.22*eout(lin(36.54,37.0,t))+.20*eout(lin(37.55,38.4,t))+.22*eout(lin(38.78,39.4,t))+.44*eout(lin(39.7,41.4,t),2); dn=ein(lin(41.75,43.46,t),2.4); ap=sm(41.63,42.2,t)
     ty=sm(36.5,38.6,t); eye=np.array([0,1.4+3.*math.sin(dn*math.pi)*.6+2.*dn,101-70.*dn]); el=lerp(.105,.262,ty); tg=eye+np.array([0,math.tan(el),-1.])*100*(1-dn)+(np.array([0,7.,0])-eye)*dn; cam=Cam(eye+shake(t,.10*dn),tg,lerp(48,44,ty)+4*dn,focus=100); e=TN.night_env(P,shc=(0,-4,40*(1-dn)),shr=75,fogd=.0016)
-    s=Shot(cam,e,exposure=1.12,bloom=.50,vig=.42,knee=1.15); TN.draw(s,P,t,[(0,1,101),(0,3,60),(0,4,31)],night=1.,tree=None,lamplight=0,hi=30,mid=85); TN.put_ruin(s,P); TN.put_tree(s,P,t,'green',1.2,1.1+1.6*dn,.02+.03*dn,P.M@S(TN.YOUNG),TN.YOUNG,1.7); e.light((0,7.5,0),np.array([1.,.62,.26])*(26+90*dn),2.,.003,60.); e.light(P.loc((TN.HOME[0],-4.6,TN.HOME[1])),GOLD*5,.6,.0012,16.)
+    s=Shot(cam,e,exposure=1.12,bloom=.50,vig=.42,knee=1.15); TN.draw(s,P,t,[(0,1,101),(0,3,60),(0,4,31)],night=1.,tree=None,lamplight=0,hi=30,mid=85,stream=False); TN.put_ruin(s,P); TN.put_tree(s,P,t,'green',1.2,1.1+1.6*dn,.02+.03*dn,P.M@S(TN.YOUNG),TN.YOUNG,1.7); e.light((0,7.5,0),np.array([1.,.62,.26])*(26+90*dn),2.,.003,60.); e.light(P.loc((TN.HOME[0],-4.6,TN.HOME[1])),GOLD*5,.6,.0012,16.)
     s.parts.append(stars(t,1500,5,420,eye=cam.eye,lo=0.,s=1.1)); Z=-230.; C0=np.array([0,40.,Z]); sc=1.34
     pr=ap; L=[]; PT=[]
     for (p,q,b0,b1,d) in seg:
