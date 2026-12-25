@@ -106,7 +106,7 @@ SPOTS=dict(garden=(43.7,45.8,.764,None),bakery=(-4.15,81.4,math.pi/2,None),squar
 def SPOT(n): return memo(('spot',n),lambda:(lambda x,z,a,y:TN.Place(x,z,a,TN.floor1(x,z) if y is None else y))(*SPOTS[n]))
 def there(P,e,cam,t,night=0.,**k):
     """the town as it looks from one of these spots"""
-    TN.nice(e,.42); s=Shot(cam,e,**dict(dict(bloom=.34,vig=.36,knee=1.15),**k)); TN.draw(s,P,t,[tuple(cam.eye)],night=night,hi=32,mid=85,lk=1.2*night,em=.02*night,lamplight=8 if night else 0); 
+    TN.nice(e,.42,soft=.16,smooth=True); s=Shot(cam,e,**dict(dict(bloom=.34,vig=.36,knee=1.15),**k)); TN.draw(s,P,t,[tuple(cam.eye)],night=night,hi=32,mid=85,lk=1.2*night,em=.02*night,lamplight=8 if night else 0); 
     if night>.5: TN.treelight(s,P,t,night)
     return s
 def lawn(s,P,z=-.6,R=7.,n=900,seed=3,fl=60,h=.62,lane=None): TN.grass(s,P,(0,z),R,n,seed,flowers=fl,pw=.55,h=h,lane=lane)
@@ -126,7 +126,8 @@ def act_bread(u,t,d):
     q=np.array([.21,.66,.21])*(1-g)+(L+np.array([.085,-.080,0]))*g; ps(s,'boy',.42,0,-math.pi/2+.45,head=(-.22,0,.06*math.sin(t*9)*(u>.6)),lean=.05*g,face='happy' if u>.55 else 'open',wL=q+(0,0,.06),wR=q+(0,0,-.06),pL=(.4,-1,-.3),pR=(-.4,-1,-.3)); s.draw(memo('bun',bun_),T(L),CL); orb(s,L+np.array([0,.23+.015*math.sin(t*5),.02]),.34,.013,.004,2.2,lit=.30); return s
 def act_umb(u,t,d):
     P=SPOT('square'); s=there(P,TN.night_env(P,shc=(0,1,-2),shr=16,keycol=(.52,.62,.98),sky=(.20,.24,.40),gnd=(.07,.08,.12),fogd=.010,fogcol=(.16,.20,.33),fogsun=(.18,.22,.36),skygain=1.4),Cam((0,1.15,3.9),(0,1.32,0),42,focus=3.9,ap=.022),t,exposure=1.12,night=.75); k=eback(lin(.05,.5,u),1.1); ps(s,'gran',.37,0,-.25,head=(-.18*k,-.35*k,0),face='smile' if u>.4 else 'sad',hL=(.12,.78,.20),hR=(-.12,.78,.20)); ps(s,'man',lerp(-.95,-.33,eout(lin(0,.45,u))),-.05,.5,head=(.0,.35,0),face='smile',hL=(.19,1.12,.27),dL=(.48,.10,.88),nL=(-.88,0,.48),gL='grip'); h=cast('man').hands['L']; o=.35+.65*k; s.draw(memo('umb',umbrella),T(rod(cast('man'),'L')+np.array([.0,-.10,0]))@RZ(-.10)@S(1.25*o,1.25,1.25*o),mat(flags=TWO,trans=.5,wrap=.3))
-    n=170; r=memo('rain',lambda:rnd(3).uniform(0,1,(n,4))); y=3.2-((t*3.6+r[:,1]*3.2)%3.2); x=(r[:,0]-.5)*4.6; z=(r[:,2]-.5)*2.4; cov=(np.hypot(x-h[0],z-h[2])<.78*o)&(y<h[1]+.75); L=np.c_[x,y,z,x-.01,y+.16,z,np.tile(np.array([.55,.7,1.0])*.8,(n,1)),np.tile(np.array([.2,.3,.5])*.5,(n,1)),np.full(n,.006),np.full(n,.7)]; L[cov,6:12]=0; s.lines.append(L.astype(f4)); orb(s,(h[0]+.04,h[1]+.50,.14),.45*k,.014,.004,2.5); return s
+    n=170; r=memo('rain',lambda:rnd(3).uniform(0,1,(n,4))); y=3.2-((t*3.6+r[:,1]*3.2)%3.2); x=(r[:,0]-.5)*4.6; z=(r[:,2]-.5)*2.4; cov=(np.hypot(x-h[0],z-h[2])<.78*o)&(y<h[1]+.75); L=np.c_[x,y,z,x-.01,y+.16,z,np.tile(np.array([.55,.7,1.0])*.8,(n,1)),np.tile(np.array([.2,.3,.5])*.5,(n,1)),np.full(n,.006),np.full(n,.7)]; L[cov,6:12]=0
+    L[:,6:12]*=np.minimum.reduce([facefree(s,np.c_[x,y+q,z],1.10,1.45) for q in(0,.08,.16)]); s.lines.append(L.astype(f4)); orb(s,(h[0]+.04,h[1]+.50,.14),.45*k,.014,.004,2.5); return s
 def act_hug(u,t,d):
     P=SPOT('lane'); s=there(P,TN.eve_env(P,shc=(0,1.5,-4),shr=22),Cam((0,.92,3.55),(0,1.42,0),43,focus=3.55,ap=.024),t,exposure=.95); TN.grass(s,P,(0,-7.),9.,1100,5,flowers=170); k=eio(lin(.0,.45,u)); w=.018*math.sin(t*6)*k
     hug(s,cast('dad'),cast('teen'),0,0,math.pi/2+.88,k,D0=1.45,o=.115,pa=dict(lean=.07*k,sway=w,head=(.16*k,-.42*k,-.04*k),face='closed' if u>.35 else 'smile'),pb=dict(sway=w,head=(-.06*k,.62*k,-.02*k),face='closed' if u>.3 else 'happy'))
@@ -152,7 +153,7 @@ def act_candle(u,t,d):
     if l2>.01: flame(s,f2,t,l2*(1+.25*hitd(u,.5,.12))); e.light(f2+np.array([0,.05,.12]),WARM*.26*l2,.06,.006,3.)
     return s
 ACTS=[act_water,act_bread,act_umb,act_hug,act_bird,act_up,act_note,act_candle]
-@shot(bar(27)-.03,bar(31)-.28,6)
+@shot(bar(27)-.03,bar(31)-.28,lambda t:28 if A0[5]+.08<t<A0[5]+.50 else 10)   # more while the girl is pulled up onto the stone
 def s6c(t):
     i=int(clamp(np.searchsorted(A0,FT[0]+.03,side='right')-1,0,7)); a=A0[i]-.03; d=(A0[i+1]-A0[i]); u=(t-a)/d; s=ACTS[i](u,t,d); z=1-.035*u; s.cam=Cam(s.cam.tgt+(s.cam.eye-s.cam.tgt)*(1.04*z),s.cam.tgt,s.cam.fov,focus=s.cam.focus*1.04*z,ap=s.cam.ap); s.post['exposure']*=1+.05*hitd(t,a,.2)
     s.ly=lambda L,t:(L.line(14,t,960,960,74,out=52.62,shade=2.1),L.line(15,t,960,960,74,out=57.2,font='Film Italic',shade=2.1)); return s
