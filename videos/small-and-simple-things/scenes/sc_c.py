@@ -23,7 +23,7 @@ def put_land(s,em=1.1,trees=True,vill=True):
     if vill: put_village(s,H_,em)
     if trees: put_trees(s,P_)
 def word3(w,size,depth=.5,c='#ffcf7a',side='#a85226',em=.22): return memo(('w3',w,size,depth,c,side,em),lambda:(lambda m,W_:(m[0][0],W_))(*text_mesh(w,HERO,size,depth,c,side,em,.01,sem=.02)))
-def slam(t,s,d=.24): return eback(lin(s-.07,s-.07+d,t),2.2)
+def slam(t,s,d=.24,o=2.2): return eback(lin(s-.07,s-.07+d,t),o)
 def ringwave(s,t,t0,c=(0,.15,0),v=26.,life=1.5,col_=(6,3.6,1.3),n=260,w=.16,h=.5,P=None):
     a=t-t0
     if not 0<a<life: return
@@ -41,11 +41,12 @@ def s6a(t):
     s.parts.append(stars(t,900,3,420,eye=cam.eye,lo=.02)); s.ly=lambda L,t:L.line(12,t,960,930,74,out=45.35); return s
 # ---------------------------------------------------------------- 45.42 bring great things to pass
 def greatwords(s,li,t,z=13.,k=1.,y0=0.,rows=None,out=None,em=.22,M=I4,c='#ffcf7a'):
+    """the great words, each swinging in as it is sung. They overshoot by 7 %: any more and they run into the words beside and above them"""
     W_=LINES[li]['words']; big,sm_=3.75*k,1.75*k; R=rows or [((0,),sm_,6.05*k),((1,2),big,2.85*k),((3,4),sm_,.95*k)]
     for ids,size,y in R:
         ms=[word3(W_[i]['w'].upper(),size,.55*k if size==big else .35*k,c,em=em) for i in ids]; gap=.30*size; tot=sum(w for _,w in ms)+gap*(len(ms)-1); x=-tot/2
         for i,(m,w) in zip(ids,ms):
-            q=slam(t,W_[i]['s']); dx=x+w/2; x+=w+gap; f=1. if out is None else 1-ein(lin(out,out+.35,t))
+            q=slam(t,W_[i]['s'],o=1.4); dx=x+w/2; x+=w+gap; f=1. if out is None else 1-ein(lin(out,out+.35,t))
             if q<=.001: s.draw(m,np.zeros((1,16),f4),POL); continue
             s.draw(m,M@T(dx,y0+y+1.3*k*(1-min(q,1)),z)@RX(-.10*(1-min(q,1)))@S(max(q*f,1e-4)),mat(spec=.35,gloss=40,rim=.8,wrap=.35,em=.12+.40*hitd(t,W_[i]['s'],.35),namp=.12,nscale=3))
 FLY=(47.45,bar(27)-.03,1.85) # the camera takes off, the cut, how hard it speeds up
