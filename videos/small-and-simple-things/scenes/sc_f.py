@@ -47,10 +47,10 @@ def s15(t):
     cr=sum(sm(-.70,-.50,w)*(1-sm(-.46,-.36,w)) for w in W_); ld=sum(soft(w) for w in W_); air=sum(sm(-.48,-.32,w)*(1-sm(.02,.36,w)) for w in W_); bal=.05*sum(math.sin(w*11)*soft(w) for w in W_); n_=max(cr+air,1.); cr,air=cr/n_,air/n_; g_=1-cr-air
     arm=lambda sd: tuple(np.array(IDLE['h'+('L' if sd>0 else 'R')])*g_+np.array([sd*.24,.66,-.10])*cr+np.array([sd*.43,1.00-.14*ld+sd*bal,.08])*air)
     cast('girl').draw(s,T(0,.168+gy+dip,gz)@RY(math.pi+(.55-.45*lk)),dict(IDLE,hip=-.09*cr-.085*ld,head=(.34-.60*lk-.10*cr,-.20*(1-lk),.05*math.sin(t*1.3)),face='open' if t<146 else 'smile' if t<150.8 else 'wow',lean=.05+.12*cr+.07*fly+.06*ld,sway=.5*bal,hL=arm(1),hR=arm(-1),gL='open' if air>.5 else 'relax',gR='open' if air>.5 else 'relax',fL=(.10,.05*fly,(.21 if x>0 else -.21)*fly),fR=(-.10,.05*fly,(-.21 if x>0 else .21)*fly),tL=(-.2 if x>0 else .6)*fly,tR=(.6 if x>0 else -.2)*fly))
-    for (ts,z,sd,ob) in ((143.68,9.,-1,0),(145.49,7.4,1,1),(147.31,5.8,-1,2)):
+    for (ts,z,sd,ob) in ((143.68,9.,-1,0),(145.49,7.4,1,1),(147.31,5.8,-1,2)):   # what stands to her right is gone before she leaps, or it would pass in front of her legs
         a=t-ts-.05; 
         if not 0<a<2.2: continue
-        kk=eback(lin(0,.38,a))*sm(0,.15,a)*(1-sm(1.5,2.1,a)); p=np.array([sd*(.46+.06*a),.34+.40*eout(a/2.),z+.10]); m=(note_(),memo('bunI',bun_),memo('hrt',heart))[ob]; s.draw(m,T(p)@RY(-.2*sd+.5*math.sin(a*2))@S((1.25,1.35,.15)[ob]*max(kk,1e-4)),mat(em=(.015,.03,.05)[ob],rim=.5,spec=.3)); s.parts.append(part(p,np.array([.5,.28,.11])*kk,.42))
+        kk=eback(lin(0,.38,a))*sm(0,.15,a)*(1-(sm(.90,1.28,a) if sd>0 else sm(1.5,2.1,a))); p=np.array([(.53 if sd>0 else -.46)+sd*.06*a,.34+.40*eout(a/2.),z+.10]); m=(note_(),memo('bunI',bun_),memo('hrt',heart))[ob]; s.draw(m,T(p)@RY(-.2*sd+.5*math.sin(a*2))@S((1.25,1.35,.15)[ob]*max(kk,1e-4)),mat(em=(.015,.03,.05)[ob],rim=.5,spec=.3)); s.parts.append(part(p,np.array([.5,.28,.11])*kk,.42))
     g2=sm(153.4,156.2,t)
     if g2>0:
         def inh():
