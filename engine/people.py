@@ -182,7 +182,7 @@ class Person:
         """returns list of (mesh,matrix,material,tint). M: root matrix (feet on ground, +z forward). p: pose dict. slot: which set of clothes to hang over the legs (None: leave them stiff)"""
         g=p.get; K=s.k; F=s.frame(M,p); B,Bd,Bt,Bg,H=F; out=[(m,Bg,mt,(1,1,1)) for m,mt in s.body()]
         legs=s.joints(M,B,Bd,p); s.cloth(out,M,Bg,p,legs,slot)
-        sh_=g('shine',1.); out+=[(m,H,mt if sh_==1. or mt is not FG.EYEM else np.r_[mt[:6],mt[6]*sh_,mt[7:]].astype(f4),(1,1,1)) for m,mt in s.head(g('face','open'))]   # shine: how strongly a light mirrors in the eyes (less when it is right in front of them)
+        sh_=g('shine',1.); out+=[(m,H,mt if sh_==1. or mt is not FG.EYEM else np.r_[mt[:6],mt[6]*sh_,mt[7:]].astype(f4),(1,1,1)) for m,mt in s.head(g('face','open')+('' if g('glint',1) else '-'))]   # shine: how strongly a light mirrors in the eyes (less when it is right in front of them)
         sol=s.around(M,p,F,legs); wide=s.style=='robe'
         for sd,x in (('L',1),('R',-1)):
             sh,e,hd,f,fa,n=s.limb(M,p,sd,F,sol)

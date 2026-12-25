@@ -113,11 +113,12 @@ def _tower():
     L=[]; y=0.; spec=[(2.6,.7),(2.25,.5),(1.55,1.9),(1.50,1.9),(1.45,1.9),(1.40,1.8),(1.9,.55)]
     for i,(r,h) in enumerate(spec): L.append((drum(r,h,seed=i),y,h,r)); y+=h+.01
     dome=merge([lathe([(1.5,0),(1.45,.5),(1.2,1.0),(.75,1.4),(.2,1.6),(.12,1.75),(.12,2.3),(0,2.35)],32,'#8f7fa6'),sphere(.26,18,12,'#d8b060').xf(T(0,2.5,0))]); L.append((dome,y,2.7,1.5)); return L
+BLUR=dict(glint=0,shine=.12)   # far out of focus, the lights in the eyes would swell until they cover them
 def wisewalk(s,who,x0,x1,t0,t1,z,t,**k):
     u=lin(t0,t1,t); x=lerp(x0,x1,u); d=1 if x1>x0 else -1; K=CAST[who]['k']; st=.30; ph=abs(x-x0)/(4*st*K); p=walkp(ph,st,.10,.35,.02,.04); p.update(k); M=T(x,float(_fieldh(x,z)),z)@RY(d*math.pi/2); cast(who).draw(s,M,plant(p,M,K,_fieldh))
-def wiseturn(s,who,stand,x0,x1,t0,t1,z,a0,t):
+def wiseturn(s,who,stand,x0,x1,t0,t1,z,a0,t,**k):
     """he stands, then turns and walks off, easing from one pose into the other"""
-    q=max(t-t0,0.); v=(x1-x0)/(t1-t0); x=x0+v*(q-.22*(1-math.exp(-q/.22))); m=eio(lin(0,.45,q)); d=1 if x1>x0 else -1; K=CAST[who]['k']; st=.30; p=walkp(abs(x-x0)/(4*st*K),st,.10,.35,.02,.04,face=stand.get('face','open')); yaw=a0+((d*math.pi/2-a0+math.pi)%TAU-math.pi)*m; M=T(x,float(_fieldh(x,z)),z)@RY(yaw); cast(who).draw(s,M,plant(mixp(stand,p,m),M,K,_fieldh))
+    q=max(t-t0,0.); v=(x1-x0)/(t1-t0); x=x0+v*(q-.22*(1-math.exp(-q/.22))); m=eio(lin(0,.45,q)); d=1 if x1>x0 else -1; K=CAST[who]['k']; st=.30; p=walkp(abs(x-x0)/(4*st*K),st,.10,.35,.02,.04,face=stand.get('face','open')); yaw=a0+((d*math.pi/2-a0+math.pi)%TAU-math.pi)*m; M=T(x,float(_fieldh(x,z)),z)@RY(yaw); cast(who).draw(s,M,plant(dict(mixp(stand,p,m),**k),M,K,_fieldh))
 def dawn0(): return sky('dawn0',lambda d: grad(d,[(-.2,'#4a4460',.6),(0,'#a98fa6',.46),(.10,'#8078a2',.38),(.35,'#4a5488',.32),(1,'#222c58',.34)])+cosdir(d,(.6,.08,-1))**8*hexc('#f2a080')*.30)
 def field_env(**k): e=Env(keydir=nrm((.65,.30,-.40)),keycol=(.50,.46,.62),sky=(.135,.16,.27),gnd=(.05,.045,.065),rimcol=(.42,.40,.62),shc=(0,.5,-3),shr=9,shn=3072,fogd=.0052,fogcol=(.20,.19,.29),fogsun=(.46,.31,.31),sund=nrm((.6,.08,-1)),skyA=dawn0(),wdeep=(.03,.04,.08),wshal=(.05,.06,.11)); e.__dict__.update(k); return TN.nice(e,.5)
 def put_tower(s,off=None): TN.put_tower3(s,TN.place('hill'),off)
@@ -154,15 +155,15 @@ def seedling(s,t,c,k,near=0.):
 def s2a(t):
     u=t-T1B; ri=eio(lin(13.4,15.3,t)); cam=Cam((.40-.03*u,.17+.30*ri,1.86-.04*u),(-.47,.44,-.5),40,focus=2.24-.03*u,ap=.034); e=field_env(soft=.15,fillcol=(.15,.12,.10),filldir=nrm((.45,.10,1.))); s=Shot(cam,e,exposure=1.25,bloom=.42,vig=.45,knee=1.15)
     hilltop(s,t); put_tower(s); pebbles(s,clear=(.35,1.25,.85)); M,p,c,k,lf,cv=girlseed(t); crumbs(s,cv); land=hitd(t,12.05,.35); seedling(s,t,c,(1+.08*math.sin(t*2.))*k+1.2*land,lf); cast('girl').draw(s,M,p)
-    wisewalk(s,'wise',-3.6,4.6,12.0,16.4,-3.0,t,head=(.25,-.75,0)); wisewalk(s,'wise2',5.2,-3.8,12.2,16.8,-4.3,t,head=(.2,.8,0)); wisewalk(s,'wise',-6.8,2.4,12.0,17.0,-5.6,t)
+    wisewalk(s,'wise',-3.6,4.6,12.0,16.4,-5.0,t,head=(.25,-.75,0),**BLUR); wisewalk(s,'wise2',4.4,-.6,12.2,16.6,-3.8,t,head=(.2,.8,0),**BLUR); wisewalk(s,'wise',-6.8,2.4,12.0,17.0,-5.6,t,**BLUR)
     s.parts.append(dust(t,60,((-2,0,-3),(2,1.6,1)),6,(.9,.8,.9),.005)); s.ly=lambda L,t:(L.line(0,t,110,236,66,al='l',out=15.30),L.line(1,t,110,326,66,al='l',out=15.30)); return s
-@shot(bar(8)-.46,19.30)
+@shot(bar(8)-.46,19.30,14)
 def s2b(t):
     t0=bar(8)-.46; u=t-t0; lo=eio(lin(17.0,18.2,t)); cam=Cam((1.75-.10*u,.62-.20*lo,1.55-.05*u),(-.34,.50-.02*u+.07*lo,-.32),36,focus=2.42,ap=.034); e=field_env(soft=.15,shc=(-.3,.6,-1.2),fillcol=tuple(np.array([.13,.105,.09])*(1-.8*sm(18.4,19.1,t))),filldir=nrm((.75,.12,1.))); s=Shot(cam,e,exposure=1.25*(1-.7*sm(18.75,19.27,t)),bloom=.45,vig=.42+.3*sm(18.5,19.2,t),knee=1.15)
     hilltop(s,t); put_tower(s); pebbles(s); M,p,c,k,lf,cv=girlseed(t); crumbs(s,cv); seedling(s,t,c,k,lf); cast('girl').draw(s,M,p)
     sh=.30*math.sin((t-15.5)*7.5)*sm(15.5,15.8,t)*(1-sm(16.9,17.2,t)); 
     for w,x,z,a,dl in (('wise',-1.25,-2.1,.55,0),('wise2',-.35,-2.9,.15,.12)):
-        wiseturn(s,w,dict(head=(.42,sh*(1 if w=='wise' else -1),0),hL=(.12,.80,.30),hR=(-.12,.80,.30),lean=.06,face='sad'),x,x-4.6,17.08+dl,20.1+dl,z,a,t)
+        wiseturn(s,w,dict(head=(.42,sh*(1 if w=='wise' else -1),0),hL=(.12,.80,.30),hR=(-.12,.80,.30),lean=.06,face='sad'),x,x-4.6,17.08+dl,20.1+dl,z,a,t,**BLUR)
     s.parts.append(dust(t,60,((-2,0,-3),(2,1.6,1)),6,(.9,.8,.9),.005)); s.ly=lambda L,t:L.line(2,t,96,168,70,al='l',out=18.9); return s
 # ================================================================ 4. under the ground (19.3 - 21.14)
 def _roots():

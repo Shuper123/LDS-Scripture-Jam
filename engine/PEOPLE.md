@@ -13,6 +13,7 @@ All lengths in a pose are in the person's own measure: a person of size `k=1` is
 | `head` | (nod, turn, tip) |
 | `face` | `open` `smile` `happy` (laughing eyes) `wow` `sad` `closed` |
 | `shine` | how strongly a light mirrors in the eyes; less when it is right in front of them |
+| `glint=0` | no lights in the eyes, for someone far out of focus: blurred, they swell to white discs that cover the eyes. Use it with `shine=.12` |
 | `hL` `hR` | where a hand is, measured on the body, so it rides along when the body leans |
 | `wL` `wR` | where a hand is in the world; takes the place of `hL` `hR` |
 | `dL` `dR` | where the fingers point (world) |
