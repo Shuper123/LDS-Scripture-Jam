@@ -8,7 +8,7 @@ from world import _renorm
 import village as VG, landmarks as LM
 from village import MATS,put,Kit,merge,many,rows,TWO,SOFTN,xfi as _xfi
 from scipy.spatial import cKDTree
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline,RegularGridInterpolator
 LOW=-8.; WATER=-10.2; GS=4.4; YOUNG=2.2      # height of the streets, of the lake; size of the great tree, and of the young one that broke the old tower
 HOME=(47.,41.,.80)                # the girl's house: where, and which way its door looks
 def _s(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
@@ -16,6 +16,11 @@ def lake(x,z): """below 1 on the water, above 1 on land"""; a=np.arctan2((z-242.
 STREAM=np.array([(-190,-215),(-140,-150),(-104,-100),(-80,-45),(-73,10),(-62,52),(-50,91),(-56,122),(-55.2,138.7),(-50.6,150),(-42,167)],float)
 def _smooth(P,n): P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; c=CubicSpline(L,P); return c(np.linspace(0,L[-1],n))
 _stT=cKDTree(_smooth(STREAM,700))
+SPRING=np.array([(-222,-388),(-212,-360),(-196,-331),(-200,-304),(-214,-276),(-212,-246)],float)     # the same stream higher up: it winds down over the slope at the foot of the mountains
+def _upper(n=90):
+    """the middle of the stream above the valley; it runs into STREAM without a bend"""
+    P=_smooth(STREAM,700); Q=np.r_[SPRING,P[:1]]; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; e=P[1]-P[0]; return CubicSpline(L,Q,bc_type=((2,np.zeros(2)),(1,e/np.linalg.norm(e))))(np.linspace(0,L[-1],n))
+_upT=cKDTree(_upper())
 def river(x,z): """distance from the middle of the river that comes down from the eastern pass into the lake"""; return np.where(x>150,np.abs(z-(242-.10*(x-190)-22*np.sin((x-190)*.011))),999.)
 def H(x,z):
     """height of the ground"""
@@ -120,7 +125,7 @@ def _trees():
     Every place a tree may stand has its own random numbers, so moving one house or lane only changes the trees beside it"""
     O={k:[] for k in ('green','lime','blossom','pine','far','farpine','orchard')}; g={}
     def ok(P,hd=1.6,rd=1.4):
-        x,z=P[:,0],P[:,1]; k=(housedist(x,z)>hd)&(roaddist(x,z)>rd)&(lake(x,z)>1.075)&(river(x,z)>34); d=_stT.query(P)[0]; return k&(d>4.6)&(np.hypot(x,z)>54)&~((x>-12)&(x<28.5)&(z>83)&(z<103.5))&~sight(x,z)
+        x,z=P[:,0],P[:,1]; k=(housedist(x,z)>hd)&(roaddist(x,z)>rd)&(lake(x,z)>1.075)&(river(x,z)>34); d=np.minimum(_stT.query(P)[0],_upT.query(P)[0]); return k&(d>4.6)&(np.hypot(x,z)>54)&~((x>-12)&(x<28.5)&(z>83)&(z<103.5))&~sight(x,z)
     def sight(x,z): # nothing stands between the girl's garden and the tree
         o=np.zeros(len(x),bool)
         for a,b in ((43.7,45.8),(47.,41.)): L=math.hypot(a,b); u=(x*a+z*b)/L; o|=(np.abs(x*b-z*a)/L<4.2)&(u>0)&(u<L+2)
@@ -208,9 +213,14 @@ def roadsm(snow=False): return memo(('town_roadmesh',snow),lambda:_roadmesh(snow
 def _lakemesh(sx=40.,sz=20.):
     """the surface of the lake and of the river that runs into it, in squares small enough to meet without a seam"""
     x=np.arange(-240,481,sx); z=np.arange(120,381,sz); X,Z=np.meshgrid(x,z,indexing='ij'); return Mesh(vtx(np.stack([X,0*X,Z],-1).reshape(-1,3),(0,1,0),(1.,.62,.26)),grid_faces(len(x),len(z))[:,::-1].copy())
+def _wideh(x,z):
+    """height of the wide ground mesh, which has a corner only every 8.5 m and so cannot follow the bed of the stream"""
+    def mk(): X=np.linspace(-470,470,112); Z=np.linspace(-400,540,112); return RegularGridInterpolator((X,Z),H(*np.meshgrid(X,Z,indexing='ij'))-.12,bounds_error=False,fill_value=None)
+    return memo('town_wideh',mk)(np.stack(np.broadcast_arrays(x,z),-1))
 def _streammesh():
-    P=_smooth(STREAM,290); d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); s=np.c_[-d[:,1],d[:,0]]; u=np.linspace(-1,1,6); L=lake(P[:,0],P[:,1]); wide=(3.0+3.4*_s(1.16,.99,L))[:,None]; X=P[:,0:1]+s[:,0:1]*u*wide; Z=P[:,1:2]+s[:,1:2]*u*wide
-    yc=H(P[:,0],P[:,1])+.85; yc=np.convolve(np.r_[[yc[0]]*4,yc,[yc[-1]]*4],np.ones(9)/9,'valid'); yc=np.maximum(yc,WATER-1.)   # it slips under the lake
+    U=_upper(150)[:-1]; P=np.r_[U,_smooth(STREAM,290)]; x,z=P.T; L=lake(x,z); up=np.r_[np.ones(len(U)),_s(-138,-152,z[len(U):])]; wide=(3.0+3.4*_s(1.16,.99,L))*np.r_[np.linspace(.36,1,len(U)),np.ones(290)]
+    d=np.gradient(P,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); u=np.linspace(-1,1,6)*wide[:,None]; X=x[:,None]-d[:,1:]*u; Z=z[:,None]+d[:,:1]*u; even=lambda y: np.convolve(np.r_[[y[0]]*4,y,[y[-1]]*4],np.ones(9)/9,'valid')
+    yc=np.maximum(even(H(x,z)+.85),WATER-1.); yc=yc*(1-up)+even(_wideh(X,Z).max(1)+.22)*up     # it slips under the lake; higher up, on the wide ground, it lies level with the meadow
     q=fbm(X*.6,Z*.2,0*X,4)[...,None]; c=(.75+.6*q)*np.ones(3); k=_s(1.13,.975,L)[:,None,None]; c=c*(1-k)+c*np.array([.27,.29,.30])*k
     return Mesh(vtx(np.stack([X,np.repeat(yc[:,None],6,1),Z],-1).reshape(-1,3),(0,1,0),c.reshape(-1,3)),grid_faces(len(P),6)[:,::-1])
 # ------------------------------------------------------------------ places
