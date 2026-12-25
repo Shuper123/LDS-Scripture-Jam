@@ -106,7 +106,7 @@ def _field(c1='#6f6679',c2='#8d8191'):
     m=terrain(_fieldh,-7.4,7.4,-7.4,7.4,190,190,lambda X,Y,Z,N:TN.barrencol(X,Z+14.)); q=m.V[:,:3]; m.F=np.ascontiguousarray(m.F[(np.hypot(q[m.F][:,:,0],q[m.F][:,:,2]).max(1)<7.3)]); return m
 def hilltop(s,t,k=0.,green=False,fld=1.):
     """the top of Tree Hill as it was before the tree: bare ground, the old tower, the valley all round. k: how far it has turned green"""
-    P=TN.place('hill'); tn=mixc((1,1,1),'#a8c08a',.6*k); TN.draw(s,P,t,[(0,1,3)],night=.55*(1-k),lit=.20*(1-k)+.05,barren=not green,arms=False,tree=None,lamplight=0,dock=False,water=True,gmatk=dict(tint=tn) if not green else {}); s.draw(memo('field',_field),I4,gmat(mat(flags=TN.VG.STRATA,namp=.55,nbump=.55,nscale=9.,rim=.12,wrap=.3),tint=tn if not green else '#a8c08a'),static=True)
+    P=TN.place('hill'); tn=mixc((1,1,1),'#a8c08a',.6*k); TN.draw(s,P,t,[(0,1,3)],night=.55*(1-k),lit=.20*(1-k)+.05,barren=not green,arms=False,tree=None,lamplight=0,dock=False,water=True,stream=False,gmatk=dict(tint=tn) if not green else {}); s.draw(memo('field',_field),I4,gmat(mat(flags=TN.VG.STRATA,namp=.55,nbump=.55,nscale=9.,rim=.12,wrap=.3),tint=tn if not green else '#a8c08a'),static=True)
 def drum(r,h,c='#a9a2b4',seed=0,fl=20):
     a=np.linspace(0,TAU,fl*4,endpoint=False); w=1-.045*np.abs(np.sin(a*fl/2))**.6; pr=[(0,0),(r*1.06,0),(r*1.08,.05),(r*1.06,.12),(r,.16),(r,h-.16),(r*1.06,h-.12),(r*1.08,h-.05),(r*1.06,h),(0,h)]; m=lathe(pr,fl*4,cols=[jit(c,rnd(seed),.03)]*10); ang=np.arctan2(m.V[:,2],m.V[:,0]); rr=np.hypot(m.V[:,0],m.V[:,2]); k=np.where((np.abs(rr-r)<.02*r),1-.05*np.abs(np.sin(ang*fl/2))**.5,1); m.V[:,0]*=k; m.V[:,2]*=k; return m
 def _tower():
