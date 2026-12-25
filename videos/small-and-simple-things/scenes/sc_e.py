@@ -172,10 +172,10 @@ def s13(t):
 def traveler2(): return memo('trav2',lambda:Person(skin=1,hair='man',hairc='#3a2418',style='robe',top='#4a6a9a',trim='#35507a',buttons=False,look=TRAVL))
 def father(): return memo('fath',lambda:Person(skin=1,hair='short',hairc='#cfc7bd',beard='#d6cec4',style='robe',top='#b8604a',trim='#e8c08a',buttons=False,girth=1.08,look=dict(lines=1,nose=(.120,.108,.142),brow=1.4,browc='#d8d2c8',eyec='#4a6a4a',blush=.6,beard=.12)))
 LAST2=bar(76)
-@shot(136.42,143.12,8)
+@shot(136.42,143.12,lambda t:24 if 138.66<t<139.40 else 8)   # more while the son leaps ashore: his arms fly, and so do their shadows on his robe
 def s14(t):
     bx=lerp(-7.25,-1.75,eout(lin(136.2,139.45,t),2.0)); off=max(0.,t-138.80); rk=math.exp(-1.6*off)*sm(0,.10,off); bob=.03*math.sin(t*2.1)-.045*rk*math.cos(off*7.5); fo=sm(141.80,142.75,t); a=t-LAST2; k2=eio(lin(140.2,142.9,t)); trk=eio(lin(136.4,139.6,t))
-    cam=Cam((lerp(-5.35,.75,trk)-1.9*k2,lerp(1.05,1.38,trk)+1.5*k2,lerp(5.43,5.10,trk)+3.4*k2),(lerp(-3.05,.62,trk)+.2*k2,lerp(1.15,1.24,trk)+.10*k2,lerp(-.27,.50,trk)),lerp(44,39,trk),focus=4.6+3.6*k2,ap=.035); P_=TN.place('landing'); d_=1-fo; sd=P_.dir((.80,.11,-.60)); e=TN.morn_env(P_,keydir=P_.dir((.10,.52,.60)),keycol=tuple(np.array([1.62,1.08,.76])*d_),soft=.16,shc=(0,.8,0),shr=9.,fogd=.0015,sund=sd,skygain=d_,hasrefl=1,refl=.5,wamp=.040,wscale=.7,wrefl=1.1,wdeep=(.02,.035,.06),wshal=(.04,.07,.11),rimcol=tuple(np.array([1.3,.78,.5])*(1-fo*.95)))
+    cam=Cam((lerp(-5.35,.75,trk)-1.9*k2,lerp(1.05,1.38,trk)+1.5*k2,lerp(5.43,5.10,trk)+3.4*k2),(lerp(-3.05,.62,trk)+.2*k2,lerp(1.15,1.24,trk)+.10*k2,lerp(-.27,.50,trk)),lerp(44,39,trk),focus=4.6+3.6*k2,ap=.035); P_=TN.place('landing'); d_=1-fo; sd=P_.dir((.80,.11,-.60)); e=TN.morn_env(P_,keydir=P_.dir((.10,.52,.60)),keycol=tuple(np.array([1.62,1.08,.76])*d_),soft=.16,fillcol=tuple(np.array([.18,.14,.125])*d_),filldir=(0,.15,1),shc=(0,.8,0),shr=9.,fogd=.0015,sund=sd,skygain=d_,hasrefl=1,refl=.5,wamp=.040,wscale=.7,wrefl=1.1,wdeep=(.02,.035,.06),wshal=(.04,.07,.11),rimcol=tuple(np.array([1.3,.78,.5])*(1-fo*.95)))
     for k_ in ('sky','gnd','fogcol','fogsun','suncol'): setattr(e,k_,tuple(np.array(getattr(e,k_))*(1-fo*.97)))
     s=Shot(cam,e,exposure=.86*(1+.05*hitd(t,LAST2,.4)),bloom=.40,vig=.45,contrast=1.06); TN.draw(s,P_,t,[(-3,1.2,5.4),(.8,1.4,5.1),(-1,2.8,8.5)],night=.12*d_,lit=.10*d_+1e-4,lk=.0,hi=30.,mid=80.)
     # his boat glides in along the landing, and rocks when he leaps out of it
