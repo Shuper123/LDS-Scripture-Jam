@@ -148,6 +148,7 @@ def hero(li,size=2.,depth=.5,c='#ffd690',side='#a8582a',em=.25,ups=True,key=None
 # ------------------------------------------------------------------ shots
 SHOTS=[]
 def shot(t0,t1,sub=8,shutter=.5):
+    """a scene from t0 to t1. sub: how many moments blend into one frame, a number or a function of t (thin bright things that fly past need more, or they show as a row of lines)"""
     def d(f): SHOTS.append((t0,t1,f,sub,shutter)); return f
     return d
 def load(mods):
@@ -169,7 +170,7 @@ def frame(R,t,sub=None,lyr=True,rate=1.):
 def _frame(R,t,sub=None,lyr=True,rate=1.):
     FT[0]=t; s=find(t)
     if s is None: return np.zeros((R.H,R.W,3),np.uint8)
-    t0,t1,f,n,sh=s; LY.begin(); b=lambda ts,first: f(min(ts,t1-1e-4))
+    t0,t1,f,n,sh=s; n=n(t) if callable(n) else n; LY.begin(); b=lambda ts,first: f(min(ts,t1-1e-4))
     sh0=f(min(t+.001,t1-1e-4)); 
     if lyr and getattr(sh0,'ly',None): sh0.ly(LY,t)
     ov=LY.done()

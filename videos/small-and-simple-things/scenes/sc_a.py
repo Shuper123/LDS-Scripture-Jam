@@ -183,7 +183,7 @@ def _soil():
 def _rn(m):
     from world import _renorm
     _renorm(m); m.V[:,3:6]*=np.sign(m.V[:,5:6]+1e-9)
-@shot(19.30,21.16)
+@shot(19.30,21.16,lambda t:8 if t<20.84 else 20 if t<20.94 else 40)
 def s3a(t):
     u=t-19.30; B=[19.59,20.05,20.51,20.97]; g=.03+sum(.235*eio(lin(b-.14,b+.34,t)) for b in B); pu=.5*max([hitd(t,b,.40) for b in B]+[0]); up=ein(lin(20.86,21.16,t),2.2)
     cam=Cam((0,-.25+.04*u+.85*up,3.0+1.5*eio(lin(19.4,20.95,t))-1.5*up),(0,-.28+.06*u+.95*up,0),40,focus=3.4,ap=.02); e=Env(skyA=sky('dark',lambda d:0*d+.004),keydir=nrm((-.3,.8,.6)),keycol=(.30,.26,.34),sky=(.10,.08,.13),gnd=(.05,.03,.05),rimcol=(.5,.3,.2),shc=(0,-.5,0),shr=3.2,fogd=0)

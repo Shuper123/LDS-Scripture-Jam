@@ -4,7 +4,7 @@ Read `README.md` for the layout and commands, and the README in the video's fold
 
 ## How the film works
 
-- The film is a pure function of song time. `@shot(t0,t1)` registers a scene function; it gets `t` in song seconds and returns a `Shot` (camera, light, things drawn). Never keep state between frames: motion blur calls each scene 8 times per frame, pieces render in any order, and two processes run at once.
+- The film is a pure function of song time. `@shot(t0,t1)` registers a scene function; it gets `t` in song seconds and returns a `Shot` (camera, light, things drawn). Never keep state between frames: motion blur calls each scene 8 times per frame (a third number in `@shot`, or a function of `t`, changes that: thin bright things that fly past need up to 40, or they show as rows of lines), pieces render in any order, and two processes run at once.
 - Build expensive meshes inside `memo(key, fn)`.
 - Helpers to know: `sm` `lin` `eout` `eio` (easing), `pulse` `beat_t` `bar` `ev` (the song), `T RX RY RZ S` and `xfp` (transforms), `cast(name)` and `Person.draw(shot, M, pose)`, `hug`, `Walk`, `walkp`, `orb`, `dust`, `LY.line` (lyrics).
 - A pose is a dict: `lean twist hip head face wL wR` (hand targets in world space) `fL fR` (feet) `avoid` (solids to keep arms out of). **Read `engine/PEOPLE.md` before you move anyone**: all pose keys, arms, steps, hands on things, hugs and clothes.
