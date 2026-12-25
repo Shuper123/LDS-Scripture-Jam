@@ -342,20 +342,41 @@ def draw(s,P,t,track,night=0.,lit=None,snow=False,arms=True,tree='green',grow=1.
     if tree and ruin: put_ruin(s,P)
 WATER_=16
 # ------------------------------------------------------------------ skies and light: the sun rises over the eastern pass and sets in the west
+def _heap(u,v,B,w,wob):
+    """a heap of balls B (x,y,z,radius) melted together, seen from the front at the points u,v -> how far outside it the line of sight passes, the way the surface faces, and how open the spot is (0: deep in a fold).
+    w: size of the heap; wob: how far the surface bulges at each point"""
+    k,pad,h=.030*w,.19*w,.15*w; n=len(u); out=np.full(n,w,f4); N=np.tile(np.array([0,0,1],f4),(n,1)); opn=np.ones(n,f4)
+    def field(p,b,wb):
+        D=p[:,None]-b[None,:,:3]; l=np.sqrt((D*D).sum(-1))+1e-9; e=(b[None,:,3]-l)/k; m=e.max(1,keepdims=True); q=np.exp(e-m); t=q.sum(1); return -k*(np.log(t)+m[:,0])-wb,D,q/t[:,None]/l
+    tile=np.floor(u/(.2*w)).astype(int)*4096+np.floor(v/(.2*w)).astype(int); o=np.argsort(tile,kind='stable')
+    for j in np.split(o,np.where(np.diff(tile[o]))[0]+1):                       # small squares of the sky, each with only the balls near it
+        x,y=u[j],v[j]; b=B[np.hypot(B[:,0]-x.mean(),B[:,1]-y.mean())<B[:,3]+pad+2*h]
+        if not len(b): continue
+        q=(b[:,3]+pad)**2-(x[:,None]-b[:,0])**2-(y[:,None]-b[:,1])**2; z=np.where(q>0,b[:,2]+np.sqrt(np.maximum(q,0)),-9*w).max(1); i=np.where(z>-8*w)[0]
+        if not len(i): continue
+        j=j[i]; p=np.c_[x[i],y[i],z[i]].astype(f4); wb=wob[j]; near=np.full(len(j),w,f4); a=np.arange(len(j))
+        for _ in range(16):
+            l=field(p[a],b,wb[a])[0]; near[a]=np.minimum(near[a],l); p[a,2]-=np.maximum(l,.004*w); a=a[(l>.004*w)&(p[a,2]>-.9*w)]
+            if not len(a): break
+        _,D,q=field(p,b,wb); g=(q[...,None]*D).sum(1); g/=np.linalg.norm(g,axis=1,keepdims=True)+1e-9; out[j]=near; N[j]=g; opn[j]=np.clip(field(p+g*h,b,wb)[0]/h,0,1)
+    return out,N,opn
 def cumulus(d,seed=1,n=20,lo=.05,hi=.55,size=1.,sun=(.45,.60,.62),lit=(1.22,1.16,1.06),shade=(.50,.62,.86),glow=(0,0,0),bias=1.7,avoid=None):
-    """cotton clouds painted on the sky, each one a heap of soft balls lit by the sun -> (colour, cover) for the map directions d"""
-    r=rnd(seed); sn=nrm(sun); C=np.zeros((len(d),3)); A=np.zeros(len(d)); ix=np.where(d[:,1]>-.03)[0]; D=d[ix]; kt=cKDTree(D); Z=np.full(len(D),-1.); c_=np.zeros((len(D),3)); a_=np.zeros(len(D)); n1=fbm(D[:,0]*9,D[:,1]*9,D[:,2]*9,4)-.5; n2=fbm(D[:,0]*31+5,D[:,1]*31,D[:,2]*31,3)-.5; el_=np.arcsin(np.clip(D[:,1],-1,1)); els=np.sort(lo+(hi-lo)*r.rand(n)**bias)
-    for i,e0 in enumerate(els):
+    """soft heaped clouds painted on the sky, lit by the sun: big balls, lumps on them and smaller lumps on those, all melted together -> (colour, cover) for the map directions d"""
+    r=rnd(seed); sn=nrm(sun); lit,shade,glow=(np.array(q,float) for q in (lit,shade,glow)); C=np.zeros((len(d),3)); A=np.zeros(len(d)); ix=np.where(d[:,1]>-.03)[0]; D=d[ix]; kt=cKDTree(D); c_=np.zeros((len(D),3)); a_=np.zeros(len(D)); el=np.arcsin(np.clip(D[:,1],-1,1))
+    for i,e0 in enumerate(np.sort(lo+(hi-lo)*r.rand(n)**bias)):                    # from low (far away) to high
         az=r.uniform(0,TAU); w=size*r.uniform(.11,.25)*(1.1-.55*e0/hi)
         if avoid is not None and abs((az-avoid[0]+math.pi)%TAU-math.pi)<avoid[1]+w: continue
-        for _ in range(r.randint(11,19)):
-            x=r.uniform(-1,1); rad=w*(.20+.34*(1-x*x))*r.uniform(.75,1.2); ey=e0+rad*.42+(1-x*x)*w*.34*r.rand(); ax=az+x*w*1.45/math.cos(e0); c=np.array([math.cos(ey)*math.sin(ax),math.sin(ey),math.cos(ey)*math.cos(ax)]); q=np.array(kt.query_ball_point(c,rad*1.25),int)
-            if not len(q): continue
-            X=np.array([math.cos(ax),0,-math.sin(ax)]); Y=np.cross(c,X); v=D[q]-c; u,t_=v@X/rad,v@Y/rad; rr=np.hypot(u,t_)*(1+.55*n1[q]+.34*n2[q]); h=np.sqrt(np.clip(1-rr*rr,0,1)); zz=i*9.+h*rad*20+.01; k=(h>0)&(zz>Z[q]); q=q[k]
-            if not len(q): continue
-            u,t_,h=u[k]+n1[q]*.9,t_[k]+n2[q]*.8,h[k]; N=X*u[:,None]+Y*t_[:,None]-c*h[:,None]; L=np.clip((N@sn)*.55+.42,0,1)[:,None]; L=L*L*(3-2*L); b=np.clip((el_[q]-e0+.02*n1[q])/(.30*w),0,1); back=max(float(c@sn),0)**6
-            Z[q]=zz[k]; c_[q]=(np.array(shade)*(1-L)+np.array(lit)*L)*(.70+.30*b)[:,None]+np.array(glow)*(back*(1-h)**1.5)[:,None]; a_[q]=np.maximum(a_[q],np.clip(h*2.6,0,1)*np.clip(b*3.,0,1))
-    C[ix]=c_; A[ix]=a_*np.clip((D[:,1]+.01)/.04,0,1); return C,A[:,None]
+        c0=np.array([math.cos(e0)*math.sin(az),math.sin(e0),math.cos(e0)*math.cos(az)]); X=np.array([math.cos(az),0,-math.sin(az)]); Y=np.cross(c0,X); Y*=np.sign(Y[1]); q=rnd(seed*131+i); B=[]
+        for _ in range(r.randint(11,19)): x=r.uniform(-1,1); m=1-x*x; R=w*(.20+.34*m)*r.uniform(.75,1.2); B.append((x*w*1.45,R*.42+m*w*.34*r.rand(),q.uniform(-.3,.3)*w*(.4+.6*m),R))
+        for few,s0,s1 in ((44,.30,.52),(90,.22,.44)):
+            for b in np.array(B)[q.randint(0,len(B),few)]: g=q.normal(0,1,3); g[1]=g[1]*.8+.35; g[2]=abs(g[2])+.1; B.append((*(b[:3]+nrm(g)*b[3]*.84),b[3]*q.uniform(s0,s1)))
+        B=np.array(B,f4); j=np.array(kt.query_ball_point(c0,(np.abs(B[:,0])+B[:,3]).max()*1.12),int)
+        if not len(j): continue
+        z=D[j]@c0; u=(D[j]@X/z).astype(f4); v=(D[j]@Y/z).astype(f4); f=fbm(u/w*2.6+7*i,v/w*2.6,0*u,4)-.5; out,N,opn=_heap(u,v,B,w,(f*.16*w+(fbm(u/w*9,v/w*9+3*i,0*u,3)-.5)*.035*w).astype(f4))
+        b=np.clip((el[j]-e0+.02*f)/(.30*w),0,1); a=np.clip(.5-out/(.03*w),0,1); a=a*a*(3-2*a)*np.clip(b*3,0,1); k=a>0; j,a,N,opn,b=j[k],a[k][:,None],N[k],opn[k][:,None],b[k][:,None]
+        L=np.clip((X*N[:,:1]+Y*N[:,1:2]-c0*N[:,2:])@sn*.55+.42,0,1)[:,None]; L=L*L*(3-2*L)*(.74+.26*opn); c=(shade*(1-L)+lit*L)*(.70+.30*b)*(.88+.12*opn)+glow*max(float(c0@sn),0)**6*(1-np.clip(N[:,2:],0,1))**1.5
+        c_[j]=c_[j]*(1-a)+c*a; a_[j]+=a[:,0]*(1-a_[j])
+    C[ix]=c_/np.maximum(a_,1e-6)[:,None]; A[ix]=a_*np.clip((D[:,1]+.01)/.04,0,1); return C,A[:,None]
 def _sky(name,P,fn,N=1100): W=P.W[:3,:3].T; return sky(f'{name}{P.yaw:.3f}',lambda d:fn(np.asarray(d)@W),N)
 def over(c,ca): return c*(1-ca[1])+ca[0]*ca[1]
 DAY,MORN,EVE,MOON=(.45,.60,.62),(.93,.30,.22),(-.80,.34,.50),(-.40,.75,.45)      # where the light comes from, in map directions
