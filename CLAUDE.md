@@ -44,6 +44,7 @@ Times are seconds of the film. They take a minute or two each; four can run at o
 | crowds that pass through something (lanterns, flowers, floating lights: `clash.py` skips what is drawn more than 60 times) | `checks/swarm.py T0 T1` |
 | stick-straight or folded arms, hands that fall short | `checks/arms.py T0 T1` |
 | anything that jumps in one frame, or pops up | `checks/popscan.py T0 T1` |
+| lights, sparks, stars or grass that switch on or off in one frame (`popscan.py` only follows people and single props) | `checks/sparks.py T0 T1` |
 | elbows, hands and knees that twitch | `checks/jit.py a.pkl s8:72.5-76`, then `checks/jitsum.py 2 20 a.pkl` |
 | feet off the ground | `checks/feet.py T0 T1` |
 | shoes hidden by a kerb or sunk into the road | `checks/shoes.py T0 T1` |
@@ -66,7 +67,9 @@ To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/
 - **People who float over a seat or sink into it:** `sit` and `kneel`, with `seat` and `floor` in the pose so the clothes lie on it.
 - **Drifting petals and sparks:** keep them off faces (`Shot.faces`) and round people (`petals(away=...)`).
 - **Flicker:** strobing lightning, beat flashes that jump in one frame, and lights that swell at the lens. Use `swell` and `pulse`, which rise over three frames, and fade anything near the lens with `nearfade`.
+- **Things that switch off:** a light, a trail of sparks, mirrored stars or a field of grass behind an `if` on time or distance is gone in one frame, and the eye sees a blink. Let it fade, shrink or melt into the next thing over four to six frames first, and only then leave it out.
 - **Snaps:** blend poses with `mixp` when someone goes from standing to walking, and let things grow over three frames or more.
+- **Small bright lights far out of focus** (`Cam(ap=...)`) swell into white discs. On faces in the background the lights in the eyes make the eyes white: give those people `glint=0, shine=.12` in the pose. In a fast slide, bright mesh points draw squiggles through the lens blur, so close the aperture while the camera slides.
 - **Rings of light seen from the side** turn into a bar across the picture. Start them when the camera looks down on them.
 - **Light from below** leaves dark smudges round a nose. Add a soft `fillcol` from the camera.
 - **Hard shadows** of a head on a door, a wall or snow look like holes, stains or stones. Use `soft=.16` to `.2` in the light, a little `fillcol`, and 10 or more moments. Where the shadow falls far from what casts it, add `smooth=True`, or its steps stand apart like a fan.

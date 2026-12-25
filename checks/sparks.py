@@ -3,7 +3,10 @@
   python3 checks/sparks.py T0 T1 [HOW_MANY]      for instance: 143 156
 
 Looks at every frame. A line names the scene, the first frame after the change (film and video seconds), what changed, how many of them
-(HOW_MANY or more, 4 unless you say otherwise; or one that is large), the largest one in pixels and where in the picture it is."""
+(HOW_MANY or more, 4 unless you say otherwise; or one that is large), the largest one in pixels and where in the picture it is.
+
+It also names a few things that are fine: rings of light that start on the beat, lamps that light up one after another, far houses and people that
+change to a simpler model in a fast flight, sparks that start inside the glow of a light. Look at the frame before and after each hit."""
 import difflib; from _start import *
 from scipy.spatial import cKDTree
 T0,T1=float(ARG[1]),float(ARG[2]); MANY=int(ARG[3]) if len(ARG)>3 else 4; REC=[]; _od=lumen.Shot.draw
