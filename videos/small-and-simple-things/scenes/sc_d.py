@@ -221,7 +221,7 @@ def _bkopen():
     return bookm()
 # ================================================================ how much we can remember: the pop-up book (94.2 - 101.35)
 BOOK=T(.42,.533,-1.56)@S(.5)         # the big book on her window seat, below the window that looks at Tree Hill
-@shot(94.20,101.38,lambda t:24 if t>99.6 else 8)   # more on the dive into the book
+@shot(94.20,101.38,lambda t:40 if t>99.84 else 24 if t>99.6 else 8)   # more on the dive into the book, or the bright paper edges show as rows of lines
 def s10(t):
     k=eio(lin(94.5,97.4,t)); z2=eio(lin(99.2,101.38,t)); B=BOOK; mix=lambda a,b,q: np.asarray(a,float)*(1-q)+np.asarray(b,float)*q
     eye=mix(mix((-.02,1.14,.74),(.12,.86,.20),k),xfp(B,(.44,.28,.70)),z2); tg=mix(mix((.10,.93,-1.70),(.14,.972,-1.70),k),xfp(B,(.45,.20,-.04)),z2); cam=Cam(eye,tg,lerp(lerp(42,43,k),36,z2),focus=float(np.linalg.norm(eye-xfp(B,(lerp(0,.44,z2),.25,lerp(-.05,-.04,z2))))),ap=lerp(lerp(.014,.010,k),.009,z2))
