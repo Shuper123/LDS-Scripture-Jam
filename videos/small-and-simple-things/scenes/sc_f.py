@@ -241,10 +241,10 @@ def _strings():
     m=merge([cyl(.036,.030,3.80,8,'#d8c4a4'),sphere(.055,10,7,'#e8c08a').xf(T(0,3.82,0)),tube([(.034*math.cos(a),.20+a*.105,.034*math.sin(a)) for a in np.linspace(0,33.5,170)],.013,5,'#c8503f')]); return np.array(LN),np.concatenate(C),Q,m
 SEAT=-3.31
 WELCOME=dict(oldman='mug',dad='clap',gran='heart',boy='cheer',man='wave',girl='clap',father='heart',mom='clap',scribe='mug',teen='wave',pio='clap',wise='mug',wise2='clap',kid2='cheer')   # how each of them greets him
-@shot(179.38,186.50,8)
+@shot(179.38,186.50,lambda t:11 if t<180.2 else 8)
 def s19(t):
     k2=eio(lin(183.1,186.5,t)); k1=eio(lin(179.3,182.6,t)); eye=np.array([lerp(3.05,2.35,k1)+1.1*k2,lerp(1.28,1.45,k1)+2.13*k2,lerp(3.2,-1.3,k1)+5.2*k2]); tg=np.array([lerp(-.4,-.75,k1)+.45*k2,lerp(.78,.95,k1)+1.85*k2,lerp(-1.6,-3.1,k1)-5.5*k2]); dk=sm(185.5,186.45,t); cam=Cam(eye,tg,40,focus=float(np.linalg.norm(eye-np.array([-1.,1.0,-3.0])))+2.5*k2,ap=.04*(1-.6*k2))
-    P_=FEAST(); L0,CO,PQ,pm=memo('strings',_strings); e=TN.night_env(P_,keydir=P_.dir((.50,.72,.42)),keycol=(.34,.38,.72),sky=(.060,.066,.150),gnd=(.075,.05,.045),rimcol=(.42,.32,.40),shc=(0,.8,-3),shr=7.5,fogd=.0016,fogcol=(.085,.080,.17)); s=Shot(cam,e,exposure=1.0*(1-.985*dk),bloom=.38,vig=.46,contrast=1.07)
+    P_=FEAST(); L0,CO,PQ,pm=memo('strings',_strings); e=TN.night_env(P_,keydir=P_.dir((.50,.72,.42)),keycol=(.34,.38,.72),sky=(.060,.066,.150),gnd=(.075,.05,.045),rimcol=(.42,.32,.40),shc=(0,.8,-3),shr=7.5,fogd=.0016,fogcol=(.085,.080,.17),soft=lerp(.16,.035,sm(179.98,180.2,t))); s=Shot(cam,e,exposure=1.0*(1-.985*dk),bloom=.38,vig=.46,contrast=1.07)
     TN.draw(s,P_,t,[(3,1.5,3),(2.4,1.6,-1.3),(3.4,3.6,3.9)],night=1.,lit=.22,tree='gold',lk=1.25,em=.07,hi=36.,mid=95.,lamplight=0); TN.treelight(s,P_,t,1.1); s.draw(memo('ltab',lambda:onfloor(_table())),I4,gmat(CL,namp=.3,nscale=7,nbump=.08,spec=.12),static=True); s.draw(memo('lfood',lambda:onfloor(_food())),I4,POL,static=True); s.draw(pm,insts(np.array([(x,fz(z),z) for x,z in PQ]),1.,0.,1.),CL,static=True)
     on=.93+.04*pulse(t,.4,2); dl=np.linalg.norm(L0-cam.eye,axis=1); nf=np.clip((dl-1.2)/1.2,0,1); s.draw(memo('lant',lantern),insts(L0,.95*np.maximum(nf,1e-3),L0[:,2],1.),mat(em=.40*on+.01,flags=NOSH,trans=.4)); s.parts.append(parts(L0,np.outer(on*nf,(1.7,.92,.32)),.30)); s.lines.append(np.c_[CO,np.tile([.16,.12,.10,.16,.12,.10,.008,.6],(len(CO),1))][np.minimum(((CO[:,:3]-cam.eye)@nrm(tg-eye)),((CO[:,3:6]-cam.eye)@nrm(tg-eye)))>1.0].astype(f4))
     for zc in np.arange(2,-34,-3.2): 
