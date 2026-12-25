@@ -45,6 +45,8 @@ Times are seconds of the film. They take a minute or two each; four can run at o
 | anything that jumps in one frame, or pops up | `checks/popscan.py T0 T1` |
 | elbows, hands and knees that twitch | `checks/jit.py a.pkl s8:72.5-76`, then `checks/jitsum.py 2 20 a.pkl` |
 | feet off the ground | `checks/feet.py T0 T1` |
+| shoes hidden by a kerb or sunk into the road | `checks/shoes.py T0 T1` |
+| fast camera moves that show combs instead of a blur | `checks/blur.py`, then more moments: the third number of `@shot` |
 | hands or lyrics in front of a face | `checks/facecover.py .1 T0 T1`, `checks/lyricface.py .1 T0 T1` |
 | lyrics that cross each other or go too fast | `checks/lyrfix.py`, `checks/wordtime.py` |
 | things that depend on what was drawn before | `checks/pure.py T0 T1` |
