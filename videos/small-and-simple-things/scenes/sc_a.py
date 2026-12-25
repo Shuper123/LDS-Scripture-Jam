@@ -90,7 +90,7 @@ def _clouds():
     for p in q: # no cloud between the falling camera and the hill
         u=C_[60:]; w=np.array([0,0,-14.])-u; L=np.linalg.norm(w,axis=1); f=np.clip(((p[:3]-u)*w).sum(1)/L**2,0,1); k.append(np.min(np.linalg.norm(u+w*f[:,None]-p[:3],axis=1))>p[3]*1.2+7)
     return q[np.array(k)]
-@shot(T0B,T1B,12)
+@shot(T0B,T1B,lambda t:20 if t<9.3 else 12)
 def s1b(t):
     P=TN.place('hill'); u=(t-T0B)/(T1B-T0B); v=1-u; p=fallp(v); d=lerp(3.6,2.5,u); eye=p+np.array([.9*v+.2,1.25+1.1*v,d]); tg=p*(1-.30*v)+np.array([0,-.35-2.2*v**.7,-.8-9*v]); cam=Cam(eye+shake(t,.03*v),tg,lerp(60,44,eio(u)),roll=.13*v*math.sin(u*5),focus=d,ap=0.)
     e=TN.nice(Env(keydir=nrm((-.45,.75,.35)),keycol=(.36,.44,.90),sky=(.075,.095,.215),gnd=(.03,.03,.055),rimcol=(.16,.22,.45),shc=(p[0]*.5,-8,p[2]*.5-10),shr=lerp(120,46,u),shn=4096,aor=70,skyA=night_sky(),fogd=.0014,fogcol=(.060,.080,.19),fogsun=(.10,.13,.25),aon=1024,wdeep=(.006,.014,.045),wshal=(.012,.028,.07)),lerp(1.6,.8,u))
