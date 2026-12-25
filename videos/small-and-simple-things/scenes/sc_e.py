@@ -19,7 +19,10 @@ def seamesh(t,A,cx,cz,deep,crest,n=170,R=46.,foam=.8,B=None):
     if B is not None: # the water parts around the hull, so none of it ever shows inside the boat
         I=np.flatnonzero((np.abs(x-B[0,3])<1.75)&(np.abs(z-B[2,3])<1.75)); Bi=np.linalg.inv(B); P=np.c_[x[I],h[I],z[I]]@Bi[:3,:3].T+Bi[:3,3]; q=np.abs(P[:,0])/1.47; w=.585*np.clip(1-q**2.6,0,1)**.62; a=np.abs(P[:,2])/np.maximum(w,1e-6); ok=(q<1)&(a<1); y0=-.22+.30*q**3; y1=.22+.26*q**2.2; yh=y0+(y1-y0)*np.clip(a,0,1)**3.056-.035; k=ok&(P[:,1]>yh); P[k,1]=yh[k]; W_=P[k]@B[:3,:3].T+B[:3,3]; j=I[k]; V[j,0]=W_[:,0]; V[j,1]=W_[:,1]; V[j,2]=W_[:,2]
     N=np.stack([-dx*fade,np.ones_like(x),-dz*fade],1); V[:,3:6]=N/np.linalg.norm(N,axis=1,keepdims=True); k=np.clip(h/(1.1*max(A,.25))*.5+.42,0,1)[:,None]; f=(np.clip((h/(max(A,.2)*1.0)-.62)*2.6,0,1)*fbm(x*1.7,z*1.7,0*x+t*.2,3)*foam*min(1,A*1.4))[:,None]; V[:,6:9]=deep*(1-k)+crest*k; V[:,9]=np.clip(f[:,0]*1.25,0,.95); m.update(); return m
-SEAM=mat(flags=SEA,em=1.)
+SEAM=mat(flags=SEA|NOSH,em=1.)
+def _farsea(i=45.,o=450.):
+    """the calm sea beyond the waves, open in the middle, so it never shows through a trough"""
+    P=[(-o,-o,o,-i),(-o,i,o,o),(-o,-i,-i,i),(i,-i,o,i)]; return Mesh(vtx([(x,0,z) for a,b,c,d in P for x,z in ((a,b),(c,b),(c,d),(a,d))],(0,1,0)),[(k+a,k+b,k+c) for k in range(0,16,4) for a,b,c in ((0,2,1),(0,3,2))])
 HULLS=('#2f7f8a','#c8503f','#3f6f94','#d89a3a','#4f7f58','#7a5a94')
 def put_boat(s,M,k=0,up=0.):
     """a rowing boat on the water, bow towards +x, with a hook for the lantern at (-1, 1.2+up)"""
@@ -43,7 +46,7 @@ def s11a(t):
     eye=np.array([bxp+lerp(.4,-1.7,turn)+.2*cr,lerp(1.5,1.75,turn)+.8*cr,lerp(5.2,4.7,turn)+1.6*cr])+shake(t,.030*st); tg=np.array([bxp+lerp(-.25,.95,turn)+1.4*cr,lerp(.72,.85,turn)+.45*cr,-.2*(1-turn)-1.6*turn-1.2*cr]); eye[1]=max(eye[1],float(seah(np.array(eye[0]),np.array(eye[2]),t,A)[0])+.55); cam=Cam(eye,tg,40,roll=.05*math.sin(t*1.3)*A*st,focus=float(np.linalg.norm(eye-[bxp,.6,0])),ap=.03)
     f3=lambda a,b,k: tuple(np.array(a)*(1-k)+np.array(b)*k); e=Env(keydir=nrm((lerp(.9,.62,dn),lerp(.35,.32,dn),lerp(-.35,-.70,dn))),keycol=f3(np.array([.16,.22,.42])*(1+9*fl)*(1-.85*dk)+.006,(2.9,1.65,.85),dn),sky=f3(np.array([.060,.085,.16])*(1+3.5*fl)*(1-.75*dk),(.22,.22,.36),dn),gnd=f3(np.array([.012,.02,.04])*(1-.6*dk),(.10,.08,.09),dn),rimcol=f3(np.array([.2,.3,.6])*(1-.6*dk),(1.,.6,.4),dn),shc=(bxp,.4,0),shr=4.5,shn=1024,fogd=lerp(.016,.0019,sm(.2,1.,dn)),fogcol=f3(np.array([.045,.065,.12])*(1-.75*dk),(.36,.24,.28),dn),fogsun=f3(np.array([.05,.07,.13])*(1-.75*dk),(1.0,.56,.30),dn),sund=SUNR,skyA=stormsky(),skyB=dawnsea(),skymix=dn,skygain=lerp((1+2.5*fl)*(1-.75*dk),1.,dn),suncol=(3.,1.7,.8),sunhalo=.55*dn,sunhp=70.,sunsize=.0011*dn,wamp=.16*(.35+.65*A),wscale=1.5,wspeed=1.3); TN.nice(e,.7)
     q_=cam.px(cam.eye+SUNR*100,1,1); s=Shot(cam,e,exposure=lerp(1.12,.86,dn),bloom=.5,vig=.5,rays=.32*dn,rx=float(q_[0])/16*9+.5*(1-9/16),ry=float(q_[1]),rthr=.9); deep=hexc('#08182a')*(1-dn)+hexc('#1a4a6a')*dn; crest=hexc('#24506c')*(1-dn)+hexc('#3f8a9a')*dn; s.draw(seamesh(t,A,bxp,0.,deep,crest,B=B),I4,SEAM)
-    s.draw(memo('farsea',lambda:rbox(900,.1,900,.01)),T(0,-.40,0),gmat(SEAM,tint=deep*1.2)); put_boat(s,B,0,.46)
+    s.draw(memo('farsea',_farsea),T(bxp,-.35,0),gmat(SEAM,tint=deep*1.2)); put_boat(s,B,0,.46)
     # he crouches in the boat and holds his cloak shut, lifts his head when he sees the light, then gets up and throws his arms wide
     P=traveler(); up=sm(107.6,108.5,t); hd=sm(104.95,105.6,t); Mt=B@T(.05,.03,0)@RY(math.pi/2)@S(.86); v=lambda *q: xfd(Mt,q); o1,o2=sm(107.75,108.25,t),sm(108.0,108.7,t); h=lambda a,b,c: tuple((np.array(a)*(1-o1)+np.array(b)*o1)*(1-o2)+np.array(c)*o2); wv=.03*math.sin(t*5)
     kn=dict(IDLE,**kneel(P,.9)); kn.update(lean=.34-.26*hd+.03*math.sin(t*1.7)*A,sway=.05*math.sin(t*1.3)*A,head=(lerp(.30,-.18,hd),-.5*hd*(1-turn),0)); p=mixp(kn,dict(IDLE,lean=-.04,head=(-.20,0,0)),up); fist=o1<.5
