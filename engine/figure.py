@@ -104,8 +104,8 @@ class Hair:
 def _d(x,y,z): return np.array([x,y,z],float)
 def plait(H,p0,p1,A=.082,B=.050,r=.088,turns=2.6,n=46,tie='#e2543e',tuft=.30):
     """a real three-strand braid from p0 to p1, a ribbon, and a tuft"""
-    p0,p1=np.asarray(p0,float),np.asarray(p1,float); u=np.linspace(0,1,n); c=p0+(p1-p0)*u[:,None]; c[:,0]+=np.sign(p0[0])*.05*np.sin(u*math.pi); k=1-.30*u
-    for j in range(3): a=TAU*(turns*u+j/3); P=c+np.c_[A*k*np.sin(a),np.zeros(n),B*k*np.sin(2*a)]; H.add(P,r*k*1.06,r*k*.86,(0,0,1),9,1.0+.06*j,1.12)
+    p0,p1=np.asarray(p0,float),np.asarray(p1,float); u=np.linspace(-.11,1,n+5); q=np.clip(-u/.11,0,1)[:,None]; c=p0+(p1-p0)*u[:,None]-p0/np.linalg.norm(p0)*.17*q**1.4; c[:,0]+=np.sign(p0[0])*.05*np.sin(np.maximum(u,0)*math.pi); q=q[:,0]; k=1-.30*np.maximum(u,0)   # the strands start together inside the hair, so no end of one sticks out
+    for j in range(3): a=TAU*(turns*u+j/3); P=c+np.c_[A*k*(1-q)*np.sin(a),0*u,B*k*(1-q)*np.sin(2*a)]; H.add(P,r*k*1.06*(1-.45*q),r*k*.86*(1-.45*q),(0,0,1),9,1.0+.06*j,1.12)
     d=(p1-p0)/np.linalg.norm(p1-p0); H.P.append(lathe([(.070,-.030),(.092,-.018),(.094,.018),(.070,.030)],16,tie).xf(T(p1)@RZ(-math.copysign(.10,p0[0])))); 
     for s_ in (-1,1): H.P.append(lock(bez([(0,0,0),(s_*.085,.055,.02),(s_*.150,.030,.03),(s_*.100,-.030,.03),(0,0,.01)],12),.030,.012,(0,0,1),6,tie).xf(T(p1+np.array([0,0,.080])))); H.P.append(lock(bez([(0,0,0),(s_*.05,-.07,.02),(s_*.075,-.15,.02)],6),np.linspace(.018,.034,6),.010,(0,0,1),6,col(tie)*.86).xf(T(p1+np.array([0,0,.082]))))
     for i in range(6): a=i/6*TAU; o=np.array([math.cos(a)*.034,0,math.sin(a)*.030]); q=p1+o; H.add(bez([q,q+d*tuft*.45+o*1.3,q+d*tuft*H.r.uniform(.8,1.05)+o*.2],8),np.array([.040,.056,.062,.060,.052,.040,.024,.008]),np.array([.036,.050,.054,.052,.044,.034,.020,.007]),(0,0,1),7,1.,1.2)
