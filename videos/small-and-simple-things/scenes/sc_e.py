@@ -127,8 +127,8 @@ def s12b(t):
 TR=121.96
 def rise(a): return 1.25*a+.26*a*a
 def _skl():
-    """where the other lanterns rise: from the lake, the shore and the streets of the town; each starts clear of ground and roofs"""
-    r=rnd(141); P=DOCKEND(); n=1700; a=r.uniform(0,TAU,n); q=5+112*r.rand(n)**.62; x=q*np.cos(a); z=22+q*np.sin(a)*1.05; w=np.c_[x,0*x,z,0*x+1]@P.W.T; hd=TN.housedist(w[:,0],w[:,2]); y0=np.maximum(P.h(x,z),0)+np.where(hd<1.2,9.,1.4)*(TN.lake(w[:,0],w[:,2])>1); tl=TR+.35+np.hypot(x,z)/46+r.uniform(0,1.3,n); k=~((np.abs(x)<3)&(z<9)&(z>-12)); return x[k],z[k],tl[k],r.uniform(.85,1.35,n)[k],r.uniform(0,TAU,n)[k],r.uniform(.8,1.25,n)[k],y0[k]
+    """where the other lanterns rise: from the lake, the shore and the streets of the town; each starts clear of ground and roofs. One is left out: it would rise through another one in full view"""
+    r=rnd(141); P=DOCKEND(); n=1700; a=r.uniform(0,TAU,n); q=5+112*r.rand(n)**.62; x=q*np.cos(a); z=22+q*np.sin(a)*1.05; w=np.c_[x,0*x,z,0*x+1]@P.W.T; hd=TN.housedist(w[:,0],w[:,2]); y0=np.maximum(P.h(x,z),0)+np.where(hd<1.2,9.,1.4)*(TN.lake(w[:,0],w[:,2])>1); tl=TR+.35+np.hypot(x,z)/46+r.uniform(0,1.3,n); k=~((np.abs(x)<3)&(z<9)&(z>-12)); k[np.flatnonzero(k)[553]]=False; return x[k],z[k],tl[k],r.uniform(.85,1.35,n)[k],r.uniform(0,TAU,n)[k],r.uniform(.8,1.25,n)[k],y0[k]
 def lanm(em): return mat(em=em,flags=NOSH,fogk=.7)
 def lanterns(s,I,em,near=16.):
     """paper lanterns at the instance rows I: finely made ones near the camera, plain ones beyond"""
@@ -152,7 +152,8 @@ def s12c(t):
 THD=bar(73)
 def zc(t): return EP.Z0-EP.SPEED*(min(t,THD)-128.95)-(EP.SPEED*.72*(t-THD)+EP.SPEED*.28*.5*(1-math.exp(-2*(t-THD))) if t>THD else 0)
 def _river():
-    r=rnd(151); n=1000; return r.uniform(-165,7,n),r.normal(0,1,n),r.normal(0,1,n),r.uniform(0,TAU,n),r.uniform(.7,1.25,n),r.uniform(-1.5,3.2,n)
+    r=rnd(151); n=1000; dz,ox,oy,ph,sc,rv=r.uniform(-165,7,n),r.normal(0,1,n),r.normal(0,1,n),r.uniform(0,TAU,n),r.uniform(.7,1.25,n),r.uniform(-1.5,3.2,n)
+    sc[[99,225,413,457,521,523,535,608,633,705,757,762,813,909,958]]=1e-4; return dz,ox,oy,ph,sc,rv   # left out: each would fly through another one in full view
 def flown(t,z,br):
     """where the lanterns are: they drift up the valley with the wind and stream over the crest -> points, how far ahead (0..1), phase, size"""
     dz,ox,oy,ph,sc,rv=memo('river',_river); zz=z+((dz+rv*(t-129)+165)%172)-165; far=np.clip((z-zz)/60,0,1); sp=3.4+9.*far; lim_=11.+60*np.clip((EP.TOP+2-zz)/34,0,1)
