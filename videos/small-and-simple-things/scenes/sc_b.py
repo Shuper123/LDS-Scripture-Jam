@@ -57,7 +57,7 @@ def lift(u): return eio(u)
 @shot(32.12,36.50)
 def s5b(t):
     u=(t-32.12)/4.38; up=ein(lin(34.75,36.5,t),2.); eye=np.array([2.42-.10*u,1.10+.05*u,.86-.12*u]); tg=np.array([1.02-.32*up,.80+.72*up,-.78-.9*up]); cam=Cam(eye,tg,38,focus=lerp(1.80,3.4,up),ap=.022*(1-.5*up)); k=sm(32.7,34.3,t)
-    e=room_env(t,0.,keytype=0,keydir=nrm((-.42,.62,-.95)),keycol=(1.15,1.35,2.3),soft=.02,shc=(.8,.8,-.9),shr=3.4,sky=(.045,.058,.14),gnd=(.03,.03,.05)); TN.nice(e,.45); s=Shot(cam,e,exposure=1.35,bloom=.5,vig=.45,knee=1.15); put_room(s,t,.0,.35); outside(s,t)
+    e=room_env(t,0.,keytype=0,keydir=nrm((-.42,.62,-.95)),keycol=(1.15,1.35,2.3),shc=(.8,.8,-.9),shr=3.4,sky=(.045,.058,.14),gnd=(.03,.03,.05)); TN.nice(e,.45,soft=.12,smooth=True); s=Shot(cam,e,exposure=1.35,bloom=.5,vig=.45,knee=1.15); put_room(s,t,.0,.35); outside(s,t)
     pos=np.array([1.12,0,-.42]); hp=np.array([1.475,.735,-.42]); br=.012*math.sin(t*1.5); g=cast('girl'); g.draw(s,T(pos)@RY(math.pi/2),dict(kneel(g,0.),lean=.16+br*.6,head=(.24+.02*math.sin(t*.8),.0,0),face='closed',wL=hp+(0,br*.5,-.0145),wR=hp+(0,br*.5,.0145),nL=(0,0,1.),nR=(0,0,-1.),dL=(.62,.78,0),dR=(.62,.78,0),gL='pray',gR='pray',cL=.02,cR=.02))
     tip=sprout(s,.62,t,T(POT[0],POT[1]+.105,POT[2])@S(.72)); c=hp+np.array([.150,.165,.0]); pw=.10+.40*k; orb(s,c,pw,.015,.010,2.6,lit=.30-.12*k); e.light((1.78,1.02,.02),np.array([1.,.62,.30])*(.11+.05*k),.10,.0,1.7)
     # breath of light rises and leaves through the window
