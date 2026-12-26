@@ -38,6 +38,7 @@ All lengths in a pose are in the person's own measure: a person of size `k=1` is
 
 - An arm never locks straight. When a target is out of reach, the shoulder gives first and then the hand stops short of it. That looks natural in the arm, but the hand misses the thing. So **move the person or the thing until the hand gets there**; `checks/arms.py` prints every hand that falls short.
 - The elbow finds its own place: behind the body when the arm hangs, below when it reaches forward, out to the side when it is raised. Set `pL` or `pR` only when something is in the way.
+- An elbow that stands above the line from shoulder to hand looks as if the arm bends backwards. `checks/arms.py` lists it as `wrong`. In a hug, `low` keeps it down.
 - Everything a hand does goes over several frames. `stops(K, M, p, sd, t, [...])` takes a hand from stop to stop.
 - A solid that appears from one frame to the next throws the arm aside in one frame. Let its size grow instead.
 
@@ -53,12 +54,16 @@ All lengths in a pose are in the person's own measure: a person of size `k=1` is
 
 - `inhand(P, sd, r)`: where a ball lies in a hand that has just been drawn. `palmto(K, c, d, n, r)`: where the palm goes to take a ball. Whoever gives and whoever takes must both touch the thing at one moment.
 - `rod(P, sd)`: where a stick or a handle runs through a fist (`grip`) that has just been drawn. It must lie along the thumb side of the hand, so a stick that stands upright needs `d` and `n` level.
+- `together(P, M, p, h, z, gap, top, tilt, roll, side, turn)`: the two hands of one person, palm on palm. The arms are short and the body is broad, so the forearms come in from the sides: hands that point up like in a prayer need a wrist that bends by 80 degrees, and their fingers end up in each other. Here each hand lies flat on its own side of one plane instead. Use `tilt=.9, roll=.5, turn=.5` for hands that are folded, `tilt=.2, roll=.9, turn=.5` with a `gap` that opens and closes for a clap. Call it last, when the body has its pose.
+- `claps(P, M, p, t, t0, t1, ...)` brings the hands there from wherever they are.
+- Choose `top` and `roll` so that the camera looks along the palms, not into the lower one: there the shadow of the upper hand looks like a stain.
 - `clasp(...)`: two people take each other's hand. `cling(...)`: a child holds on to a grown-up.
 - After `draw`, `P.handM[sd]` is the whole hand (its columns: thumb side, fingers, palm). Attach things to that, never to a fixed spot.
 
 ## Hugs
 
 - `hug(s, A, B, x, z, th, k, ...)` with `k` from 0 (apart) to 1 (in each other's arms). A's arms go on top; `part` says who comes closer (0: A stands still, 1: B does). Both step `o` to the side, so the heads pass each other.
+- `low='AR'` (or `AL`, `BR`, `BL`): this elbow must hang down. `bent=.9`: while they are still on their way to each other, the arms reach out by at most that share of their length.
 - `arms_open` leads into it, `soft` is the mean of a few moments and keeps a hand from slipping past an arm in one frame, `floor` and `feet` are for uneven ground and running feet.
 - Others who join: `upto` finds where they stop, `cling` gives them something to hold.
 

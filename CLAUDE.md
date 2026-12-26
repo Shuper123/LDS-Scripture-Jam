@@ -42,7 +42,7 @@ Times are seconds of the film. They take a minute or two each; four can run at o
 |---|---|
 | anything that goes through anything | `checks/clash.py 3 T0 T1 a.json`, then `checks/summ.py 8 a.json` for the list and `checks/see.py sheet.jpg 8 a.json - 12 4 400` for pictures of the worst spots |
 | crowds that pass through something (lanterns, flowers, floating lights: `clash.py` skips what is drawn more than 60 times) | `checks/swarm.py T0 T1` |
-| stick-straight or folded arms, hands that fall short | `checks/arms.py T0 T1` |
+| stick-straight or folded arms, arms that bend the wrong way, hands that fall short | `checks/arms.py T0 T1` |
 | anything that jumps in one frame, or pops up | `checks/popscan.py T0 T1` |
 | lights, sparks, stars or grass that switch on or off in one frame (`popscan.py` only follows people and single props) | `checks/sparks.py T0 T1` |
 | elbows, hands and knees that twitch | `checks/jit.py a.pkl s8:72.5-76`, then `checks/jitsum.py 2 20 a.pkl` |
@@ -62,6 +62,8 @@ To look closer: `checks/figures.py` cuts out and enlarges every person, `checks/
 - **Hands:** rounded shapes pushed through each other look broken. Put a hand on an object's edge or fully on one side of it, never halfway through a surface.
 - **Characters overlapping:** use `hug`, `clasp`, `cling` and `apart` from `stage.py`, then measure with `clash.py`. In an embrace, a hand or a sleeve up to about 25 px into a coat is normal contact.
 - **Arms like sticks:** the hand's target was too far away. Move the person or the thing closer; never let an arm stretch.
+- **Arms that bend backwards:** an elbow above the line from shoulder to hand, while the hand is in front. Seen in a hug; `low` in `hug` keeps it down.
+- **The two hands of one person** in each other, when they fold them, pray or clap. Use `together` or `claps`. `clash.py` lists them as `self ... handL x handR`: more than about 4 px there is a fault, not a grip.
 - **Things that fly into a hand, or cross a gap by themselves:** whoever gives and whoever takes must both touch the thing at one moment.
 - **Feet that slide or run through a step:** `Steps` with `h=P.floor`, or `plant` for people who stand.
 - **People who float over a seat or sink into it:** `sit` and `kneel`, with `seat` and `floor` in the pose so the clothes lie on it.

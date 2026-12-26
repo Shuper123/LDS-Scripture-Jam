@@ -5,7 +5,7 @@
 
 Everything that moves (each part of each person, and every prop) is tested against everything else in the picture. For each
 pair it notes the deepest point, in the measure of the world and in pixels at 1080p, and whether the camera can see that spot.
-A hand that holds something goes in by a few pixels: that is a grip, not a fault."""
+A hand that holds something goes in by a few pixels: that is a grip, not a fault. The two hands of one person in each other are one: fold them with `together`."""
 import ctypes, json, time, collections
 from _start import *
 G=ctypes.CDLL(ROOT+'/checks/libgeomq.so'); fp=ctypes.POINTER(ctypes.c_float); ip=ctypes.POINTER(ctypes.c_int); vp=ctypes.c_void_p
@@ -152,7 +152,7 @@ if __name__=='__main__':
             for i,(a,A,p,P) in enumerate(ps):
                 for b,B,_,_ in ps[i+1:]: test('pair',A,B,.010)
                 by=collections.defaultdict(list); [by[o.part].append(o) for o in A]
-                for x,y in SELF: test('self',by[x],by[y],.012)
+                for x,y in SELF: test('self',by[x],by[y],.004 if x[:4]=='hand' and y in ('handR','forearmR','forearmL') else .012)   # hands are small: folded wrongly, their fingers cross by less than a centimeter
                 # a leg that comes through the cloth it is in
                 if P.style in people.DR.TOP:
                     for q in ('thighL','thighR','shinL','shinR'):

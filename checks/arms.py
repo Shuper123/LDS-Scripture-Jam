@@ -1,10 +1,12 @@
-"""is any arm stretched out like a stick, folded flat, or short of what it should touch? Does any elbow flip over?
+"""is any arm stretched out like a stick, folded flat, bent the wrong way, or short of what it should touch? Does any elbow flip over?
 
   python3 checks/arms.py T0 T1 [EVERY_N_FRAMES] [MIN_PIXELS]     MIN_PIXELS: only people who are at least this tall in the picture (70)
 
 straight / folded: the inner angle of the elbow. An arm at rest has 140 to 160 degrees; above 165 it looks like a stick, below 38 it is folded flat.
 short: how far the palm ends from where the pose wants it, in percent of the body's size. More than 4 means that the hand reaches for something it cannot get to
 (or that a coat or a head was in the way, which moves it a little).
+wrong: how far the elbow stands above the line from shoulder to palm, in percent of the body's size, while the hand is in front of the body and not raised. More than 2 looks
+as if the arm bends backwards. In a hug `low` keeps that elbow down; anywhere else use pL, pR.
 foot: how far a foot ends from where the step wants it, in percent of the body's size: the step is too long for the leg.
 flips: how many degrees the elbow swings round the line from shoulder to palm in one frame. Only with EVERY_N_FRAMES 1."""
 import collections; from _start import *
@@ -32,6 +34,8 @@ for s in film.SHOTS:
                 if e>165: F[n,w,sd,'straight'].append((e,)+at)
                 if e<38: F[n,w,sd,'folded'].append((-e,)+at)
                 if m>4: F[n,w,sd,'short'].append((m,)+at)
+                L_=hands[sd]-a.a; R=B[:3,:3]/np.linalg.norm(B[:3,:3],axis=0); r=R.T@L_/P.k; h=float((a.d-L_*float(a.d@L_)/float(L_@L_))@R[:,1])/P.k*100
+                if h>2 and r[2]>.10 and r[1]<.06: F[n,w,sd,'wrong'].append((h,)+at)
                 u=nrm(hands[sd]-a.a); v=a.d-u*(a.d@u); now[w,sd]=(u,v)
                 if N==1 and (w,sd) in last and e<160:
                     v0=last[w,sd][1]; v0=v0-u*(v0@u); g=deg(v0,v) if min(np.linalg.norm(v0),np.linalg.norm(v))>.03*P.k else 0.
