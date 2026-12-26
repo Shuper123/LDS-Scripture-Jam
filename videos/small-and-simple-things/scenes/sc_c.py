@@ -235,7 +235,7 @@ def s7b(t):
     a=t-bar(37); op=eio(lin(-.02,.50,a)); cam=Cam((3.35-.16*a,1.36-.02*a,2.35-.10*a),(-.50,1.12,.02),38,focus=4.35-.18*a,ap=.035); P=DOORWAY(); e=TN.night_env(P,shc=(-.4,.8,0.),shr=7.,keycol=(.30,.37,.74),fogd=.006,fogstart=8.,fogcol=(.075,.095,.215)); s=Shot(cam,e,exposure=1.02,bloom=.42,vig=.5); TN.draw(s,P,t,[(3.3,1.4,2.3)],night=1.,lit=.24,snow=True,lk=1.1,home=False,hi=24.,mid=70.,lamplight=2)
     hd=put_home(s,P,.14,op,t,near=True); dx=hd[0]; e.light((dx,1.05,hd[2]+.55),np.array([1.,.60,.27])*2.3*op,.95,.0016,11.); e.light((dx-.35,1.5,hd[2]-.75),np.array([1.,.64,.32])*3.0*op,.6,.0,3.0); e.light(hd+np.array([.95,.95,.55]),GOLD*.50,.14,.0010,5.)
     # she is already behind the door, and only comes out once it stands open
-    om,gr=cast('oldman'),cast('gran'); k=eio(lin(.34,1.42,a)); lk=sm(1.05,1.5,a); D0=2.95; zc=hd[2]+2.02; H_=dict(D0=D0,o=.115,ha=.95,hb=.80,part=0.); porch=lambda x,z:_porch(z-hd[2])
+    om,gr=cast('oldman'),cast('gran'); k=eio(lin(.34,1.42,a)); lk=sm(1.05,1.5,a); D0=2.95; zc=hd[2]+2.02; H_=dict(D0=D0,o=.115,ha=1.,hb=.80,part=0.,low='AR',bent=.90); porch=lambda x,z:_porch(z-hd[2])
     def ends():
         """where the two children end up: she at his back, he at her back, both seen from the side"""
         pa,pb={},{}; A,B=hug(None,om,gr,dx-.02,zc,math.pi,1.,draw=None,**H_); SO,SG=om.solid(T(A)@RY(math.pi),dict(sway=-.18)),gr.solid(T(B),dict(sway=-.18)); rods=[c for q in (om,gr) for sd in 'LR' for c in q.arms[sd]]; f={}

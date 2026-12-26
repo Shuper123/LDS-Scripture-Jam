@@ -4,7 +4,7 @@ from sc_a import _xfi,sprout,flowers5,eback_v
 from sc_b import room_env,put_room,outside,POT
 from sc_c import heart,lampjar
 import town as TN, rooms as RM
-from stage import Way,cruise,stops,inhand,palmto,clasp
+from stage import Way,cruise,stops,inhand,palmto,clasp,together
 from people import onknees,kneel,sit,perch,Box,_rot
 SITF=dict(hip=-.475,hL=(.17,.72,.27),hR=(-.17,.72,.27),fL=(.11,-.005,.46),fR=(-.11,-.005,.46),kL=(.1,1.,.2),kR=(-.1,1.,.2),tL=-1.1,tR=-1.1) # sitting on the floor, legs out in front
 class Walk:
@@ -238,7 +238,8 @@ def s10(t):
         else: M=T(x,RM.PAGE,z)@RZ(.03*math.sin(bp*math.pi+i)*(z>.1))@RX((1 if z<-.35 else -1)*math.pi/2*(1-q))@T(0,y-RM.PAGE,0)
         s.draw(m,B@M,RM.PAPER)
     # she sits beside it and looks on
-    g=cast('girl'); w=sm(97.55,98.05,t); br=.012*math.sin(t*1.7); yw=.62; p=sit(g,0.,1.); w_=.05*math.sin(t*1.7); p.update(tL=p['tL']+w_,tR=p['tR']-w_,lean=.10+br,twist=.12,head=(.20-.10*sm(95.,96.4,t)+.03*math.sin(t*1.3),.42+.10*math.sin(t*.8),.05*math.sin(t*1.1)),face='happy' if t>97.8 else 'wow' if t>94.9 else 'open')
-    fold=dict(hL=(.036,.668,.262),hR=(-.040,.655,.225),gL='lay',gR='lay',cL=.03,cR=.02,**palms(yw,(-.90,-.12,.25),(.1,-.25,-1))); y_=.875-.055*sm(95.6,97.0,t); cp=.050*w*(1-sm(99.3,100.0,t))*(.5-.5*math.cos(beatpos(t)*TAU)); up=dict(hL=(.024+cp,y_,.265),hR=(-.024-cp,y_,.265),gL='pray',gR='pray',cL=.03,cR=.03,**palms(yw+.12,(0,.80,.60),(-1,0,0)))   # hands folded before the book opens, palm to palm in wonder, and small claps for joy
-    p.update(mixp(fold,up,sm(94.36,94.74,t))); g.draw(s,T(-.47,.53,-1.53)@RY(yw),p)
+    g=cast('girl'); br=.012*math.sin(t*1.7); yw=.62; p=sit(g,0.,1.); w_=.05*math.sin(t*1.7); p.update(tL=p['tL']+w_,tR=p['tR']-w_,lean=.10+br,twist=.12,head=(.20-.10*sm(95.,96.4,t)+.03*math.sin(t*1.3),.42+.10*math.sin(t*.8),.05*math.sin(t*1.1)),face='happy' if t>97.8 else 'wow' if t>94.9 else 'open')
+    # hands folded in her lap before the book opens. They fly up to her chest when it does, one laid over the other in wonder, and clap softly for joy: palms turned to each other, so that no shadow of one hand lies on the other
+    up=sm(94.36,94.80,t); c0,c1=beat_t(211),beat_t(214); cl=sm(c0-.48,c0,t)*(1-sm(c1,c1+.6,t)); M=T(-.47,.53,-1.53)@RY(yw)
+    together(g,M,p,lerp(.655,.875-.055*sm(95.6,97.0,t),up),lerp(.285,.300,up),.050*(.5-.5*math.cos(beatpos(t)*TAU))*(c0<t<c1),'R',tilt=lerp(1.1,lerp(.90,.20,cl),up),roll=lerp(.35,lerp(.50,.90,cl),up),turn=lerp(.75,.50,up)); g.draw(s,M,p)
     e.light(xfp(B,(-.1,.70,.25)),GOLD*.20*gl*(1-.8*nt),.10,.003,1.6); s.parts.append(dust(t,170,(tuple(xfp(B,(-1.,.05,-.45))),tuple(xfp(B,(1.,1.5,.6)))),53,np.array([2.8,1.8,.7])*gl,.0030)); s.ly=lambda L,t:(L.line(27,t,960,985,72,out=97.82,shade=2.1),L.line(28,t,960,985,72,out=100.9,shade=2.1)); return s

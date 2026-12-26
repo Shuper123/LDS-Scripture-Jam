@@ -2,10 +2,10 @@ from film import *
 from sc_a import _xfi,flowers5,scaled,eback_v,sprout,night_sky,hold
 from sc_c import word3,greatwords,ringwave,heart,bun_,can,candle,flame
 from stage import apart,scatter,cKDTree
-from sc_e import water,flotm,traveler,traveler2,father,lanm
-from sc_d import mixp,IDLE,palms,pates
+from sc_e import water,flotm,traveler,traveler2,father,lanm,CLAP
+from sc_d import mixp,IDLE,pates
 from people import sit,perch,kneel,Box,plant
-from stage import inhand,palmto,stops,Steps
+from stage import inhand,palmto,stops,Steps,together
 import town as TN
 def mirror(P,k=.5): q=P.copy(); q[:,1]*=-1; q[:,3:6]*=k; q[:,8]=1; return q
 def kv(t,pts): return np.array(spline(t,[(a,np.array(b,float)) for a,b in pts]),float)
@@ -260,15 +260,15 @@ def s19(t):
         """someone on the bench of side sx (-1: the far one, facing us). They eat and talk, look round when he comes, and each welcomes him in their own way"""
         P=get(nm); K=P.k; y=fz(z); leg=(.42,.185) if P.style=='dress' else None; ed=perch(P,leg); x=sx*(BX-.20+ed+.02*(leg is not None)); yw=-sx*math.pi/2; M=T(x,y,z)@RY(yw); X,Z=M[:3,0],M[:3,2]; d=min(abs(z-SEAT),5.); t0=182.62+.07*d; hv=sm(t0,t0+.42,t); v=np.array([-1.,0,SEAT])-(x,0,z); lk=clamp(math.atan2(v@X,v@Z),-1.1,.62 if nm=='girl' else .92)*sm(181.15+.05*d,182.0+.06*d,t); nod=math.sin(t*1.8+i*2.1)*(1-hv)
         p=sit(P,BT,ed,leg=leg); p['hip']+=.022*beat*hv*(i%3>0); p.update(lean=(.14 if leg is None else .09)+.03*nod,twist=.28*lk,head=(.03+.05*nod-.08*hv,.68*lk+.24*math.sin(t*.7+i*1.9)*(1-hv),.05*math.sin(t*2.3+i)),face='happy' if hv>.4 or (i+int(t*1.1))%3 else 'smile',avoid=[Box(T(0,y+TT-.04,z),(.68,.035,3.))])
-        c=.024+.085*beat; hc=max(.82,(TT+.13)/K-p['hip']); up=lambda sd,x_,h: {'h'+sd:((1 if sd=='L' else -1)*x_,h,.0),'g'+sd:'open'}; act,free=dict(
-            clap=(dict(hL=(c,hc,.34),hR=(-c,hc,.34),gL='pray',gR='pray',cL=.03,cR=.03,**palms(yw,(0,.74,.67),(-1,0,0))),'LR'),
+        up=lambda sd,x_,h: {'h'+sd:((1 if sd=='L' else -1)*x_,h,.0),'g'+sd:'open'}; act,free=dict(
+            clap=(together(P,M,dict(p),max(.86,(TT+.05)/K+.12-p['hip']),.33,.075*beat,**dict(CLAP,top='L' if nm in ('mom','pio') else 'R',roll=.6 if nm=='girl' else .9)) if WELCOME[nm]=='clap' else {},'LR'),
             heart=(dict(hR=(.035,.865,.255),gR='lay',cR=.03,dR=xfd(M,(.80,.55,.15)),nR=-Z),'R'),
             wave=(up('R',.46+.05*math.sin(t*10+i),1.27),'R'), cheer=(dict(**up('L',.49,1.27+.06*beat),**up('R',.49,1.27+.06*beat)),'LR'), mug=({},'')).get(WELCOME[nm])
         p.update(act); lay=lambda sd,x_,q: (xfp(M,((1 if sd=='L' else -1)*max(x_*K,.195),TT-.005+.037*K+.11*max(K-1,0),abs(x)-q)),nrm(Z*.94+X*(-.34 if sd=='L' else .34)),(0,-1.,0))
         for sd in 'LR':
             if WELCOME[nm]=='mug' and sd=='LR'[sx>0]: # a hand round the cup, which goes up to greet him
                 q=X if sd=='R' else -X; m0=xfp(M,(-q@X*.19,TT+.004,abs(x)-.55)); c_=m0+hv*(Z*-.05-q*.05+np.array([0,.33+.035*beat,0])); s.draw(mug,T(c_),POL); p.update({'w'+sd:palmto(P,c_+np.array([0,.050,0]),nrm(Z+q*.10),q,.046),'d'+sd:nrm(Z+q*.10),'n'+sd:q,'g'+sd:'cup','c'+sd:.02}); continue
-            w,f,n=lay(sd,.20,.62); stops(P,M,p,sd,t,[(-9,t0 if sd in free else 1e3,w,f,n,'lay',0.),(t0+.42 if sd in free else 1e4,1e4,None,None,None,p.get('g'+sd,'relax'),0.)]); p['m'+sd]=lerp(1.35,.95,sm(t0,t0+.2,t)*(sd in free))
+            w,f,n=lay(sd,.20,.62); to=(xfp(P.frame(M,p)[2],p['h'+sd]),p['d'+sd],p['n'+sd]) if WELCOME[nm]=='clap' else (None,None,None); stops(P,M,p,sd,t,[(-9,t0 if sd in free else 1e3,w,f,n,'lay',0.),(t0+.42 if sd in free else 1e4,1e4,*to,p.get('g'+sd,'relax'),0.)]); p['m'+sd]=lerp(1.35,p.get('m'+sd,.95),sm(t0,t0+.2,t)*(sd in free))
         P.draw(s,M,p); posed[nm]=(P,M,p)
     for i,(nm,z) in enumerate((('oldman',1.80),('dad',.95),('gran',.10),('boy',-.75),('man',-1.60),('girl',-2.66),('father',-4.05),('mom',-5.0),('scribe',-5.83),('teen',-6.70))): guest(nm,-1,z,i)
     for i,(nm,z) in enumerate((('pio',-4.15),('wise',-5.02),('wise2',-6.10),('kid2',-7.0))): guest(nm,1,z,i+20)

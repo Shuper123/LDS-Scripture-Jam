@@ -1,8 +1,8 @@
 from film import *
 from sc_a import _xfi,sprout,flowers5,eback_v,scaled,night_sky,CURV
-from stage import hug as hug_,gd,arms_open,runto,Steps
+from stage import hug as hug_,gd,arms_open,runto,Steps,claps
 from sc_c import put_gtree,greatwords,ringwave,word3,slam,heart,umbrella
-from sc_d import mixp,IDLE,Walk,stride,bench,palms
+from sc_d import mixp,IDLE,Walk,stride,bench
 from people import kneel,sit,perch,Box
 import town as TN, landmarks as LM, highpass as EP
 from village import bench_
@@ -177,6 +177,8 @@ def s13(t):
 def traveler2(): return memo('trav2',lambda:Person(skin=1,hair='man',hairc='#3a2418',style='robe',top='#4a6a9a',trim='#35507a',buttons=False,look=TRAVL))
 def father(): return memo('fath',lambda:Person(skin=1,hair='short',hairc='#cfc7bd',beard='#d6cec4',style='robe',top='#b8604a',trim='#e8c08a',buttons=False,girth=1.08,look=dict(lines=1,nose=(.120,.108,.142),brow=1.4,browc='#d8d2c8',eyec='#4a6a4a',blush=.6,beard=.12)))
 LAST2=bar(76)
+CLAP=dict(top='R',tilt=.2,roll=.9,turn=.5)   # how the hands lie when someone claps: seen from the front, no shadow of one hand falls on the other palm
+FOLD=dict(top='R',tilt=.9,roll=.5,turn=.5)   # one hand laid over the other
 @shot(136.42,143.12,lambda t:24 if 138.66<t<139.40 else 8)   # more while the son leaps ashore: his arms fly, and so do their shadows on his robe
 def s14(t):
     bx=lerp(-7.25,-1.75,eout(lin(136.2,139.45,t),2.0)); off=max(0.,t-138.80); rk=math.exp(-1.6*off)*sm(0,.10,off); bob=.03*math.sin(t*2.1)-.045*rk*math.cos(off*7.5); fo=sm(141.80,142.75,t); a=t-LAST2; k2=eio(lin(140.2,142.9,t)); trk=eio(lin(136.4,139.6,t))
@@ -199,12 +201,14 @@ def s14(t):
     fr=fL_*run(t); fp=fw.body(fr,.6,1.45,.045,.12); fp.update(legs=1,lean=fp['lean']+.05,sway=fp['sway']+wv,head=(-.08+.14*k,.40*lk,-.04*k),face='wow' if t<138.5 else 'happy' if t<139.95 else 'closed')
     if t<T1: Mf=T(fat_(fr))@RY(th_+math.pi); fw.feet(fr,Mf,fp); trv.draw(s,Mt,arms_open(trv,Mt,pt,.76,sm(139.08,139.46,t),H_['wide'])); fat.draw(s,Mf,arms_open(fat,Mf,fp,.97,sm(138.95,139.48,t),H_['wide']))
     else: fp['feet']=lambda M,p:fw.feet(dm+fL_-float((M[:3,3]-P1)@hu),M,p); hug_(s,fat,trv,P1[0],P1[2],th_+math.pi,k,D0=D(T1),pa=fp,pb=pt,soft=[K(t+j/30) for j in range(-3,4)] if t<LAST2+.2 else (),**H_)
-    # the family comes running after him: the girl claps, the boy cheers, the women can hardly believe it
+    # the family comes running after him: the girl and her mother clap, the boy cheers, the grandmother folds her hands
     for nm,x,x1,z,t0_,t1_ in (('gran',8.2,2.10,.26,138.4,140.75),('girl',6.4,1.00,.84,138.1,140.25),('boy',7.4,1.55,1.00,138.25,140.45),('mom',9.2,2.70,.70,138.5,140.90)):
         C_=cast(nm); lw=x-x1; cw=Steps(lambda r:np.array([x-r,.39,z]),lambda r:-math.pi/2+.35*sm(lw-.8,lw,r),lw,C_.k,.33,.33,lw-.66*C_.k*.6,deck); r=lw*runto(lin(t0_,t1_,t)); q=sm(t1_-.22,t1_+.16,t); yw=cw.yaw(r); b_=max(0.,t-t1_); p=cw.body(r,.6,1.45,.04,.10); M=T(cw.at(r))@RY(yw)
         cp=.050*(.5-.5*math.cos((t-LAST2)/.4515*TAU))*sm(0,.3,b_); hop=.13*C_.k*abs(math.sin(math.pi*b_/.4515))*(1-sm(1.80,1.81,b_)) if nm=='boy' else 0.
-        e_=dict(girl=dict(hL=(.024+cp,.88,.262),hR=(-.024-cp,.88,.262),gL='pray',gR='pray',cL=.03,cR=.03,**palms(yw,(0,.80,.60),(-1,0,0))),boy=dict(hL=(.34,.93,.20),hR=(-.48-.16*math.sin(math.pi*q),1.28+.025*math.sin(t*14),.05+.20*math.sin(math.pi*q)),pR=(-.55,-.35,-.75),gR='open'),gran=dict(hL=(-.015,.885,.245),hR=(.025,.850,.275),gL='lay',gR='lay',cL=.03,cR=.03,**palms(yw,(-.80,.45,.20),(0,-.1,-1))),mom=dict(hL=(.024+cp,.86,.285),hR=(-.024-cp,.86,.285),gL='pray',gR='pray',cL=.03,cR=.03,**palms(yw,(0,.80,.60),(-1,0,0))))[nm]
-        p=mixp(p,dict(IDLE,**e_),q); cw.feet(r,M,p); p.update(face='happy',head=(-.06,.05,.06*math.sin(t*4+x))); C_.draw(s,T(0,hop,0)@M,p)
+        e_=dict(hL=(.34,.93,.20),hR=(-.48-.16*math.sin(math.pi*q),1.28+.025*math.sin(t*14),.05+.20*math.sin(math.pi*q)),pR=(-.55,-.35,-.75),gR='open') if nm=='boy' else {}
+        p=mixp(p,dict(IDLE,**e_),q); cw.feet(r,M,p); p.update(face='happy',head=(-.06,.05,.06*math.sin(t*4+x)))
+        if nm!='boy': claps(C_,M,p,t,t1_-.22,t1_+.16,h=.87,z=.30,**(FOLD if nm=='gran' else dict(CLAP,gap=cp)))
+        C_.draw(s,T(0,hop,0)@M,p)
     u=eio(lin(141.75,143.05,t)); W_=[np.array(q) for q in ((P1[0]+.23,2.34+.05*math.sin(t*3),.60),(-1.1,2.75,.9),(-1.6,.45,1.9),(.12,.47,1.30))]   # at last the light sinks past the son's back, clear of their heads, and shines on them from below
     orb(s,(1-u)**3*W_[0]+3*u*(1-u)**2*W_[1]+3*u*u*(1-u)*W_[2]+u**3*W_[3],(.45+.35*hitd(t,LAST2,.45))*sm(139.9,140.1,t)+1e-4,.024,.003,5.,lit=.8+1.2*fo)
     if a>0: n=160; r=memo('hugp',lambda:rnd(161).uniform(0,1,(n,4))); th=r[:,0]*TAU+a*1.2; R_=.42*eout(lin(0,.22,a))+1.9*eout(a/1.6)*(.4+.6*r[:,1]); s.parts.append(parts(np.c_[P1[0]+.23+np.cos(th)*R_,2.25+1.1*r[:,2]*eout(a/2)+.05*np.sin(t*3+r[:,3]*9),.55+np.sin(th)*R_*.7],np.outer(np.clip(1-a/3.2,0,1)*(.4+.6*r[:,3])*(1-fo),(4.5,2.6,.9)),.018))
