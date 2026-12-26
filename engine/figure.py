@@ -2,7 +2,7 @@
 people.py poses these pieces; nothing here moves."""
 from sculpt import *
 SK=['#f6cfae','#e8b48c','#c98d62','#9a6442','#6e452e']
-SKM=mat(rim=.42,wrap=.45,spec=.10,gloss=16); HAIRM=mat(rim=.45,wrap=.30,spec=.17,gloss=20); EYEM=mat(flags=GLASS,rim=.15,wrap=.2,spec=1.3,gloss=140,em=1.)
+SKM=mat(rim=.42,wrap=.45,spec=.10,gloss=16); HAIRM=mat(rim=.45,wrap=.30,spec=.17,gloss=20); HAIRN=mat(flags=NOSH,rim=.45,wrap=.30,spec=.17,gloss=20); EYEM=mat(flags=GLASS,rim=.15,wrap=.2,spec=1.3,gloss=140,em=1.)
 CLOTH=mat(flags=WEAVE,rim=.50,wrap=.36,namp=.55,nscale=9,nbump=.6); WOOL=mat(flags=KNIT,rim=.55,wrap=.38,namp=.8,nscale=24,nbump=.8); FELT=mat(rim=.50,wrap=.35,namp=.16,nscale=30,nbump=.05); LEATHER=mat(rim=.35,wrap=.28,spec=.30,gloss=22,namp=.10,nscale=26,nbump=.05)
 LOOK=dict(jaw=1.,cheek=1.,long=1.,chin=1.,nose=(.095,.080,.10),nosey=-.14,ears=1.,eye=1.,eyex=.36,eyec='#7a4526',brow=1.,browc=None,freckles=0,lash=0,lips=None,blush=.55,lines=0,moustache=False)
 def dirv(az,el): return np.stack([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)],-1)
@@ -42,14 +42,14 @@ def strip(sk,pts,w,t,c,off=0.,seg=6,n=12):
     """a line drawn on the face as a slim raised cord: pts are (az,el)"""
     q=bez(np.array(pts,float),n); P,N=sk.on(dirv(q[:,0],q[:,1]),off); k=np.sin(np.linspace(.12,math.pi-.12,n))**.6; return lock(P,np.asarray(w)*k,np.asarray(t)*k,N,seg,c)
 def face(sk,kind,skin,hairc):
-    """eyes, brows and mouth for one expression -> (matt parts, glossy parts)"""
-    L=sk.L; P=[]; G=[]; dk='#22120f'; ex=L['eyex']; z=L['eye']; ey=-.035; skn=col(skin); hc=col(L['browc'] or hairc or '#4a3020')*.75; rose=mixc(L['lips'] or '#a8433f',skin,.18)
+    """eyes, brows and mouth for one expression -> (matt parts, glossy parts). A kind that ends in '-' has no lights in the eyes"""
+    dull=kind.endswith('-'); kind=kind.rstrip('-'); L=sk.L; P=[]; G=[]; dk='#22120f'; ex=L['eyex']; z=L['eye']; ey=-.035; skn=col(skin); hc=col(L['browc'] or hairc or '#4a3020')*.75; rose=mixc(L['lips'] or '#a8433f',skin,.18)
     for s in (-1,1):
         if kind in('open','smile','sad','wow'):
             w,h=.104*z,.150*z*(1.06 if kind=='wow' else 1.); iris=col(L['eyec'])
             def cf(o,r,s=s,w=w,h=h):
                 u,v=o[:,0]/w,o[:,1]/h; q=np.clip(.5-v*.62,0,1)[:,None]**1.4; c=iris*.13*(1-q)+iris*1.05*q; pu=np.clip((.60-np.hypot(u,(v-.10)*1.05))/.16,0,1)[:,None]; c=c*(1-pu)+col('#0e0709')*pu; rm=np.clip((r-.84)/.10,0,1)[:,None]; return c*(1-rm)+col('#170b0b')*rm
-            G.append(patch(sk,s*ex,ey,oval(w,h,2.15,-s*.05),dome(.052),dk,13,44,.006,0.,cf)); G.append(patch(sk,s*ex+.036*z,ey+.058*z,oval(.030*z,.037*z),dome(.010),'#ffffff',4,16,.058,.11)); G.append(patch(sk,s*ex-.036*z,ey-.066*z,oval(.013*z,.016*z),dome(.006),'#ffe9d2',3,12,.050,.05))
+            G.append(patch(sk,s*ex,ey,oval(w,h,2.15,-s*.05),dome(.052),dk,13,44,.006,0.,cf)); G+=[] if dull else [patch(sk,s*ex+.036*z,ey+.058*z,oval(.030*z,.037*z),dome(.010),'#ffffff',4,16,.058,.11),patch(sk,s*ex-.036*z,ey-.066*z,oval(.013*z,.016*z),dome(.006),'#ffe9d2',3,12,.050,.05)]
             a=np.linspace(.10,math.pi-.10,7); P.append(strip(sk,[(s*ex+math.cos(q)*w*1.10,ey+math.sin(q)*h*1.06) for q in a],.021,.017,dk,.030,6,14))
             for k in range(L['lash']): q=.34+.30*k; x0,y0=s*(ex+math.cos(q)*w*1.06),ey+math.sin(q)*h*1.04; P.append(strip(sk,[(x0,y0),(x0+s*.040,y0+.020+.012*k),(x0+s*.066,y0+.052+.014*k)],.011,.010,dk,.030,5,6))
         else:
@@ -104,8 +104,8 @@ class Hair:
 def _d(x,y,z): return np.array([x,y,z],float)
 def plait(H,p0,p1,A=.082,B=.050,r=.088,turns=2.6,n=46,tie='#e2543e',tuft=.30):
     """a real three-strand braid from p0 to p1, a ribbon, and a tuft"""
-    p0,p1=np.asarray(p0,float),np.asarray(p1,float); u=np.linspace(0,1,n); c=p0+(p1-p0)*u[:,None]; c[:,0]+=np.sign(p0[0])*.05*np.sin(u*math.pi); k=1-.30*u
-    for j in range(3): a=TAU*(turns*u+j/3); P=c+np.c_[A*k*np.sin(a),np.zeros(n),B*k*np.sin(2*a)]; H.add(P,r*k*1.06,r*k*.86,(0,0,1),9,1.0+.06*j,1.12)
+    p0,p1=np.asarray(p0,float),np.asarray(p1,float); u=np.linspace(-.11,1,n+5); q=np.clip(-u/.11,0,1)[:,None]; c=p0+(p1-p0)*u[:,None]-p0/np.linalg.norm(p0)*.17*q**1.4; c[:,0]+=np.sign(p0[0])*.05*np.sin(np.maximum(u,0)*math.pi); q=q[:,0]; k=1-.30*np.maximum(u,0)   # the strands start together inside the hair, so no end of one sticks out
+    for j in range(3): a=TAU*(turns*u+j/3); P=c+np.c_[A*k*(1-q)*np.sin(a),0*u,B*k*(1-q)*np.sin(2*a)]; H.add(P,r*k*1.06*(1-.45*q),r*k*.86*(1-.45*q),(0,0,1),9,1.0+.06*j,1.12)
     d=(p1-p0)/np.linalg.norm(p1-p0); H.P.append(lathe([(.070,-.030),(.092,-.018),(.094,.018),(.070,.030)],16,tie).xf(T(p1)@RZ(-math.copysign(.10,p0[0])))); 
     for s_ in (-1,1): H.P.append(lock(bez([(0,0,0),(s_*.085,.055,.02),(s_*.150,.030,.03),(s_*.100,-.030,.03),(0,0,.01)],12),.030,.012,(0,0,1),6,tie).xf(T(p1+np.array([0,0,.080])))); H.P.append(lock(bez([(0,0,0),(s_*.05,-.07,.02),(s_*.075,-.15,.02)],6),np.linspace(.018,.034,6),.010,(0,0,1),6,col(tie)*.86).xf(T(p1+np.array([0,0,.082]))))
     for i in range(6): a=i/6*TAU; o=np.array([math.cos(a)*.034,0,math.sin(a)*.030]); q=p1+o; H.add(bez([q,q+d*tuft*.45+o*1.3,q+d*tuft*H.r.uniform(.8,1.05)+o*.2],8),np.array([.040,.056,.062,.060,.052,.040,.024,.008]),np.array([.036,.050,.054,.052,.044,.034,.020,.007]),(0,0,1),7,1.,1.2)
@@ -113,30 +113,33 @@ def hair(sk,style,c,hatted=False):
     H=Hair(sk,c,sum(map(ord,style))); r=H.r; lay=H.lay
     front=lambda hl,zc=.20:(lambda P:np.minimum(P[:,2]-zc,hl(P[:,0])-P[:,1]))  # the opening for the face
     if style=='braids':
-        H.cap(front(lambda x:.60-.55*np.abs(x)**1.3,.10),.045,lo=-.60)
+        face=front(lambda x:.60-.55*np.abs(x)**1.3,.10); H.cap(lambda P:np.maximum(face(P),-.60-.27*np.clip(-P[:,2]/.5,0,1)-P[:,1]),.045,lo=-.95)   # at the back it comes down to the nape
         for s in (-1,1):
             root=_d(s*.97,-.26,.02)
-            for i,f in enumerate(np.linspace(50,196,11)): a=math.radians(f); d0=_d(-s*.05,math.sin(a),math.cos(a)); lay(d0,root+_d(0,.10-.02*i,.10-.024*i),.158,.078,.050+.014*((i+(s>0))%2),.040,s*(-.10 if i<2 else .02),13,(.20,.42),tone=1.0+.05*(i%2))
+            for i,f in enumerate(np.linspace(50,226,13)): a=math.radians(f); d0=_d(-s*.05,math.sin(a),math.cos(a)); lay(d0,root+_d(0,.10-.02*i,.10-.024*i),.158,.078,.050+.014*((i+(s>0))%2),.040,s*(-.10 if i<2 else .02),13,(.20,.42),tone=1.0+.05*(i%2))
             lay(_d(s*.02,.80,.62),_d(s*.90,-.02,.44),.175,.105,.085,.075,-s*.16,13,(.55,.20),tone=1.12); lay(_d(s*.03,.74,.68),_d(s*.80,.20,.62),.125,.085,.075,.055,-s*.12,12,(.55,.15),tone=1.2); lay(_d(s*.04,.86,.54),_d(s*.94,-.12,.28),.165,.095,.080,.055,-s*.10,13,(.55,.25),tone=1.02)
             p=sk.on([root],.10)[0][0]; plait(H,p,p+np.array([s*.10,-1.12,.20]))
     elif style in('short','boy','man'):
-        H.cap(front(lambda x:.52-.30*np.abs(x)**2,.12),.045,lo=-.36); cr=_d(.10,.86,-.42); m=dict(short=0,boy=1,man=2)[style]
-        for i in range(16): # round the back and sides, from the crown down
-            a=math.radians(100+i*10.67); lay(cr+_d(math.sin(a)*.10,0,math.cos(a)*.10),_d(math.sin(a)*1.,-.34+.10*math.cos(a*2),math.cos(a)*1.),.165,.070,.055,.022,.06*(1 if i%2 else -1),11,(.6,.30),tone=1+.05*(i%2))
+        face=front(lambda x:.52-.30*np.abs(x)**2,.12); nape=lambda P:.10+.47*np.clip((-P[:,2]-.10)/.42,0,1)**.7   # cut round the ears, down to the nape at the back
+        ear=lambda P:.30-np.sqrt(((np.abs(P[:,0])-1.02)/1.6)**2+((P[:,1]+.12)/1.05)**2+((P[:,2]+.03)/.80)**2); H.cap(lambda P:np.maximum(np.maximum(face(P),-nape(P)-P[:,1]),ear(P)),.040,lo=-.80); cr=_d(.10,.86,-.42); m=dict(short=0,boy=1,man=2)[style]
+        for i in range(16): # round the back and sides, from the crown down; the first and the last end above an ear
+            a=math.radians(100+i*10.67); q=abs(math.sin(a)); e=np.clip((q-.90)/.05,0,1); lay(cr+_d(math.sin(a)*.10,0,math.cos(a)*.10),_d(math.sin(a)*(1-.10*(1-q)),.17*e+(-.46-.30*(1-q)**.6-.05*(i%2))*(1-e),math.cos(a)*1.),.165,.070,.055,.022,.06*(1 if i%2 else -1),12,(.6,.30),tone=1+.05*(i%2))
         for s in (-1,1):
-            lay(_d(s*.72,.62,.10),_d(s*.95,-.22,.22),.125,.060,.050,.02,0,9,(.6,.30)); lay(_d(s*.60,.70,.25),_d(s*.90,.02,.40),.120,.060,.055,.02,0,9,(.6,.25))
+            lay(_d(s*.72,.62,.10),_d(s*.93,-.16,.33),.085,.050,.045,.02,0,9,(.6,.30)); lay(_d(s*.60,.70,.25),_d(s*.88,.06,.44),.110,.060,.055,.02,0,9,(.6,.25))
         fr=[(-.66,.46,.56),(-.42,.50,.72),(-.15,.52,.82),(.15,.52,.82),(.42,.50,.72),(.66,.46,.56)] if m!=2 else [(-.84,.26,.50),(-.62,.42,.66),(-.34,.50,.80),(-.04,.53,.85),(.26,.54,.80),(.56,.50,.66)]
         for i,f in enumerate(fr): 
             q=_d(*f); sw={0:.12,1:-.14,2:.16}[m]; lay(cr*.5+_d(q[0]*.55,.95,.10),q+_d(sw,0,0),.165,.090,.070,.085 if m!=2 else .12,.10 if m!=1 else -.12,12,(.55,.16),tone=1.08+.05*(i%2),end=.04 if m!=2 else .07)
         for i in range(7): a=math.radians(-150+i*50); lay(cr,_d(math.sin(a)*.75,.62,math.cos(a)*.62),.18,.085,.075,.05,.08,10,(.5,.25),tone=1.04)
+        for s in (-1,1): lay(_d(s*.66,.72,-.02),_d(s*1.,.17,.06),.150,.070,.050,.02,0,9,(.6,.35),tone=1.03)   # above the ear
         if m==1: lay(cr,_d(.35,1.0,-.10),.07,.06,.09,.10,.1,8,(.7,.1),end=.16); lay(cr,_d(-.05,1.0,-.30),.06,.05,.09,.10,-.1,8,(.7,.1),end=.14)
     elif style=='curly':
-        H.cap(front(lambda x:.62-.30*np.abs(x)**2,-.02),.09,lo=-.30); D=[]
+        face=front(lambda x:.62-.30*np.abs(x)**2,-.02); nape=lambda P:.30+.34*np.clip((-P[:,2]-.20)/.40,0,1); H.cap(lambda P:np.maximum(face(P),-nape(P)-P[:,1]),.09,lo=-.78); D=[]; low=[]
         for i in range(230):
             y=1-2*(i+.5)/230; a=i*2.399963; q=math.sqrt(1-y*y); p=_d(math.cos(a)*q,y,math.sin(a)*q)+r.normal(0,.03,3); p/=np.linalg.norm(p)
-            if p[1]<-.36 or (p[2]>.10 and p[1]<.50-.42*abs(p[0])**2): continue
-            D.append(p)
-        for p in D:
+            if p[2]>.10 and p[1]<.50-.42*abs(p[0])**2: continue
+            if p[1]>=-.36: D.append(p)
+            elif p[1]>-.36-.30*min(max((-p[2]-.20)/.40,0),1): low.append(p)   # the nape
+        for p in D+low:
             R=float(sk.r([p])[0])+.13+r.uniform(-.03,.06); x,y_,_=_frame(p); n=17; a=r.choice([-1,1])*np.linspace(0,TAU*1.45,n)+r.uniform(0,TAU); k=np.linspace(1.,.30,n); w=r.uniform(.90,1.18); q=p*R+(np.cos(a)*k)[:,None]*x*.098*w+(np.sin(a)*k)[:,None]*y_*.098*w+np.linspace(-.05,.11,n)[:,None]*p; H.add(q,.062*np.minimum(1,k+.30),.060*np.minimum(1,k+.30),p,7,1.0,1.35)
     elif style in('bun','pony'):
         H.cap(front(lambda x:.56-.42*np.abs(x)**1.6,.02),.045,lo=-.62); tgt=_d(0,.92,-.52) if style=='bun' else _d(0,.40,-1.)
@@ -295,9 +298,9 @@ def limb(r0,r1,L,kind='up',cuff=None,slim=False):
     if kind=='wide': a_=[(max(math.cos(t)*.2,0),math.sin(t)*r0/L) for t in np.linspace(-math.pi/2,0,8)[:-1]]; u=np.linspace(0,.84,26); pr=a_+[(.2*(1+.52*x**1.6)*(1+.03*math.cos(x*30)),x) for x in u]+[(.305,.850),(.300,.868),(.262,.872),(.240,.84),(.17,.70),(0,.62)]; cols=[one]*(7+22)+[cu]*6+[one*.45,one*.25,one*.2,one*.2]
     m=lathe(pr,20,cols=cols); n=normals(m.V[:,:3].astype(float),m.F); m.V[:,3:6]=np.where((n*m.V[:,3:6]).sum(1,keepdims=True)<0,-n,n); return m
 # ------------------------------------------------------------------ hands: a right hand, fingers along +y, palm facing +z, thumb towards +x, palm centre at the origin
-GRIPS=dict(relax=([.30,.42,.34],[.36,.46,.38],.05,(.55,.35)),open=([.06,.10,.08],[.10,.10,.08],.17,(.75,.10)),grip=([1.15,1.35,.75],[1.15,1.35,.8],.0,(.42,1.0)),cup=([.34,.36,.30],[.40,.40,.34],.02,(.36,.42)),point=([.05,.08,.05],[1.25,1.4,.8],.0,(.40,.9)))
+GRIPS=dict(relax=([.30,.42,.34],[.36,.46,.38],.05,(.55,.35)),open=([.06,.10,.08],[.10,.10,.08],.17,(.75,.10)),grip=([1.15,1.35,.75],[1.15,1.35,.8],.0,(.42,1.0)),cup=([.34,.36,.30],[.40,.40,.34],.02,(.36,.42)),point=([.05,.08,.05],[1.25,1.4,.8],.0,(.40,.9)),lay=([.12,.18,.14],[.14,.18,.14],.06,(.62,.12)))   # lay: flat on a back, a shoulder or a table
 PEN=(np.array([.042,.056,.044]),np.array([-.10,.62,.78]))   # 'write': where the thumb and first finger pinch a pen (before size), and the way its tip points
-GRIPS['write']=([.6,.6,.3],[1.0,1.25,.8],.0,(.42,1.0))
+GRIPS['write']=([.6,.6,.3],[1.0,1.25,.8],.0,(.42,1.0)); GRIPS['book']=([.10,.16,.12],[.12,.16,.12],.03,(.42,1.0)); GRIPS['pray']=([.03,.03,.02],[.03,.03,.02],.0,(.16,.06))   # book: something flat lies on palm and fingers, up to .03 thick, and the thumb holds it from above; pray: palms together
 def _finger(a,b,L,out):
     """the joints of a finger from a to its tip b, bent evenly and bulging towards out"""
     a,b,h=np.asarray(a,float),np.asarray(b,float),np.asarray(out,float); D=np.linalg.norm(b-a); u=(b-a)/D; h=h-u*(h@u); h/=np.linalg.norm(h); lo,hi=0.,2.
@@ -315,8 +318,9 @@ def hand(kind='relax',size=1.12):
         P,ax=PEN; e1=np.array([1.,0,0])-ax*ax[0]; e1/=np.linalg.norm(e1); e2=np.cross(ax,e1); ad=lambda q,Lf,b,out,rr,k: [(x,y,r*k,r*k*.95) for x,y,r in zip(q[:-1],q[1:],(rr,rr*.94,rr*.86))]
         J=lambda b,o,L,out: _finger(b,o,L,out); i_=J((X[0],.036,0),P+ax*.006+.0178*(-.72*e1+.69*e2),(.031,.025,.019),(0,.6,-.8)); m_=J((X[1],.036,0),P+ax*.012+.0176*(-.62*e1-.78*e2),(.033,.026,.019),(0,.7,-.7)); t_=J((.026,-.022,.006),P-ax*.004+.0186*(.93*e1-.36*e2),(.036,.030,.021),(1.,-.2,0.))
         seg_=ad(i_,0,0,0,.0142,1.)+ad(m_,0,0,0,.0142,1.)+seg_[6:]; th=[(a,b,r0,r1) for a,b,r0,r1 in zip(t_[:-1],t_[1:],(.0185,.0165,.0148),(.0165,.0148,.0128))]
+    if kind=='book': q=np.array([(.026,-.022,.006),(.041,-.016,.038),(.036,.010,.061),(.028,.034,.061)]); th=[(a,b,r0,r1) for a,b,r0,r1 in zip(q[:-1],q[1:],(.0185,.0165,.0150),(.0165,.0150,.0128))]
     def f(P):
-        P=P/size; d=box_(P,(0,.002,0),(.0415,.040,.0165),.0160); d=smin(d,ell(P,(.022,-.018,.010),(.024,.028,.016)),.018); d=smin(d,cone(P,(0,-.038,0),(0,-.12,0),.0285,.0265),.022); g=None
+        P=P/size; d=box_(P,(0,.002,0),(.0415,.040,.0165),.0160); d=smin(d,ell(P,(.022,-.018,.010),(.024,.028,.016)),.018); d=smin(d,cone(P,(0,-.038,0),(0,-.068,0),.0285,.0275),.022); g=None
         for a,b,r0,r1 in seg_: e=cone(P,a,b,r0,r1); g=e if g is None else smin(g,e,.0045)
         d=smin(d,g,.012); t=None
         for a,b,r0,r1 in th: e=cone(P,a,b,r0,r1); t=e if t is None else smin(t,e,.006)
@@ -361,7 +365,7 @@ def headset(skin,h,hc,ht,htc,kind,bd=None,glasses=False,look=None,hood=None):
     if glasses: out.append((built(('specs',)+K,lambda:spectacles(sk)),LEATHER))
     if ht=='band': out.append((built(('band',htc)+K,lambda:headband(sk,htc)),CLOTH))
     elif ht in('beanie','cap','tophat'): q=hat(ht,htc); m=built(('hat',ht,htc),lambda:tuple(m for m,_ in q)); out+=[(a,b[1]) for a,b in zip(m,q)]
-    elif ht: out.append((built(('hood',ht,htc),lambda:hood(ht,htc)),FELT))
+    elif ht: out.append((built(('hood',ht,htc),lambda:hood(ht,htc),hood.__code__.co_filename),CLOTH if ht=='hood' else FELT))
     return out
 def bodyset(style,c,c2,scarf,trim,buttons,apron):
     k=('body',style,c,c2,scarf,trim,buttons,apron); mats=[CLOTH]+([WOOL] if (scarf is not None or style not in('coat','dress','robe')) else [])+([LEATHER] if style in('coat','dress') and (buttons or style=='coat') else []); ms=built(k,lambda:tuple(m for m,_ in torso(style,c,c2,scarf,trim,buttons,apron))); assert len(ms)==len(mats),(k,len(ms)); return list(zip(ms,mats))

@@ -1,6 +1,6 @@
 // structs shared by C++ and ISPC (plain layout)
 struct GView { float eye[3]; float R[3]; float U[3]; float F[3]; float f; float cx; float cy; float nearz; int W; int H; float lensx; float lensy; };
-struct GShadow { int on; int persp; int N; float eye[3]; float R[3]; float U[3]; float F[3]; float s; float zfar; float bias; float nbias; };
+struct GShadow { int on; int persp; int N; float eye[3]; float R[3]; float U[3]; float F[3]; float s; float zfar; float bias; float nbias; float pen; };
 struct GMat { int flags; float tint[3]; float em; float wrap; float spec; float gloss; float rim; float trans; float namp; float nscale; float nbump; float wamp; float wfreq; float g; float gw; float curv; float fogk; float aok; };
 // flags: 1 two-sided(no cull) 2 no shadow cast 4 reflection only 8 hidden in reflection 16 water 32 unlit 64 no key shadow receive 128 sea
 // 256 keep the given normals (leaves shaded as one soft crown) 8192 mirrors the sky; 32768 stays straight when the world is bent; bits 9-12 = surface pattern (see pattern() in lumen.ispc)

@@ -48,6 +48,14 @@ def orb(sh,p,pw=1.,s=.05,fog=.02,rng=14.,c=GOLD,lit=1.,halo=1.):
 def nearfade(P,eye,d0=.5,d1=2.):
     """0..1 per particle: sparks dim as they come right up to the lens, so none ever bursts across the picture"""
     d=np.linalg.norm(np.asarray(P)-np.asarray(eye),axis=1); x=np.clip((d-d0)/(d1-d0),0,1); return (x*x*(3-2*x))[:,None]
+def facefree(s,P,a=.90,b=1.14):
+    """0..1 per spark: those that would shine in front of a head go out, as if they rose behind it, so the features stay clear. Call it after the people are drawn"""
+    q=np.asarray(P,float)-s.cam.eye; w=q@s.cam.F; k=np.ones(len(q))
+    for c,r in s.faces:
+        d=c-s.cam.eye; D=float(d@s.cam.F)
+        if D<.2: continue
+        x=np.clip((np.linalg.norm(q/np.maximum(w,.02)[:,None]-d/D,axis=1)*D/r-a)/(b-a),0,1); k*=np.where((w>.02)&(w<D),x*x*(3-2*x),1.)
+    return k[:,None]
 _dust={}
 def dust(t,n,box,seed=0,c=(2.2,1.4,.5),s=.012,sp=.12,up=.05,tw=1.):
     k=(n,seed); 
@@ -148,6 +156,7 @@ def hero(li,size=2.,depth=.5,c='#ffd690',side='#a8582a',em=.25,ups=True,key=None
 # ------------------------------------------------------------------ shots
 SHOTS=[]
 def shot(t0,t1,sub=8,shutter=.5):
+    """a scene from t0 to t1. sub: how many moments blend into one frame, a number or a function of t (thin bright things that fly past need more, or they show as a row of lines)"""
     def d(f): SHOTS.append((t0,t1,f,sub,shutter)); return f
     return d
 def load(mods):
@@ -169,7 +178,7 @@ def frame(R,t,sub=None,lyr=True,rate=1.):
 def _frame(R,t,sub=None,lyr=True,rate=1.):
     FT[0]=t; s=find(t)
     if s is None: return np.zeros((R.H,R.W,3),np.uint8)
-    t0,t1,f,n,sh=s; LY.begin(); b=lambda ts,first: f(min(ts,t1-1e-4))
+    t0,t1,f,n,sh=s; n=n(t) if callable(n) else n; LY.begin(); b=lambda ts,first: f(min(ts,t1-1e-4))
     sh0=f(min(t+.001,t1-1e-4)); 
     if lyr and getattr(sh0,'ly',None): sh0.ly(LY,t)
     ov=LY.done()

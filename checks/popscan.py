@@ -17,7 +17,7 @@ def sd(s,mesh,M,mt,tint=(1,1,1),ph=0.,static=False):
         elif A.ndim==2 and A.shape[1]==16 and len(A)==1: REC.append(('prop',mesh.id,np.r_[A[0,:12].reshape(3,4),[[0,0,0,1]]]))
     return _od(s,mesh,M,mt,tint,ph,static)
 def pd(s,shot,M,p):
-    pr=s.parts(M,p); REC.append(('person',s,bones(s,pr,p))); INP[0]=True
+    d=shot.__dict__.setdefault('slots',{}); k=d[id(s)]=d.get(id(s),-1)+1; pr=s.parts(M,p,k); REC.append(('person',s,bones(s,pr,p))); INP[0]=True   # k: which set of clothes, as in Person.draw
     try:
         for m,X,mt,tn in pr: shot.draw(m,X,mt,tn)
     finally: INP[0]=False

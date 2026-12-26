@@ -120,7 +120,7 @@ def boat3(hull='#2f7f8a',stripe='#fff2dc',wood='#b07a4c',up=0.):
     yd=.028; D=[] # floor boards above the waterline: people stand on them
     for q in np.linspace(-.90,.90,19): w=.525*(1-abs(q)**2.6)**.62; y0=-.185+.30*abs(q)**3; y1=.22+.26*abs(q)**2.2; hw=min(max((yd-y0)/(y1-y0),0.),1.)**(.35)*w; D+=[(q*1.415,yd,z*hw) for z in np.linspace(-1,1,7)]
     fl=Mesh(vtx(D,(0,1,0),col(wood)*.85),[(a,b,c) for i in range(18) for k in range(6) for a,b,c in ((7*i+k,7*i+k+1,7*i+k+7),(7*i+k+1,7*i+k+8,7*i+k+7))]); fl.V[:,6:9]*=np.tile(1+.10*np.sin(np.arange(7)*2.6),19)[:,None]; K.add('beam',fl); K.add('wood',tube(bez([(-1.25,.28,0),(-1.30,.9+up,0),(-1.30,1.30+up,0),(-1.0,1.20+up,0)],14),.022,9,'#6a4028'),sphere(.030,8,6,'#e8b850').xf(T(-1.0,1.20+up,0)))
-    K.add('beam',*[tube([(x,-.12+.03*abs(x),0),(x,.02,sd*.33),(x,.2,sd*.47*(1-abs(x/1.45)**2.6)**.62/.62*.66)],.016,5,col(wood)*.8) for x in (-.9,-.3,.4,1.0) for sd in (-1,1)]); return K.done()
+    K.add('beam',*[tube([(q[0],q[1],sd*q[2]) for q in [pt(x/1.45,a,.047) for a in np.linspace(.42,.97,8)]],.014,6,col(wood)*.8) for x in (-.92,-.50,.56,1.02) for sd in (-1,1)]); return K.done()   # ribs along the inside of the planks
 def signpost(names=4):
     K=Kit(); K.add('wood',lathe([(.09,0),(.08,2.5),(.11,2.55),(0,2.75)],9,'#7a5640')); 
     for i,(y,a,c) in enumerate(((2.25,.15,'#f3e2c0'),(1.95,2.7,'#e8b85a'),(1.65,-1.2,'#9ac0b8'),(1.38,1.6,'#f0c8a8'))[:names]): K.add('beam',extrude([np.array([(0,-.12),(.95,-.12),(1.14,0),(.95,.12),(0,.12)])],.05,c,col(c)*.6).xf(T(0,y,0)@RY(a)@T(-.12,0,.06)))

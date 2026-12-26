@@ -125,17 +125,19 @@ def door(K,M,dw=.92,dh=2.0,c='#2f7f8a',trim='#6a4238',lo=False,leaf=True,stones=
     if lamp and not lo: walllamp(K,M@T(R+.52,hs*.98,0))
 def walllamp(K,M):
     K.add('iron',tube(bez([(0,.10,0),(0,.20,.12),(0,.12,.22)],8),.012,6,'#2c2a36').xf(M),rbox(.07,.22,.02,.01,'#2c2a36',n=1).xf(M@T(0,.06,.01)),lathe([(.10,0),(.075,.05),(.02,.085),(0,.10)],6,'#2c2a36').xf(M@T(0,.02,.22)),lathe([(0,-.02),(.06,-.018),(.066,0)],6,'#2c2a36').xf(M@T(0,-.20,.22)),*[tube([(math.cos(q)*.066,-.20,.22+math.sin(q)*.066),(math.cos(q)*.09,.02,.22+math.sin(q)*.09)],.006,4,'#2c2a36').xf(M) for q in np.arange(6)/6*TAU]); K.add('glass',lathe([(0,-.195),(.056,-.19),(.080,.015),(0,.02)],10,'#ffc060',em=1.6).xf(M@T(0,0,.22)))
-_pb=[]
-def pebs():
-    """four plain rounded stones, light enough to use by the hundred"""
-    if not _pb:
-        for i in range(4): m=sphere(1,9,7,'#ffffff'); p=m.V[:,:3]; n=fbm(p[:,0]*1.2+i*5,p[:,1]*1.2,p[:,2]*1.2,2); m.V[:,:3]=np.sign(p)*np.abs(p)**.80*(.80+.42*n)[:,None]; _renorm(m); _pb.append(m)
-    return _pb
-def stonebase(K,w,d,h=.42,seed=0,lo=False,skip=None):
+_pb={}
+def pebs(fine=False):
+    """four plain rounded stones, light enough to use by the hundred. fine: the same ones with smooth outlines, for a wall right in front of the camera"""
+    if fine not in _pb:
+        P=[]
+        for i in range(4): m=sphere(1,*((26,18) if fine else (9,7)),'#ffffff'); p=m.V[:,:3]; n=fbm(p[:,0]*1.2+i*5,p[:,1]*1.2,p[:,2]*1.2,2); m.V[:,:3]=np.sign(p)*np.abs(p)**.80*(.80+.42*n)[:,None]; _renorm(m); P.append(m)
+        _pb[fine]=P
+    return _pb[fine]
+def stonebase(K,w,d,h=.42,seed=0,lo=False,skip=None,fine=False):
     """a course of field stones round the foot of the walls. skip: (x0,x1) left free at the front"""
     r=rnd(500+seed); 
     if lo or _LOD[0]: K.add('stone',rbox(w+.12,h,d+.12,.04,'#a3968c',True,n=1)); return
-    st=pebs(); I=[[],[],[],[]]
+    st=pebs(fine); I=[[],[],[],[]]
     def run(L,put,free=None):
         for j,(y,hh) in enumerate(((h*.24,h*.62),(h*.72,h*.60))):
             x=-L/2-.05
@@ -211,8 +213,8 @@ def shopfront(K,w,z,kind,h=2.5,trim='#4a6a5a',seed=0,lo=False,x0=0.,ww=None):
     else:
         dp=.46; K.add('goods',_backwall(ww,hh).xf(M@T(0,0,.012)),*[goods(kind,ww-.08,.24,seed*3+j).xf(M@T(0,yy,.20)) for j,yy in enumerate((-hh/2+.035,.02))]); K.V=None; g=K.P['goods']; [m.V.__setitem__((slice(None),9),np.maximum(m.V[:,9],.55)) for m in g]
         K.add('wood',rbox(ww+.10,.05,dp,.012,'#c89a68',n=1).xf(M@T(0,-hh/2,dp/2)),rbox(ww-.04,.03,.26,.008,'#c89a68',n=1).xf(M@T(0,0.,.20)),rbox(ww+.18,.10,dp+.10,.02,trim,n=1).xf(M@T(0,hh/2+.05,dp/2)),*[rbox(.075,hh+.06,.075,.015,trim,n=1).xf(M@T(s*(ww/2+.02),0,dp)) for s in (-1,1)],*[rbox(.05,hh+.04,.05,.012,trim,n=1).xf(M@T(q*ww/6,0,dp)) for q in (-1,1)],*[rbox(.05,hh+.04,dp,.012,trim,n=1).xf(M@T(s*(ww/2+.03),0,dp/2)) for s in ()],rbox(ww+.22,.07,.09,.015,trim,n=1).xf(M@T(0,hh/2-.02,dp)),rbox(ww+.16,.54,dp+.04,.03,trim,True,n=1).xf(T(x0,.09,z+dp/2)),*[rbox(ww/3-.09,.30,.03,.015,col(trim)*1.35,n=1).xf(T(x0+(j-1)*ww/3,.36,z+dp+.02)) for j in range(3)])
-def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523f',trim='#6a4238',frame='#f3ead8',dc='#2f7f8a',shut=None,seed=0,timber=False,shop=None,awn=('#d8584a','#fff2dc'),chim=1,boxes=True,hole=False,dx=None,lo=False,dw=.92,dh=2.02,jut=.22,ivy=False,lod=None):
-    """a small house, front towards +z, feet at y=0. up: height of a second storey; shop: what it sells; hole: a real open doorway with a room behind it"""
+def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523f',trim='#6a4238',frame='#f3ead8',dc='#2f7f8a',shut=None,seed=0,timber=False,shop=None,awn=('#d8584a','#fff2dc'),chim=1,boxes=True,hole=False,dx=None,lo=False,dw=.92,dh=2.02,jut=.22,ivy=False,lod=None,fine=False):
+    """a small house, front towards +z, feet at y=0. up: height of a second storey; shop: what it sells; hole: a real open doorway with a room behind it; fine: smoother stones, for a close look"""
     if lod is not None:
         k={a:b for a,b in locals().items() if a not in ('lod','lo')}; _LOD[0]=lod
         try: return cottage(**k,lo=lod==2)
@@ -232,7 +234,7 @@ def cottage(w=4.6,d=4.2,h=2.6,up=0.,rh=2.6,ridge='z',wall='#ead8bd',roof='#b8523
     zf=z+ov; 
     if timber: timbers(K,W2,h if up else top,top,rh if ridge=='z' else 0.,zf+.02,trim,seed,lo,(-W2*.24,W2*.24) if up else (),.80,.66)
     if not up and timber is False: K.add('wood',*[rbox(.17,h,.17,.02,trim,True,n=1).xf(T(s*(w/2-.03),0,z-.03)) for s in (-1,1)] if seed%2 else [])
-    stonebase(K,w,d,.44,seed,lo,(dx-dw/2-.25,dx+dw/2+.25) if not hole else (dx-dw/2-.25,dx+dw/2+.25))
+    stonebase(K,w,d,.44,seed,lo,(dx-dw/2-.25,dx+dw/2+.25),fine)
     door(K,T(dx,.0,z+.0),dw,dh,dc,trim,lo,leaf=not hole,seed=seed)
     wn=lambda M,ww=.86,hh=1.05,sd=0,bx=True,sh=True,cr=(1,1):window(K,M,ww,hh,frame,shut if sh else None,(seed+sd)%5 if (boxes and bx) else None,seed*7+sd,lo,cr)
     if shop: shopfront(K,w,z,shop,h,shut or trim,seed,lo,-w*.17,w*.54); 

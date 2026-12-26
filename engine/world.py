@@ -1,4 +1,5 @@
 from people import *
+from sculpt import sculpt,built,smin,ball_
 rnd=np.random.RandomState
 def jit(c,r,a=.12): c=col(c); return c*(1+r.uniform(-a,a))*(1+r.uniform(-a*.4,a*.4,3))
 # ------------------------------------------------------------------ hero tree
@@ -120,5 +121,16 @@ def skylantern(c='#ffb052',lo=False):
     if o<0: b.V[:,3:6]*=-1; b.F=b.F[:,::-1].copy()
     if lo: return merge([b,lathe([(.155,-.012),(.16,0),(.155,.012)],12,'#7a4a2a')])
     h=lathe([(.148,-.009),(.159,-.006),(.164,0),(.159,.006),(.148,.009)],30,'#8a5a34'); w=[tube(np.array([[-.15,0,0],[0,-.012,0],[.15,0,0]]),.0028,5,'#4a3a34').xf(RY(a)) for a in (.4,.4+math.pi/2)]; inn=b.xf(S(.985)); inn.V[:,3:6]*=-1; inn.V[:,6:9]*=np.array([1.25,1.2,1.1]); inn.F=inn.F[:,::-1].copy(); return merge([b,inn,h]+w+[cyl(.030,.034,.030,14,'#e8d8c0').xf(T(0,-.020,0)),sphere(.020,12,9,(1.6,1.05,.42),em=2.6).xf(T(0,.052,0)@S(1,1.9,1))])
-def cotton(seed=0,n=10): return puff(n,seed,'#ffffff',.62,1.15)
+def billow(seed=0):
+    """a heaped cloud about 4 wide and 2 high: round lumps melted together, darker in the folds and underneath"""
+    def mk():
+        r=rnd(300+seed); B=[]
+        for k in range(8): a=r.uniform(0,TAU); d=r.uniform(.15,1)**.6*1.15; q=.42+.42*(1-d/1.15)*r.uniform(.7,1.2); B.append((math.cos(a)*d*1.5,q*.45+r.uniform(-.05,.15),math.sin(a)*d*.75,q*.98))
+        for k in range(34): b=B[r.randint(8)]; n=r.normal(0,1,3); n[1]=abs(n[1])*.8+.1; n/=np.linalg.norm(n); B.append((*(np.array(b[:3])+n*b[3]*.90),b[3]*r.uniform(.24,.46)))
+        def f(P):
+            o=ball_(P,B[0][:3],B[0][3])
+            for b in B[1:]: o=smin(o,ball_(P,b[:3],b[3]),.10)
+            return o
+        m=sculpt(f,(-2.7,-1.0,-1.9),(2.7,1.9,1.9),.075); P,N=m.V[:,:3],m.V[:,3:6]; ao=sum(np.clip(f(P+N*e)/e,0,1) for e in (.10,.22,.45))/3; m.V[:,6:9]=((.30+.70*ao**1.3)*(.62+.38*N[:,1]))[:,None]; return m
+    return built(('billow',seed),mk)
 SKY0={}

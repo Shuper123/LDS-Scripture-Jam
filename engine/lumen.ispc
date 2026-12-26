@@ -107,6 +107,20 @@ static noinline float shsample(uniform const GShadow &s,uniform const float map[
   float p=val>=map[k]?1.f:0.f,q2=val>=map[k+1]?1.f:0.f,r=val>=map[k+s.N]?1.f:0.f,t=val>=map[k+s.N+1]?1.f:0.f;
   float o=(p*(1-u)+q2*u)*(1-v)+(r*(1-u)+t*u)*v; return ins?o:1.f; }
 
+// A frame blends only a few shadows, each from a slightly different sun: far from what casts them they stand apart like a fan.
+// So each one is spread by itself as well, by pen times the distance to what blocks the light. rot: 0..1, another one for every pixel
+static noinline float shsoft(uniform const GShadow &s,uniform const float map[],float x,float y,float z,float nx,float ny,float nz,float rot){
+  float mid=shsample(s,map,x,y,z,nx,ny,nz);
+  float X=x+nx*s.nbias-s.eye[0],Y=y+ny*s.nbias-s.eye[1],Z=z+nz*s.nbias-s.eye[2]; float a=X*s.R[0]+Y*s.R[1]+Z*s.R[2],b=X*s.U[0]+Y*s.U[1]+Z*s.U[2],c=X*s.F[0]+Y*s.F[1]+Z*s.F[2];
+  uniform float h=s.N*.5f,R0=.30f; float val=s.zfar-c+s.bias+.006f; float il=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f);
+  float nc=min((nx*s.F[0]+ny*s.F[1]+nz*s.F[2])*il,-.25f); float ga=(nx*s.R[0]+ny*s.R[1]+nz*s.R[2])*il/nc,gb=(nx*s.U[0]+ny*s.U[1]+nz*s.U[2])*il/nc; // the surface goes on as a plane round the point
+  float sum=0,n=0; for(uniform int i=0;i<8;i++){ uniform float q=R0*sqrt((i+.5f)/8.f); float an=i*2.399963f+rot*6.2831853f; float da=q*cos(an),db=q*sin(an); int u=(int)(h+(a+da)*s.s),w=(int)(h+(b+db)*s.s);
+    cif(u>=0&&w>=0&&u<s.N&&w<s.N){ float d=map[w*s.N+u]-(val+ga*da+gb*db); if(d>.012f){ sum+=d; n+=1; } } }
+  float r=n>0?min(s.pen*sum/max(n,1.f),R0):0.f; float o=mid;
+  cif(r*s.s>1.5f){ float lit=0; for(uniform int i=0;i<10;i++){ uniform float q=sqrt((i+.5f)/10.f); float an=i*2.399963f+rot*37.699112f; float da=r*q*cos(an),db=r*q*sin(an); int u=(int)(h+(a+da)*s.s),w=(int)(h+(b+db)*s.s);
+      bool ins=u>=0&&w>=0&&u<s.N&&w<s.N; int k=ins?w*s.N+u:0; lit+=(!ins||val+ga*da+gb*db>=map[k])?1.f:0.f; } o=lit*.1f; }
+  return o; }
+
 // dual paraboloid sky: tex = 2 * N*N * 3 (upper, lower)
 static noinline void skytex(uniform const float t[],uniform int N,float dx,float dy,float dz,float &r,float &g,float &b){
   float q=1.f/(1+abs(dy)); float u=(dx*q*.5f+.5f)*(N-1),v=(dz*q*.5f+.5f)*(N-1); float fu=clamp(floor(u),0.f,N-2.f),fv=clamp(floor(v),0.f,N-2.f); u-=fu;v-=fv; int k=((int)fv*N+(int)fu)+(dy<0?N*N:0); k*=3; uniform int N3=N*3;
@@ -201,7 +215,7 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
         float hm=ny*.5f+.5f; float cr=lerpf(e.gnd[0],e.sky[0],hm)*ao+bnr*2.1f*e.ssg,cg=lerpf(e.gnd[1],e.sky[1],hm)*ao+bng*2.1f*e.ssg,cb=lerpf(e.gnd[2],e.sky[2],hm)*ao+bnb*2.1f*e.ssg;
         float fd=sat((nx*e.filldir[0]+ny*e.filldir[1]+nz*e.filldir[2]+.5f)*(1.f/1.5f)); fd=fd*fd*(.35f+.65f*ao); cr+=e.fillcol[0]*fd;cg+=e.fillcol[1]*fd;cb+=e.fillcol[2]*fd;
         float lx=e.keydir[0],ly=e.keydir[1],lz=e.keydir[2],att=1; if(e.keytype==1){ lx=e.keypos[0]-Px;ly=e.keypos[1]-Py;lz=e.keypos[2]-Pz; float d2=lx*lx+ly*ly+lz*lz; float q=rsqrt(d2); lx*=q;ly*=q;lz*=q; float ca=lx*e.keydir[0]+ly*e.keydir[1]+lz*e.keydir[2]; att=smooth(e.cone1,e.cone0,ca)/(d2+.15f); att*=sat(1-d2/(e.keyrange*e.keyrange)); }
-        float nd=nx*lx+ny*ly+nz*lz; float kd=sat((nd+wrap)/(1+wrap)); kd=kd*lerpf(1.f,kd,.35f); float sh=1; if(ks.on!=0){ cif((fl&64)==0 && (nd>-wrap)){ float gk=1+2.5f*sat(1-nd*2); sh=shsample(ks,kmap,Px+lx*ks.nbias*1.5f,Py+ly*ks.nbias*1.5f,Pz+lz*ks.nbias*1.5f,nx*gk,ny*gk,nz*gk); sh=lerpf(sh,1.f,1-smooth(-.10f,.16f,nd)); } }
+        float nd=nx*lx+ny*ly+nz*lz; float kd=sat((nd+wrap)/(1+wrap)); kd=kd*lerpf(1.f,kd,.35f); float sh=1; if(ks.on!=0){ cif((fl&64)==0 && (nd>-wrap)){ float gk=1+2.5f*sat(1-nd*2); if(ks.pen>0) sh=shsoft(ks,kmap,Px+lx*ks.nbias*1.5f,Py+ly*ks.nbias*1.5f,Pz+lz*ks.nbias*1.5f,nx*gk,ny*gk,nz*gk,hf((int)x,y,seed+7)); else sh=shsample(ks,kmap,Px+lx*ks.nbias*1.5f,Py+ly*ks.nbias*1.5f,Pz+lz*ks.nbias*1.5f,nx*gk,ny*gk,nz*gk); sh=lerpf(sh,1.f,1-smooth(-.10f,.16f,nd)); } }
         float tr=mats[mi].trans*sat(-nd)*.8f; float kk=(kd+tr)*att*sh*lerpf(1.f,no,.35f); cr+=e.keycol[0]*kk;cg+=e.keycol[1]*kk;cb+=e.keycol[2]*kk;
         float term=sat(1-abs(nd)*3.5f)*sh*att*.12f; cr+=e.keycol[0]*term*1.2f; cg+=e.keycol[1]*term*.5f; cb+=e.keycol[2]*term*.35f;
         float spk=mats[mi].spec,gl=mats[mi].gloss; float sr=0,sg=0,sb=0;
@@ -225,9 +239,9 @@ export void addbuf(uniform float a[],uniform const float b[],uniform int n,unifo
 export void fillf(uniform float a[],uniform int n,uniform float v){ foreach(i=0...n) a[i]=v; }
 export void splat_row(uniform float r[],uniform float g[],uniform float b[],uniform const float zb[],uniform int x0,uniform int x1,uniform float cx,uniform float dy2,uniform float ir2,uniform float disc,uniform float cr,uniform float cg,uniform float cb,uniform float cz,uniform float iR){
   foreach(x=x0...x1+1){ float d=x+.5f-cx; float q=(d*d+dy2)*ir2; float ga=fexp(-q*4.f)-.0183f; ga=max(ga,0.f)*1.35f; float di=sat((1-sqrt(q))*6.f)*(.75f+.35f*q); float w=lerpf(ga,di*.45f,disc); if(q>1) w=0; float zz=zb[x]; float s=1; if(zz>1e-6f) s=sat((1.f/zz-cz)*iR+.5f); w*=s*s*(3-2*s); r[x]+=cr*w;g[x]+=cg*w;b[x]+=cb*w; } } // a glow melts into whatever it touches instead of being cut off
-// an out-of-focus light behind out-of-focus things dims as a whole; only sharp things cut its disc
-export void splat_row_df(uniform float r[],uniform float g[],uniform float b[],uniform const float zb[],uniform int x0,uniform int x1,uniform float cx,uniform float dy2,uniform float ir2,uniform float disc,uniform float cr,uniform float cg,uniform float cb,uniform float cz,uniform float iR,uniform float focus,uniform float cs){
-  foreach(x=x0...x1+1){ float d=x+.5f-cx; float q=(d*d+dy2)*ir2; float ga=fexp(-q*4.f)-.0183f; ga=max(ga,0.f)*1.35f; float di=sat((1-sqrt(q))*6.f)*(.75f+.35f*q); float w=lerpf(ga,di*.45f,disc); if(q>1) w=0; float zz=zb[x]; float s=1; if(zz>1e-6f){ float a=sat((1.f/zz-cz)*iR+.5f); a=a*a*(3-2*a); float sh=sat(1.5f-abs(zz*focus-1.f)*cs*.33f); s=1-sh*(1-a); } w*=s; r[x]+=cr*w;g[x]+=cg*w;b[x]+=cb*w; } }
+// an out-of-focus light behind out-of-focus things dims as a whole (vis); only sharp things cut its disc. What is neither does some of both, and hides it completely where it covers all of it
+export void splat_row_df(uniform float r[],uniform float g[],uniform float b[],uniform const float zb[],uniform int x0,uniform int x1,uniform float cx,uniform float dy2,uniform float ir2,uniform float disc,uniform float cr,uniform float cg,uniform float cb,uniform float cz,uniform float iR,uniform float focus,uniform float cs,uniform float vis,uniform float vis2){
+  foreach(x=x0...x1+1){ float d=x+.5f-cx; float q=(d*d+dy2)*ir2; float ga=fexp(-q*4.f)-.0183f; ga=max(ga,0.f)*1.35f; float di=sat((1-sqrt(q))*6.f)*(.75f+.35f*q); float w=lerpf(ga,di*.45f,disc); if(q>1) w=0; float zz=zb[x]; float s=vis; if(zz>1e-6f){ float a=sat((1.f/zz-cz)*iR+.5f); a=a*a*(3-2*a); float sh=sat(1.5f-abs(zz*focus-1.f)*cs*.33f); s=a*vis+(1-a)*(1-sh)*vis2; } w*=s; r[x]+=cr*w;g[x]+=cg*w;b[x]+=cb*w; } }
 export void seg_row(uniform float r[],uniform float g[],uniform float b[],uniform const float zb[],uniform int x0,uniform int x1,uniform float py,uniform float ax,uniform float ay,uniform float bx,uniform float by,uniform float iL2,uniform float iw2,uniform const float ca[],uniform const float cb_[],uniform float za,uniform float zb2){
   foreach(x=x0...x1+1){ float px=x+.5f; float t=sat(((px-ax)*(bx-ax)+(py-ay)*(by-ay))*iL2); float dx=px-(ax+(bx-ax)*t),dy=py-(ay+(by-ay)*t); float w=fexp(-(dx*dx+dy*dy)*iw2); float z=za+(zb2-za)*t; if(zb[x]>z) w=0; r[x]+=lerpf(ca[0],cb_[0],t)*w; g[x]+=lerpf(ca[1],cb_[1],t)*w; b[x]+=lerpf(ca[2],cb_[2],t)*w; } }
 

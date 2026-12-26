@@ -14,7 +14,7 @@ Animated lyric videos for scripture songs, drawn entirely in code. Every frame c
 | `videos/<name>/` | one video: `scenes/`, `song.json` (timing), `video.json` (title, audio file, gold words, the closing scripture card), `audio/`, `assets/` |
 | `videos/_starter/` | the smallest possible scene, to copy for a new video |
 | `render/` | draw the film in pieces, redo changed pieces, join them with the song |
-| `checks/` | tools that measure clipping, jumps, flicker, feet on the ground, lyric timing and audio sync |
+| `checks/` | tools that measure clipping, arms, jumps, flicker, feet on the ground, lyric timing and audio sync |
 
 Songs and finished videos are not in git. GitHub refuses files over 100 MB, and a finished video is about 200 MB. Put the song at `videos/<name>/audio/song.m4a` before joining.
 
@@ -25,7 +25,7 @@ Needs Linux on a 64-bit Intel or AMD processor, with Python 3, ffmpeg and g++. O
 ```bash
 ./setup.sh                                                   # once, about 2 minutes
 python3 engine/film.py sheet test.jpg 640 3 30 78 140        # look at the moments 30 s, 78 s and 140 s
-python3 render/farm.py & python3 render/farm.py rev & wait   # the whole film at 1080p, about 2.5 hours on 2 cores
+python3 render/farm.py & python3 render/farm.py rev & wait   # the whole film at 1080p, several hours; one worker per core is fastest
 python3 render/join.py                                       # the finished video, in out/<name>/
 ```
 
@@ -35,6 +35,8 @@ python3 render/join.py                                       # the finished vide
 2. Look at it: `python3 engine/film.py sheet test.jpg 960 2 77.5 78.0`
 3. Redraw only that stretch: `python3 render/redo.py 75-87`
 4. `python3 render/join.py`
+
+How people move, hold things and hug: [engine/PEOPLE.md](engine/PEOPLE.md). Which check finds what: [CLAUDE.md](CLAUDE.md).
 
 `redo.py` and `join.py` need the other finished pieces in `out/<name>/pieces/`. On a fresh machine that means one full render first.
 

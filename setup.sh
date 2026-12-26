@@ -9,5 +9,5 @@ if ! command -v ispc >/dev/null && ! ls tools/ispc-*/bin/ispc >/dev/null 2>&1; t
   mkdir -p tools && curl -sSL --fail https://github.com/ispc/ispc/releases/download/v1.26.0/ispc-v1.26.0-linux.tar.gz | tar xz -C tools
 fi
 bash engine/build.sh
-g++ -O3 -march=x86-64-v3 -ffast-math -fopenmp -fPIC -shared -std=c++17 -o checks/libgeomq.so checks/geomq.cpp
+g++ -O3 -march=x86-64-v3 -fPIC -shared -std=c++17 -o checks/libgeomq.so checks/geomq.cpp
 echo "ready. Try: python3 engine/film.py sheet test.jpg 640 3 30 78 140"
