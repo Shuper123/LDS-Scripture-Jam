@@ -15,5 +15,5 @@ struct GEnv {
   float watery; float wdeep[3]; float wshal[3]; float wamp; float wscale; float wspeed; float wrefl; int nring; float ring[96];
   float curvx; float curvz; int hasrefl; float farz;
   float ssr; float ssa; float ssg; float filldir[3]; float fillcol[3]; float wave[4]; float wavecol[3]; // near occlusion: radius, strength, bounced light; a soft fill light from one side; the colour wave (x, z, radius, edge): everything outside it is grey
-  float bend[4]; float gap[5]; // the world curls into a ball: 1/radius and the point it touches (x,y,z); leaves thin out round a point (x,y,z, gone within, whole beyond)
+  float bend[4]; float gap[5]; float dark[8]; // dark: outside a circle of light round a point (x,z, radius, width of its edge) everything is dim (r,g,b), pale and dirty (0..1); the world curls into a ball: 1/radius and the point it touches (x,y,z); leaves thin out round a point (x,y,z, gone within, whole beyond)
 };

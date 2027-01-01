@@ -163,7 +163,7 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
   for(uniform int y=0;y<H;y++){ foreach(x=0...W){ uniform int row=y*W; u32 id=vb[row+x]; float pxl=x+.5f; uniform float pyl=y+.5f;
     float ax=(pxl-v.cx-v.lensx)*iv; float ay=(v.cy-pyl-v.lensy)*iv;
     float dx=v.F[0]+v.R[0]*ax+v.U[0]*ay,dy=v.F[1]+v.R[1]*ax+v.U[1]*ay,dz=v.F[2]+v.R[2]*ax+v.U[2]*ay; float dl=sqrt(dx*dx+dy*dy+dz*dz); float il=1.f/dl; 
-    float r=0,g=0,b=0,L=e.farz; float ux=dx*il,uy=dy*il,uz=dz*il; float fk=1;
+    float r=0,g=0,b=0,L=e.farz; float ux=dx*il,uy=dy*il,uz=dz*il; float fk=1,dk_=0,dw_=0;
     cif(id!=0){ u32 t=id-1; int i0=tri[t*3],i1=tri[t*3+1],i2=tri[t*3+2]; int mi=tmat[t];
       float x0=sx[i0],y0=sy[i0],x1=sx[i1],y1=sy[i1],x2=sx[i2],y2=sy[i2],w0=rw[i0],w1=rw[i1],w2=rw[i2];
       float ar=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0); float ia=1.f/(abs(ar)<1e-12f?1e-12f:ar); float b1=((pxl-x0)*(y2-y0)-(x2-x0)*(pyl-y0))*ia,b2=((x1-x0)*(pyl-y0)-(pxl-x0)*(y1-y0))*ia; b1=sat(b1); b2=clamp(b2,0.f,1-b1); float b0=1-b1-b2;
@@ -184,6 +184,9 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
         float k,kr,kb,gx,gy,gz; pattern(pt,o0,o1,o2,fx,ny,fz,L*iv*s,k,kr,kb,gx,gy,gz); k=max(1+(k-1)*namp,.05f); kr=1+(kr-1)*namp; kb=1+(kb-1)*namp; ar_*=k*kr;ag*=k;ab*=k*kb;
         float ys=mats[mi].g,yc=mats[mi].gw; if(ys==0 && yc==0) yc=1; float bk=mats[mi].nbump; float wx_=(gx*yc+gz*ys)*bk,wz_=(gz*yc-gx*ys)*bk; nx-=wx_;ny-=gy*bk;nz-=wz_; nl=rsqrt(nx*nx+ny*ny+nz*nz+1e-12f); nx*=nl;ny*=nl;nz*=nl; }
       float wvk=0; cif(e.wave[3]>0 && (fl&16384)==0){ float wx0=Px-e.wave[0],wz0=Pz-e.wave[1]; float dw=sqrt(wx0*wx0+wz0*wz0+1e-6f)-e.wave[2]; float gk=smooth(0.f,1.f,dw/e.wave[3]); float lu=(.30f*ar_+.55f*ag+.15f*ab)*.80f+.025f; ar_=lerpf(ar_,lu*.93f,gk); ag=lerpf(ag,lu*.95f,gk); ab=lerpf(ab,lu*1.08f,gk); em*=1-.92f*gk; float ew=(dw-.5f*e.wave[3])/(e.wave[3]*.9f); wvk=fexp(-ew*ew); } // the colour wave
+      float dkk=0; cif(e.dark[3]>0 && (fl&16384)==0){ float qx=Px-e.dark[0],qz=Pz-e.dark[1]; float dw=sqrt(qx*qx+qz*qz+1e-6f); uniform float iw=1.f/e.dark[3]; dw=(dw-e.dark[2])*iw+(vnoise(Px*iw*1.3f,0.f,Pz*iw*1.3f)-.5f)*.5f; dkk=smooth(0.f,1.f,dw); bool cl=(fl&65536)!=0; // the circle of light: outside it the world is dim, pale and dirty
+        float ds=dkk*(cl?.50f:.80f); float lu=.30f*ar_+.55f*ag+.15f*ab; ar_=lerpf(ar_,lu*1.02f,ds); ag=lerpf(ag,lu,ds); ab=lerpf(ab,lu*.98f,ds); em*=1-.55f*dkk;
+        cif(!cl && (fl&16)==0){ float sp=sat(1.5f-L*iv*9.f); float g1=vnoise(Px*.55f+3.f,Py*.38f,Pz*.55f),g2=vnoise(Px*2.3f,Py*.9f+5.f,Pz*2.3f),g3=vnoise(Px*9.f,Py*7.f,Pz*9.f+2.f); float gr=sat((g1*.9f+g2*.8f-.62f)*1.5f)*.62f+sp*sat((g3-.52f)*3.f)*.28f; gr*=dkk*e.dark[7]; ar_=lerpf(ar_,ar_*.30f+.012f,gr); ag=lerpf(ag,ag*.27f+.010f,gr); ab=lerpf(ab,ab*.22f+.007f,gr); } dk_=dkk*((fl&65536)!=0?.80f:1.f); if((fl&(16|128))!=0) dw_=dkk*.80f; }
       fk=mats[mi].fogk;
       cif((fl&16)!=0){ // water
         float wt=e.time*e.wspeed; float ddx,ddy,ddz,ex,ey,ez; uniform float ws=e.wscale; float n1=vnoised(Px*ws+wt*.6f,Pz*ws*1.6f-wt*.4f,wt*.35f,ddx,ddy,ddz); float n2=vnoised(Px*ws*2.7f-wt*.5f,Pz*ws*3.9f+wt*.7f,wt*.5f+9,ex,ey,ez);
@@ -229,6 +232,7 @@ export void shade(uniform const GView &v,uniform const GEnv &e,uniform const GSh
         r=ar_*(cr+em*8.f)+sr+rm*e.rimcol[0]; g=ag*(cg+em*8.f)+sg+rm*e.rimcol[1]; b=ab*(cb+em*8.f)+sb+rm*e.rimcol[2]; }
     } else { float qr,qg,qb; skytex(skA,skN,ux,uy,uz,r,g,b); if(e.skymix>0){ skytex(skB,skN,ux,uy,uz,qr,qg,qb); r=lerpf(r,qr,e.skymix);g=lerpf(g,qg,e.skymix);b=lerpf(b,qb,e.skymix); } r*=e.skygain;g*=e.skygain;b*=e.skygain;
       float sd=sat(ux*e.sund[0]+uy*e.sund[1]+uz*e.sund[2]); float h=fpow(sd,e.sunhp)*e.sunhalo+ (e.sunsize>0? smooth(1-e.sunsize,1-e.sunsize*.8f,sd):0.f); r+=h*e.suncol[0];g+=h*e.suncol[1];b+=h*e.suncol[2]; fk=0; }
+    if(e.dark[3]>0){ cif(dw_>0){ float lu=.30f*r+.55f*g+.15f*b; r=lerpf(r,lu*.95f,dw_); g=lerpf(g,lu,dw_); b=lerpf(b,lu*1.10f,dw_); } r*=lerpf(1.f,e.dark[4],dk_); g*=lerpf(1.f,e.dark[5],dk_); b*=lerpf(1.f,e.dark[6],dk_); }
     if(e.fogd>0){ float Lf=max(L-e.fogstart,0.f); float hh=e.fogh*uy; float q0=exp(-e.fogh*(v.eye[1]-e.fogy)); float q=abs(hh)>1e-5f?(1-fexp(-clamp(hh*Lf,-40.f,40.f)))/hh:Lf; float T=fexp(-max(e.fogd*q0*q,0.f)); T=1-(1-T)*e.fogmax*fk; float sd=fpow(sat(ux*e.sund[0]+uy*e.sund[1]+uz*e.sund[2]),e.fogsunp);
       r=r*T+lerpf(e.fogcol[0],e.fogsun[0],sd)*(1-T); g=g*T+lerpf(e.fogcol[1],e.fogsun[1],sd)*(1-T); b=b*T+lerpf(e.fogcol[2],e.fogsun[2],sd)*(1-T); }
     airlight(e,v.eye,ux,uy,uz,L,r,g,b);
